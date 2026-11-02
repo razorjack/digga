@@ -8,7 +8,7 @@ import type {
   VideoRecord,
 } from "../../shared/types.ts";
 import type { PressingVideo } from "../../shared/videos.ts";
-import { type Db, nowIso } from "./db.ts";
+import { type Db, nowIso, writeTransaction } from "./db.ts";
 import { moveVerdictsToReleaseKeys } from "./verdict-keys.ts";
 import { rematchAttachedReleaseVideos } from "./video-matches.ts";
 
@@ -323,13 +323,13 @@ export const writeReleases = (
   writes: ReleaseWrite[],
   options: { loadId?: number } = {},
 ): number =>
-  db.transaction((rows: ReleaseWrite[]) => {
-    for (const release of rows) upsertRelease(db, release, options.loadId ?? null);
+  writeTransaction(db, () => {
+    for (const release of writes) upsertRelease(db, release, options.loadId ?? null);
     return moveVerdictsToReleaseKeys(
       db,
-      rows.map((release) => release.id),
+      writes.map((release) => release.id),
     );
-  })(writes);
+  });
 
 /** Stub row for a release outside the universe (from a seed). Never overwrites an existing row. */
 export function insertStubRelease(db: Db, release: ReleaseWrite): boolean {

@@ -1,7 +1,7 @@
 import { heardKeyFor, TUNE_KEY_VERSION } from "../../shared/normalize.ts";
 import type { ArtistRef } from "../../shared/types.ts";
 import { withoutChangeLogs } from "./change-logs.ts";
-import type { Db } from "./db.ts";
+import { type Db, writeTransaction } from "./db.ts";
 
 const RELEASES_PER_BATCH = 2000;
 
@@ -13,13 +13,13 @@ const RELEASES_PER_BATCH = 2000;
 export function rekeyTunes(db: Db): void {
   const saved = db.prepare("SELECT value FROM meta WHERE key = 'tune_key_version'").pluck().get();
   if (Number(saved ?? 1) >= TUNE_KEY_VERSION) return;
-  db.transaction(() => {
+  writeTransaction(db, () => {
     rekeyTracks(db);
     remapTuneKeys(db);
     db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('tune_key_version', ?)").run(
       String(TUNE_KEY_VERSION),
     );
-  })();
+  });
 }
 
 /**
@@ -29,7 +29,7 @@ export function rekeyTunes(db: Db): void {
  * position that holds another tune now leaves the saved key alone. Neither change log records it.
  */
 export function remapTuneKeys(db: Db): void {
-  db.transaction(() => withoutChangeLogs(db, () => remapTables(db)))();
+  writeTransaction(db, () => withoutChangeLogs(db, () => remapTables(db)));
 }
 
 function remapTables(db: Db): void {

@@ -1,5 +1,5 @@
 import { prepareVideos } from "../shared/videos.ts";
-import type { Db } from "./db/db.ts";
+import { type Db, writeTransaction } from "./db/db.ts";
 import { requeueNoAudio } from "./queue/no-audio.ts";
 import {
   getRelease,
@@ -32,7 +32,7 @@ export function applyEnrichment(
   release: DiscogsRelease,
   currency: string | null = null,
 ): void {
-  db.transaction(() => {
+  writeTransaction(db, () => {
     writeSnapshot(db, releaseId, {
       lowestPrice: release.lowest_price ?? null,
       numForSale: release.num_for_sale ?? null,
@@ -58,7 +58,7 @@ export function applyEnrichment(
       );
       writeVideos(db, releaseId, videos, { replace: true });
     }
-  })();
+  });
 }
 
 /** Discogs reports an unrated release as an average of 0 from 0 ratings. */

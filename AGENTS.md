@@ -177,6 +177,10 @@ release/               gitignored, the packaged app and dmg or AppImage, and ins
   erasable syntax (no enums, namespaces, parameter properties) and import with `.ts` extensions.
 - Tests for all pure logic and for the SQL builders (`tests/`, fixture-driven). Run `vp test`.
 - Schema changes only via a new numbered file in `src/server/db/migrations/`; never edit an applied one.
+- A transaction that writes runs through `writeTransaction` (`db/db.ts`), which begins with
+  `BEGIN IMMEDIATE`; a deferred one fails with "database is locked" when the dump-load worker or
+  the server commits between its read and its write (decision 205). Read-only transactions use
+  `db.transaction`.
 - DnB defaults live only in `digga.config.example.json` and the matching schema defaults in
   `src/shared/config.ts` (a test keeps them equal). `digga.config.json` is per-user and lives in
   the library folder: it holds the Discogs username and whatever `PUT /api/settings` writes. Never

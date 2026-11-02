@@ -1,5 +1,5 @@
 import type { Verdict } from "../../shared/types.ts";
-import type { Db } from "../db/db.ts";
+import { type Db, writeTransaction } from "../db/db.ts";
 import { getRelease } from "../db/releases.ts";
 import { deleteVerdict, getVerdict, listVerdicts } from "../db/verdicts.ts";
 import { releaseVideos } from "./detail.ts";
@@ -18,7 +18,7 @@ export function recordNoAudioVideos(db: Db, verdict: Verdict): void {
 export function requeueNoAudio(db: Db, keys?: string[]): string[] {
   const verdicts = keys ? noAudioVerdicts(db, keys) : listVerdicts(db, ["no_audio"]);
   const requeued: string[] = [];
-  db.transaction(() => {
+  writeTransaction(db, () => {
     for (const verdict of verdicts) {
       const playable = playableVideoIds(db, verdict);
       const known = recordedVideoIds(db, verdict.key);
@@ -32,7 +32,7 @@ export function requeueNoAudio(db: Db, keys?: string[]): string[] {
       db.prepare("DELETE FROM no_audio_videos WHERE key = ?").run(verdict.key);
       requeued.push(verdict.key);
     }
-  })();
+  });
   return requeued;
 }
 

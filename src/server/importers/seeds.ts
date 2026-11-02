@@ -9,7 +9,7 @@ import type {
   LabelRef,
   ReleaseRecord,
 } from "../../shared/types.ts";
-import { type Db, nowIso } from "../db/db.ts";
+import { type Db, nowIso, writeTransaction } from "../db/db.ts";
 import {
   accountDataVersion,
   assertAccountDataVersion,
@@ -174,14 +174,14 @@ function applySeedPage(
   items: SeedItemInput[],
 ): Pick<ImportProgress, "processed" | "stubs" | "added"> {
   const counts = { processed: 0, stubs: 0, added: 0 };
-  db.transaction(() => {
+  writeTransaction(db, () => {
     for (const item of items) {
       const result = applySeedItem(db, item);
       counts.processed += 1;
       if (result.stubCreated) counts.stubs += 1;
       if (result.added) counts.added += 1;
     }
-  })();
+  });
   return counts;
 }
 

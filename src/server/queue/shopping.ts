@@ -5,7 +5,7 @@ import type {
   ShoppingSeller,
   ShoppingState,
 } from "../../shared/shopping.ts";
-import { type Db, nowIso } from "../db/db.ts";
+import { type Db, nowIso, writeTransaction } from "../db/db.ts";
 import type { ReleaseRow } from "../db/releases.ts";
 import { shopListingsOf } from "../db/sellers.ts";
 import { rowToQueueItem } from "./query.ts";
@@ -80,7 +80,7 @@ export function saveShoppingDecision(
   listingId: number,
   state: ShoppingState,
 ): ShoppingResponse | null {
-  return db.transaction(() => {
+  return writeTransaction(db, () => {
     const queue = shoppingQueue(db, sellerId);
     const item = queue?.items.find((candidate) => candidate.listing.id === listingId);
     if (!item) return null;
@@ -97,7 +97,7 @@ export function saveShoppingDecision(
       now: nowIso(),
     });
     return shoppingQueue(db, sellerId);
-  })();
+  });
 }
 
 interface ListingRow extends ReleaseRow {

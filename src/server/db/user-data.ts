@@ -10,7 +10,7 @@ import {
 } from "../../shared/types.ts";
 import { isTriageSource, preferredVerdict } from "../../shared/verdict-rank.ts";
 import { withoutChangeLogs } from "./change-logs.ts";
-import type { Db } from "./db.ts";
+import { type Db, writeTransaction } from "./db.ts";
 import { readSessions, restoreSessions } from "./digging-sessions.ts";
 import { readHistory, restoreHistory } from "./history-backup.ts";
 import { remapTuneKeys } from "./tune-keys.ts";
@@ -64,7 +64,7 @@ export function restoreBackedUpData(
 ): RestoreOutcome {
   const backupTime = Date.parse(backedUpAt);
   const heardBefore = countHeardTracks(db);
-  return db.transaction(() =>
+  return writeTransaction(db, () =>
     withoutChangeLogs(db, () => {
       const outcome = {
         verdicts: restoreVerdicts(db, data, backupTime),
@@ -80,7 +80,7 @@ export function restoreBackedUpData(
       const heardTunes = { added: countHeardTracks(db) - heardBefore };
       return { ...outcome, heardTunes, sessions: restoreSessions(db, data.sessions) };
     }),
-  )();
+  );
 }
 
 function readVerdicts(db: Db): BackedUpData["verdicts"] {

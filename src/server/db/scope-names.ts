@@ -1,5 +1,5 @@
 import { normalizeText } from "../../shared/normalize.ts";
-import type { Db } from "./db.ts";
+import { type Db, writeTransaction } from "./db.ts";
 
 /** Set while scope_names matches the universe; a load clears it as it starts writing. */
 const FRESH_KEY = "scope_names_fresh";
@@ -52,7 +52,7 @@ export function rebuildScopeNames(db: Db): void {
   const insert = db.prepare(
     "INSERT INTO scope_names (kind, id, name, search_name, records) VALUES (?, ?, ?, ?, ?)",
   );
-  db.transaction(() => {
+  writeTransaction(db, () => {
     db.prepare("DELETE FROM scope_names").run();
     for (const credit of credits)
       insert.run(
@@ -63,7 +63,7 @@ export function rebuildScopeNames(db: Db): void {
         credit.records,
       );
     db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES (?, '1')").run(FRESH_KEY);
-  })();
+  });
 }
 
 /** A library opened after a crash during a load, or before scope_names existed, rebuilds it. */

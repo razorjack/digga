@@ -1,6 +1,6 @@
 import { masterKey, releaseKey } from "../../shared/triage-key.ts";
 import type { ImportProgress } from "../../shared/types.ts";
-import { type Db, nowIso } from "../db/db.ts";
+import { type Db, nowIso, writeTransaction } from "../db/db.ts";
 import {
   accountDataVersion,
   assertAccountDataVersion,
@@ -155,7 +155,7 @@ function applyListEntries(db: Db, entries: ResolvedListEntry[]): ImportProgress 
     removed: 0,
   };
   const since = nowIso();
-  db.transaction(() => {
+  writeTransaction(db, () => {
     for (const entry of entries) {
       progress.processed += 1;
       if (entry.stub && insertStubRelease(db, entry.stub)) progress.stubs += 1;
@@ -174,6 +174,6 @@ function applyListEntries(db: Db, entries: ResolvedListEntry[]): ImportProgress 
     const releaseIds = entries.map((entry) => entry.releaseId).filter((id) => id !== null);
     if (releaseIds.length === entries.length)
       progress.removed = markMissingMemberships(db, "list", { releaseIds, since });
-  })();
+  });
   return progress;
 }

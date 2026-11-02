@@ -83,10 +83,10 @@ export function applyMigrations(db: Db, dir: string = MIGRATIONS_DIR): number[] 
   for (const migration of migrations) {
     if (migration.version <= version) continue;
     const sql = fs.readFileSync(migration.file, "utf8");
-    db.transaction(() => {
+    writeTransaction(db, () => {
       db.exec(sql);
       setMeta(db, "schema_version", String(migration.version));
-    })();
+    });
     version = migration.version;
     applied.push(migration.version);
   }
@@ -123,6 +123,18 @@ export function copyDatabase(db: Db, file: string): void {
   fs.rmSync(partial, { force: true });
   db.prepare("VACUUM INTO ?").run(partial);
   fs.renameSync(partial, file);
+}
+
+/**
+ * Runs `fn` in a transaction that takes the write lock before its first read, for every
+ * transaction that writes. A deferred transaction that reads and then writes fails at once with
+ * SQLITE_BUSY_SNAPSHOT ("database is locked") when another connection, such as the dump-load
+ * worker's, commits in between; the busy timeout does not apply to that error. Taking the lock
+ * first makes the other connection's write wait instead. Inside another transaction, `fn` runs
+ * in a savepoint of it. Read-only transactions stay deferred, so they never block a writer.
+ */
+export function writeTransaction<Result>(db: Db, fn: () => Result): Result {
+  return db.transaction(fn).immediate();
 }
 
 export function getMeta(db: Db, key: string): string | undefined {

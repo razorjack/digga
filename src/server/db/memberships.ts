@@ -1,6 +1,6 @@
 import { toUtcTimestamp } from "../../shared/timestamp.ts";
 import type { MembershipKind, RecordMembership } from "../../shared/types.ts";
-import { type Db, getMeta, nowIso, setMeta } from "./db.ts";
+import { type Db, getMeta, nowIso, setMeta, writeTransaction } from "./db.ts";
 
 const ACCOUNT_KEY = "discogs_account";
 const ACCOUNT_VERSION_KEY = "discogs_account_version";
@@ -150,11 +150,11 @@ export function claimAccount(db: Db, username: string): string | null {
 
 /** Forgets what the account holds, so another account can be used; returns how many items. */
 export function forgetAccountData(db: Db): number {
-  return db.transaction(() => {
+  return writeTransaction(db, () => {
     setMeta(db, ACCOUNT_VERSION_KEY, String(accountDataVersion(db) + 1));
     db.prepare("DELETE FROM meta WHERE key = ?").run(ACCOUNT_KEY);
     return db.prepare("DELETE FROM memberships").run().changes;
-  })();
+  });
 }
 
 /** An import started before account data was forgotten must not write it back. */

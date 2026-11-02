@@ -1,5 +1,5 @@
 import type { ShopListing } from "../../shared/api.ts";
-import { type Db, nowIso } from "./db.ts";
+import { type Db, nowIso, writeTransaction } from "./db.ts";
 
 /** One copy for sale in a seller's shop, as stored for the seller. */
 export interface SellerListing extends Omit<ShopListing, "seller"> {
@@ -32,7 +32,7 @@ export interface ShopChanges {
  */
 export function saveSellerShop(db: Db, shop: SellerShop): ShopChanges | null {
   const releaseIds = new Set(shop.listings.map((listing) => listing.releaseId));
-  return db.transaction(() => {
+  return writeTransaction(db, () => {
     const changes = compareWithPreviousRead(db, shop.id, releaseIds);
     db.prepare(
       `INSERT INTO sellers (id, username, listings, listings_read, read_at) VALUES (?, ?, ?, ?, ?)
@@ -42,7 +42,7 @@ export function saveSellerShop(db: Db, shop: SellerShop): ShopChanges | null {
     replaceSellerReleases(db, shop.id, releaseIds);
     replaceSellerListings(db, shop.id, shop.listings);
     return changes;
-  })();
+  });
 }
 
 function compareWithPreviousRead(

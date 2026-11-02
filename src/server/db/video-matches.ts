@@ -1,5 +1,5 @@
 import { type MatchTrack, matchVideos, VIDEO_MATCH_VERSION } from "../../shared/match-videos.ts";
-import type { Db } from "./db.ts";
+import { type Db, writeTransaction } from "./db.ts";
 
 const RELEASES_PER_BATCH = 2000;
 
@@ -26,13 +26,13 @@ export function rematchVideos(db: Db): void {
     .pluck()
     .get();
   if (Number(saved ?? 1) >= VIDEO_MATCH_VERSION) return;
-  db.transaction(() => {
+  writeTransaction(db, () => {
     rematchReleaseVideos(db);
     rematchAttachedVideos(db);
     db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('video_match_version', ?)").run(
       String(VIDEO_MATCH_VERSION),
     );
-  })();
+  });
 }
 
 /** The videos Discogs lists, matched together per release in their stored order, as on load. */

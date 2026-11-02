@@ -1,4 +1,4 @@
-import type { Db } from "./db.ts";
+import { type Db, writeTransaction } from "./db.ts";
 import { upsertRelease, type ReleaseWrite } from "./releases.ts";
 import { moveVerdictsToReleaseKeys } from "./verdict-keys.ts";
 
@@ -23,7 +23,7 @@ export class DumpReleaseWriter {
 
   write(releases: ReleaseWrite[], loadId: number | null): void {
     const db = this.#db;
-    db.transaction(() => {
+    writeTransaction(db, () => {
       const previous = this.#readKeys(releases);
       for (const release of releases) {
         const key = previous.get(release.id);
@@ -49,12 +49,12 @@ export class DumpReleaseWriter {
           loadId,
         );
       }
-    })();
+    });
   }
 
   finish(): number {
     const db = this.#db;
-    return db.transaction(() => {
+    return writeTransaction(db, () => {
       db.exec(`UPDATE releases SET master_id = pending.master_id,
         triage_key = pending.triage_key, is_main_release = pending.is_main_release
         FROM pending_release_keys pending WHERE releases.id = pending.id`);
@@ -65,7 +65,7 @@ export class DumpReleaseWriter {
         .pluck()
         .all() as number[];
       return moveVerdictsToReleaseKeys(db, releaseIds);
-    })();
+    });
   }
 
   /** Interrupted and limited loads leave the old identities and their verdicts intact. */

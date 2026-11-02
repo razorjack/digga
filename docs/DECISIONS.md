@@ -1519,3 +1519,15 @@ JOIN`); starting from a tune's heard key took 1.3 s per query on the owner's dat
      do next, and names a place in the app as "Settings › Discogs". The server's error messages
      end without a full stop, since the page puts them after a colon in its own sentence.
      Shortcuts that need ⌘ on a Mac show Ctrl elsewhere.
+205. **Transactions that write take the write lock before their first read.** On 2026-11-02 two
+     loads of the November catalogue failed with "database is locked" while nothing else used the
+     library. Each batch of the dump-load worker reads the releases' current keys and then
+     writes them, and the server's connection writes every progress report the worker posts to
+     the `jobs` table. better-sqlite3 begins a deferred transaction, so when the server's write
+     committed between the batch's read and its first write, SQLite refused to upgrade the
+     out-of-date snapshot and returned `SQLITE_BUSY_SNAPSHOT` at once, without waiting for the
+     busy timeout. `requeueNoAudio` failed the same way at the end of the load. Every transaction
+     that writes now runs through `writeTransaction` in `db/db.ts` (`BEGIN IMMEDIATE`), so the
+     other connection's write waits up to the 5 s busy timeout instead; a batch takes
+     milliseconds. Read-only transactions stay deferred, since an immediate one would block
+     writers and a read-only connection cannot begin one.

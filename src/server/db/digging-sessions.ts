@@ -6,7 +6,7 @@ import {
   type SessionInput,
   type SessionRow,
 } from "../../shared/digging-session.ts";
-import { type Db, getMeta, nowIso } from "./db.ts";
+import { type Db, getMeta, nowIso, writeTransaction } from "./db.ts";
 
 /**
  * Sessions are cursors to resume, not history: the newest are kept, and every one touched within
@@ -36,10 +36,10 @@ export function saveSession(db: Db, input: SessionInput, config: Config): void {
     schema_version: Number(getMeta(db, "schema_version")),
     state_json: JSON.stringify(input.state),
   };
-  db.transaction(() => {
+  writeTransaction(db, () => {
     db.prepare(INSERT_SESSION).run(row);
     pruneSessions(db, row.updated_at);
-  })();
+  });
 }
 
 /** The newest saved session; null when there is none or this version cannot resume it. */

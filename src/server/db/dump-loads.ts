@@ -1,5 +1,5 @@
 import type { DumpLoadSummary } from "../../shared/api.ts";
-import { type Db, getMeta } from "./db.ts";
+import { type Db, getMeta, writeTransaction } from "./db.ts";
 
 interface DumpLoadRow {
   id: number;
@@ -32,7 +32,7 @@ export function finishDumpLoadRecord(
   id: number,
   outcome: { coverage: number; complete: boolean; finishedAt: string },
 ): DumpLoadSummary {
-  db.transaction(() => {
+  writeTransaction(db, () => {
     adoptUnfinishedLoads(db, id);
     const added = db
       .prepare("SELECT COUNT(*) FROM releases WHERE added_by_load = ?")
@@ -42,7 +42,7 @@ export function finishDumpLoadRecord(
     db.prepare(
       "UPDATE dump_loads SET finished_at = ?, added = ?, coverage = ?, missing = ? WHERE id = ?",
     ).run(outcome.finishedAt, added, outcome.coverage, missing, id);
-  })();
+  });
   return getDumpLoad(db, id)!;
 }
 
@@ -117,13 +117,13 @@ const HAS_PERSONAL_DATA = `(
  * are deleted. Returns how many it deleted.
  */
 export function forgetUnfinishedLoads(db: Db): number {
-  return db.transaction(() => {
+  return writeTransaction(db, () => {
     db.prepare(
       `UPDATE releases SET in_universe = 0, added_by_load = NULL, written_by_load = NULL
        WHERE ${ADDED_BY_UNFINISHED_LOAD} AND ${HAS_PERSONAL_DATA}`,
     ).run();
     return db.prepare(`DELETE FROM releases WHERE ${ADDED_BY_UNFINISHED_LOAD}`).run().changes;
-  })();
+  });
 }
 
 /**

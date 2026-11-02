@@ -7,7 +7,7 @@ import {
   type AlternativesProgress,
 } from "../shared/alternative-pressings.ts";
 import { messageOf, pressingFromApi, type AlternativesDeps } from "./alternative-pressings.ts";
-import type { Db } from "./db/db.ts";
+import { type Db, writeTransaction } from "./db/db.ts";
 import { accountDataVersion, assertAccountDataVersion } from "./db/memberships.ts";
 import { getRelease, insertStubRelease } from "./db/releases.ts";
 import { expansionReceipt, readExpansion, saveExpansion } from "./db/wantlist-expansions.ts";
@@ -155,12 +155,12 @@ async function addOneAlternative(
       assertAccountDataVersion(deps.db, version);
       await deps.discogs.addToWantlist(deps.username, releaseId);
       assertAccountDataVersion(deps.db, version);
-      deps.db.transaction(() => {
+      writeTransaction(deps.db, () => {
         insertStubRelease(deps.db, basicInformationToWrite(release));
         recordWantlistPush(deps.db, getRelease(deps.db, releaseId)!, null);
         receipt.added.push(releaseId);
         saveExpansion(deps.db, receipt);
-      })();
+      });
     }
   } catch (error) {
     receipt.errors.push({ releaseId, error: messageOf(error) });
@@ -223,11 +223,11 @@ export async function undoAlternativeWants(
       assertAccountDataVersion(deps.db, version);
       await deps.discogs.removeFromWantlist(deps.username, releaseId);
       assertAccountDataVersion(deps.db, version);
-      deps.db.transaction(() => {
+      writeTransaction(deps.db, () => {
         forgetWantlistItem(deps.db, releaseId);
         receipt.added = receipt.added.filter((id) => id !== releaseId);
         saveExpansion(deps.db, receipt);
-      })();
+      });
     } catch (error) {
       receipt.errors.push({ releaseId, error: messageOf(error) });
     }

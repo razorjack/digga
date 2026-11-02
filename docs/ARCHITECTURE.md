@@ -146,7 +146,9 @@ outcome. The HTTP routes start jobs and return `202` with the job; the CLI waits
 loader is the only CPU-heavy job and runs in a `worker_threads` Worker
 (`jobs/dump-load-worker.ts`) with its own database connection when started from the server: the
 job awaits `runWorker()` (`jobs/worker.ts`), which forwards the worker's progress, terminates it
-on cancel and settles once it has exited. The CLI runs the loader inline. The queue and the
+on cancel and settles once it has exited. The worker and the server's connection write the
+library at the same time, so every transaction that writes begins with `BEGIN IMMEDIATE`
+(`writeTransaction` in `db/db.ts`, decision 205). The CLI runs the loader inline. The queue and the
 stats, which scan the universe when the catalogue has changed, are read in another Worker
 (`queue/reader-worker.ts`) with a read-only connection, so the Electron app's window, whose
 thread the server shares, keeps answering keys meanwhile. `queue/reader.ts` sends each read with

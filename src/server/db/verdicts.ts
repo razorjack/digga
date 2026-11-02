@@ -9,7 +9,7 @@ import type {
 } from "../../shared/types.ts";
 import { VERDICT_STATUSES } from "../../shared/types.ts";
 import { toUtcTimestamp } from "../../shared/timestamp.ts";
-import { type Db, nowIso } from "./db.ts";
+import { type Db, nowIso, writeTransaction } from "./db.ts";
 
 interface VerdictRow {
   key: string;
@@ -288,7 +288,7 @@ export function logListen(
   const at = nowIso();
   const tune = listenedTune(db, input);
   const heardKey = input.heard === false ? null : (tune?.heardKey ?? null);
-  const id = db.transaction(() => {
+  const id = writeTransaction(db, () => {
     const id = insertListen(db, input, { at, tune });
     if (heardKey !== null) {
       db.prepare(
@@ -299,7 +299,7 @@ export function logListen(
       ).run(heardKey, input.releaseId, input.seconds, at, at);
     }
     return id;
-  })();
+  });
   return { id, heardKey, heard: heardKey === null ? null : getHeardTrack(db, heardKey) };
 }
 
