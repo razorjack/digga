@@ -860,7 +860,7 @@ until lifted, and the move of the fake services to `tools/dev/fake-services.ts`.
   `DIGGA_DATA_DIR`, `DIGGA_DUMPS_DIR` and `DIGGA_CONFIG_FILE`, and the three service URLs, checked
   to point at the fake before the start. The harness's builder wrote the bulk dump,
   `discogs_20260901_releases.xml.gz`, 81,262 bytes, to a file; `node tools/dev/fake-services.ts
-<file> --port 45678 --mbps 0.02` hashed it and listed it as 79.4 KB. `digga dump update`
+  <file> --port 45678 --mbps 0.02` hashed it and listed it as 79.4 KB. `digga dump update`
   downloaded it in 3.78 s, 0.0205 MiB/s for the 0.02 asked (the fake's transfer took 3,879 ms),
   with "checksum verified" (`d976249f…7319`, the file's own SHA-256), and loaded it: 1,500
   releases scanned, 1,500 matched and 1,500 upserted, 0 by coverage, 0 not found; the whole
@@ -948,7 +948,7 @@ now waits for its two import jobs to start. The work showed:
   part was rehearsed with the CLI as in the previous slice, now with the harness's guard loaded
   through `NODE_OPTIONS` and the process's environment printed first: `digga dump update`
   downloaded the bulk dump (81,198 bytes) from `node tools/dev/fake-services.ts <file> --port
-45678 --mbps 0.02` in 3.87 s with "checksum verified" and loaded 1,500 releases, 4.5 s in all;
+  45678 --mbps 0.02` in 3.87 s with "checksum verified" and loaded 1,500 releases, 4.5 s in all;
   `import collection` read 1 item and `import wantlist` 2. The first try built its environment in
   a shell variable that zsh did not split, so `env -i` passed one malformed variable, and the CLI
   ran with the default library and the real data.discogs.com: it recorded a `dump_update` job in
@@ -1458,7 +1458,7 @@ Electron spike in [PLAN](PLAN.md#electron), not the spike itself.
   log line for a cancelled job reads "failed: Cancelled" while the job is stored as `cancelled`.
   SIGTERM to the relaunched app also stopped the server and exited within 2 s.
 - **Links and permissions.** `window.open("https://www.discogs.com/release/1201", "_blank",
-"noopener,noreferrer")`, as the client's `openExternal()` calls it, a `target="_blank"` link,
+  "noopener,noreferrer")`, as the client's `openExternal()` calls it, a `target="_blank"` link,
   and `location.href = "https://example.com/elsewhere"` each logged "opening ... in the browser"
   and reached the stubbed `shell.openExternal`; the page stayed where it was. Chromium refused
   `window.open("file:///etc/hosts")` before the handler. `Notification.requestPermission()`
@@ -1647,7 +1647,7 @@ check's exit policy (`fa2f5c0`).
 - **Signing.** `codesign --verify --deep --strict --verbose=2 release/mac-arm64/Digga.app`:
   "valid on disk" and "satisfies its Designated Requirement", for the inspectable variant too.
   `codesign -dv`: `Identifier=io.github.razorjack.digga`, `Format=app bundle with Mach-O thin
-(arm64)`, `flags=0x2(adhoc)`, `Signature=adhoc`, `TeamIdentifier=not set`.
+  (arm64)`, `flags=0x2(adhoc)`, `Signature=adhoc`, `TeamIdentifier=not set`.
 - **Fuses.** `npx @electron/fuses read --app release/mac-arm64/Digga.app`: RunAsNode,
   EnableCookieEncryption, EnableNodeOptionsEnvironmentVariable, EnableNodeCliInspectArguments and
   LoadBrowserProcessSpecificV8Snapshot disabled; EnableEmbeddedAsarIntegrityValidation,
@@ -1672,7 +1672,7 @@ check's exit policy (`fa2f5c0`).
   app answered "rejected" (exit 3), also without the attribute; on the dmg,
   `spctl --assess --verbose --type open --context context:primary-signature` answered "rejected,
   source=no usable signature" (exit 3), since the dmg is not signed. `syspolicy_check
-distribution` failed the app with "Adhoc Signed App" (Warning) and "Notary Ticket Missing"
+  distribution` failed the app with "Adhoc Signed App" (Warning) and "Notary Ticket Missing"
   (Fatal). The README's install steps are a draft until the owner opens a downloaded copy.
 - **Rosetta** is not installed on the Mac (`arch -x86_64 /usr/bin/true`: "Bad CPU type in
   executable"), so no x64 build was made (decision 159).
@@ -1742,7 +1742,7 @@ Full Disk Access dialog (`d2bfb33`); decisions 165 to 170.
 
 - **Isolation.** Every start of the app went through the E2E host or
   `scripts/electron-health-check.ts`, with the mock-keychain switches. Once, `npx electron
---version` started the repository's Electron binary with no app to read its version; it printed
+  --version` started the repository's Electron binary with no app to read its version; it printed
   `v24.21.0` and exited, loaded no Digga code and opened no window, and
   `~/Library/Application Support/Electron` kept its date of 2026-10-06. A throwaway spec, deleted
   afterwards, read the main process's functions on the unpackaged app (the preload) and on the

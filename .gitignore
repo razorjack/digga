@@ -19,3 +19,4 @@ playwright-report/
 
 # Packaged app (vp run electron:package)
 release/
+.vitest/

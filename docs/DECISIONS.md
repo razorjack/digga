@@ -250,7 +250,7 @@ Chronological. Each entry records a choice made without asking and why.
     the release being judged. Decision 59's per-release filter becomes per record for the same
     reason, and asks the same as the player: a video on another pressing counts only when its
     matched track is a tune of the release. The SQL starts from the master's pressings (`CROSS
-JOIN`); starting from a tune's heard key took 1.3 s per query on the owner's data, 0.1 s this
+    JOIN`); starting from a tune's heard key took 1.3 s per query on the owner's data, 0.1 s this
     way.
 73. **Pasted YouTube links live in `user_videos`, not `videos`.** Dump loads and enrich replace a
     release's `videos`, which would drop them. `⌘V` anywhere in Triage (outside text fields)

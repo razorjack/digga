@@ -108,7 +108,7 @@ HTTP through `src/client/api.ts`, and nothing in it knows it runs in Electron. S
 later would mean replacing `createHttpApi()` in that one file.
 
 - **Title bar.** On macOS the page's toolbar is the title bar (decision 173): `titleBarStyle:
-"hidden"` with the traffic lights at (20, 19), centred on the 52 px toolbar, and
+  "hidden"` with the traffic lights at (20, 19), centred on the 52 px toolbar, and
   `titleBarOverlay: true`, which gives the page the Window Controls Overlay CSS variables. The
   toolbar's padding reads `env(titlebar-area-x)` and `env(titlebar-area-width)`, whose fallbacks
   add nothing in a browser, so the client has no platform code. The toolbar's empty space is an
