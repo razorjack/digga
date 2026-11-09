@@ -48,7 +48,14 @@
   text-align: right;
 }
 
-.box .selected {
+/* A row answers the pointer, short of the selected row's sleeve. */
+.box tbody tr {
+  transition: background-color var(--ease);
+}
+.box tbody tr:hover {
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
+}
+.box tbody tr.selected {
   background: var(--surface);
 }
 .box .selected td:first-child {

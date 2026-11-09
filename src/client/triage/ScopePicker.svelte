@@ -192,10 +192,10 @@
     <p class="status" id="{id}-status" role="status">{status}</p>
 
     <div class="actions">
-      <button type="submit" disabled={!checked} aria-keyshortcuts="Enter">
-        <Key label="Enter" primary aria-hidden="true" /> Dig
+      <button type="submit" class="button primary" disabled={!checked} aria-keyshortcuts="Enter">
+        <Key label="Enter" aria-hidden="true" /> Dig
       </button>
-      <button type="button" aria-keyshortcuts="Escape" onclick={cancel}>
+      <button type="button" class="button" aria-keyshortcuts="Escape" onclick={cancel}>
         <Key label="Esc" aria-hidden="true" /> Cancel
       </button>
     </div>
@@ -267,17 +267,6 @@
   }
   .actions {
     display: flex;
-    gap: 28px;
-  }
-  .actions button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    border: 0;
-    background: none;
-    padding: 0;
-  }
-  .actions button:disabled {
-    opacity: 0.5;
+    gap: 10px;
   }
 </style>

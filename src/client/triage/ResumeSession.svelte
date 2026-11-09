@@ -23,13 +23,18 @@
     <div class="actions">
       <button
         type="button"
-        class="primary"
+        class="button primary"
         disabled={checkpoint.restoring}
         onclick={() => void checkpoint.resume()}
       >
         Resume session
       </button>
-      <button type="button" disabled={checkpoint.restoring} onclick={() => checkpoint.startFresh()}>
+      <button
+        type="button"
+        class="button"
+        disabled={checkpoint.restoring}
+        onclick={() => checkpoint.startFresh()}
+      >
         Start fresh
       </button>
     </div>
@@ -63,22 +68,6 @@
     display: flex;
     flex: none;
     gap: 12px;
-  }
-  button {
-    padding: 7px 14px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--bg);
-    color: var(--fg);
-    font-weight: 600;
-  }
-  button.primary {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-  button:disabled {
-    opacity: 0.4;
   }
   .checkpoint {
     padding: 0 40px;

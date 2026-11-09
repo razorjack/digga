@@ -109,7 +109,7 @@
   <div class="inline">
     <button
       type="button"
-      class="secondary"
+      class="button"
       disabled={saving}
       aria-busy={saving}
       onclick={() => void backUpNow()}

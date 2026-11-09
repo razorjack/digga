@@ -82,6 +82,11 @@ Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (
   positions, durations, counts and prices, which the `figures` class marks. Sizes run 11 / 12 /
   13 / 14 / 17 / 22 / 30 / 40 / 64 px. Column headers and controls are in sentence case; the
   readout separates its counts with thin rules.
+- **Buttons:** three kinds, defined once in `styles.css` (decision 207). `button` has a face
+  lighter than what it sits on; `primary` fills it with the flyer, for a view's one main action;
+  `quiet` shows its face only under the pointer. Every control answers the pointer within
+  100 ms: a lighter face or text under it, a darker face and a 1 px drop while pressed. Rows and
+  tabs do the same with their background. A bare `<button>` is for rows and key legends.
 - **Toolbar:** one bar on sleeve across the top of every page, which is also the window's title
   bar in the desktop app (the traffic lights sit in its left end, and its empty space drags the
   window). Triage and Twelves form a segmented control with their keys; the counts (dug / to go /

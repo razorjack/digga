@@ -69,7 +69,9 @@
     <div class="title">
       <h2 id="{id}-title">Add alternative pressings</h2>
       <form method="dialog">
-        <button disabled={preview.writing} aria-keyshortcuts="Escape">Close</button>
+        <button class="button quiet" disabled={preview.writing} aria-keyshortcuts="Escape"
+          >Close</button
+        >
       </form>
     </div>
     <p role="status">
@@ -93,7 +95,7 @@
       <label><input type="checkbox" bind:checked={options.whiteLabels} /> White labels</label>
       <label><input type="checkbox" bind:checked={options.promos} /> Promos</label>
       <label><input type="checkbox" bind:checked={options.testPressings} /> Test pressings</label>
-      <button type="button" disabled={!alternativesEnabled(options)} onclick={read}
+      <button type="button" class="button" disabled={!alternativesEnabled(options)} onclick={read}
         >Refresh preview</button
       >
     </fieldset>
@@ -164,6 +166,7 @@
   <footer>
     <button
       type="button"
+      class="button primary"
       disabled={busy || optionsChanged || selectedCount === 0}
       onclick={() => void preview.add(previewOptions, write)}
     >

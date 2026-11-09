@@ -141,6 +141,11 @@
     background: none;
     color: var(--fg-muted);
     padding: 6px 4px;
+    transition:
+      background-color var(--ease),
+      border-color var(--ease),
+      color var(--ease),
+      transform 60ms;
   }
   button:disabled {
     opacity: 0.4;
@@ -164,6 +169,10 @@
   .verdict:not(:disabled):hover {
     border-color: var(--fg-muted);
   }
+  .verdict:not(:disabled):active {
+    background: var(--control-active);
+    transform: translateY(1px);
+  }
   .copy {
     font-family: var(--display);
     font-size: var(--text-lg);
@@ -185,6 +194,9 @@
   }
   .aside button:not(:disabled):hover {
     color: var(--fg);
+  }
+  .aside button:not(:disabled):active {
+    transform: translateY(1px);
   }
   @media (max-width: 1180px) {
     .hint {

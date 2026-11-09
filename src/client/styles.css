@@ -36,6 +36,12 @@
   --sunken-shadow: light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.6));
   /* Where text is typed: lighter than paper in the light scheme, set into the ground in the dark. */
   --field: light-dark(#f6f2e8, #111113);
+  /* A button's face, lighter than what it sits on; under the pointer; and while pressed. */
+  --control: light-dark(#f3efe4, #2a2a30);
+  --control-hover: light-dark(#f9f6ee, #33333a);
+  --control-active: light-dark(#e3dccb, #1e1e22);
+  /* How long a control takes to answer the pointer. */
+  --ease: 100ms;
   --display: "Michroma", "Eurostile Extended", "Microgramma", sans-serif;
   --sans: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, sans-serif;
   --mono: "Martian Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
@@ -184,6 +190,79 @@ a {
 ::selection {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/*
+ * Buttons drawn as buttons. A bare <button> stays unstyled, for rows, key legends and links.
+ * `button` gives it a face; `primary` fills it with the flyer, for a view's one main action;
+ * `quiet` leaves the face out until the pointer is over it. Each answers the pointer: a lighter
+ * face over it, a darker one and a 1 px drop while pressed.
+ */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--control);
+  color: var(--fg);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease),
+    transform 60ms;
+}
+.button:hover:not(:disabled) {
+  border-color: var(--fg-faint);
+  background: var(--control-hover);
+}
+.button:active:not(:disabled) {
+  background: var(--control-active);
+  transform: translateY(1px);
+}
+.button:disabled {
+  opacity: 0.45;
+}
+.button.large {
+  gap: 12px;
+  padding: 10px 16px;
+}
+.button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.button.primary:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 86%, white);
+}
+.button.primary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, black);
+}
+/* A key cap on the flyer is drawn in the flyer's ink. */
+.button.primary .key {
+  border-color: currentColor;
+  background: none;
+  color: inherit;
+}
+.button.quiet {
+  border-color: transparent;
+  background: none;
+  color: var(--fg-muted);
+}
+.button.quiet:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--control);
+  color: var(--fg);
+}
+.button.quiet:active:not(:disabled) {
+  background: var(--control-active);
 }
 
 h1,

@@ -285,7 +285,7 @@
       <div class="inline wrap">
         <button
           type="button"
-          class="secondary"
+          class="button"
           disabled={unsaved || dumpJobRunning}
           aria-describedby={unsaved ? `${id}-job-settings` : undefined}
           onclick={() => startJob(() => api.startDumpUpdate())}
@@ -294,7 +294,7 @@
         </button>
         <button
           type="button"
-          class="secondary"
+          class="button"
           disabled={unsaved || dumpJobRunning}
           aria-describedby={unsaved ? `${id}-job-settings` : undefined}
           onclick={() => startJob(() => api.startDumpDownload())}
@@ -363,7 +363,7 @@
         >
         <button
           type="button"
-          class="secondary"
+          class="button"
           disabled={!canLoadDump}
           aria-describedby={unsaved ? `${id}-job-settings` : undefined}
           onclick={loadDump}

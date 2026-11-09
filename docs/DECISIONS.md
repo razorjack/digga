@@ -1544,3 +1544,12 @@ Chronological. Each entry records a choice made without asking and why.
      control's boundary. Failures had been set in the accent, the colour of the current row and
      of a want; `--fg-error` now sets them and nothing else. On paper the accent's text and marks
      darkened to `#7d4b00` to keep 4.5:1 on the darker sleeve.
+207. **One set of buttons, and every control answers the pointer.** Only Settings had button
+     classes; the setup, the resume strip, Shop and the dialogs each drew their own, the
+     alternative-pressings dialog showed the browser's, and actions such as "Check the list
+     again" were bare text beside body copy. The client had no `:active` rule and no
+     transition, so a click gave no sign before its result arrived. `styles.css` now defines
+     `button`, `primary` and `quiet`, with a face of their own (`--control`) and hover and
+     pressed states, and tabs, shelves and rows change their background or text the same way.
+     The transitions take 100 ms and none moves more than a pixel, which keeps the brief's rule
+     against motion that costs attention; `prefers-reduced-motion` removes them.

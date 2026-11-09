@@ -26,6 +26,7 @@
 
 <button
   {type}
+  class="button large"
   class:primary
   {disabled}
   aria-keyshortcuts={shortcuts ?? keys ?? undefined}
@@ -36,36 +37,7 @@
 </button>
 
 <style>
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 16px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--fg);
-    font-size: var(--text-md);
-  }
-  button:hover:not(:disabled) {
-    border-color: var(--fg-muted);
-  }
-  .primary {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
-  }
-  .primary:hover:not(:disabled) {
-    border-color: var(--accent);
-    filter: brightness(1.06);
-  }
-  .primary :global(.key) {
-    border-color: var(--on-accent);
-    color: var(--on-accent);
-  }
   button:disabled {
     cursor: not-allowed;
-    opacity: 0.45;
   }
 </style>

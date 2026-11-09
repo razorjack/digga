@@ -309,6 +309,17 @@
     text-decoration: none;
     cursor: default;
     -webkit-user-drag: none;
+    transition:
+      background-color var(--ease),
+      color var(--ease);
+  }
+  .pages a:hover,
+  .settings:hover {
+    color: var(--fg);
+  }
+  .pages a:active,
+  .settings:active {
+    background: var(--control-active);
   }
   .pages a:first-child {
     border-radius: var(--radius) 0 0 var(--radius);

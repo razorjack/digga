@@ -51,6 +51,7 @@
     <p class="actions">
       <button
         type="button"
+        class="button"
         aria-keyshortcuts="Enter"
         aria-busy={retryingSettings}
         onclick={onretrysettings}
@@ -87,7 +88,12 @@
       in Settings › Library, where you also pick the styles and years to load.
     </p>
     <p class="actions">
-      <button type="button" aria-keyshortcuts="," onclick={() => navigate("settings", "library")}>
+      <button
+        type="button"
+        class="button"
+        aria-keyshortcuts=","
+        onclick={() => navigate("settings", "library")}
+      >
         <Key label="," aria-hidden="true" /> Settings
       </button>
     </p>
@@ -101,7 +107,12 @@
       countries in Settings{skipsWithoutVideos ? ", or stop skipping records without videos" : ""}.
     </p>
     <p class="actions">
-      <button type="button" aria-keyshortcuts="," onclick={() => navigate("settings")}>
+      <button
+        type="button"
+        class="button"
+        aria-keyshortcuts=","
+        onclick={() => navigate("settings")}
+      >
         <Key label="," aria-hidden="true" /> Settings
       </button>
     </p>
@@ -118,14 +129,14 @@
     </p>
     <p class="actions">
       {#if passed > 0}
-        <button type="button" aria-keyshortcuts="N" onclick={ongoround}>
+        <button type="button" class="button" aria-keyshortcuts="N" onclick={ongoround}>
           <Key label="N" aria-hidden="true" /> Hear the {formatCount(passed)} you passed again
         </button>
       {/if}
       {#if screen.scope.kind === "seller"}
         <a href="#/shop/{screen.scope.id}">Shop my wants from this seller</a>
       {/if}
-      <button type="button" aria-keyshortcuts="Escape" onclick={onleavescope}>
+      <button type="button" class="button" aria-keyshortcuts="Escape" onclick={onleavescope}>
         <Key label="Esc" primary aria-hidden="true" /> Back to the whole queue
       </button>
     </p>
@@ -140,16 +151,21 @@
     </p>
     <p class="actions">
       {#if passed > 0}
-        <button type="button" aria-keyshortcuts="N" onclick={ongoround}>
+        <button type="button" class="button" aria-keyshortcuts="N" onclick={ongoround}>
           <Key label="N" primary aria-hidden="true" /> Hear the {formatCount(passed)} you passed again
         </button>
       {/if}
       {#if snoozed > 0}
-        <button type="button" disabled={loadingSnoozed} onclick={onhearsnoozed}>
+        <button type="button" class="button" disabled={loadingSnoozed} onclick={onhearsnoozed}>
           Hear the {formatCount(snoozed)} snoozed {nounFor(snoozed, "record")} again
         </button>
       {/if}
-      <button type="button" aria-keyshortcuts="," onclick={() => navigate("settings")}>
+      <button
+        type="button"
+        class="button"
+        aria-keyshortcuts=","
+        onclick={() => navigate("settings")}
+      >
         <Key label="," aria-hidden="true" /> Settings
       </button>
     </p>
@@ -183,17 +199,7 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px 28px;
-  }
-  .actions button {
-    display: inline-flex;
     align-items: center;
-    gap: 8px;
-    border: 0;
-    background: none;
-    padding: 0;
-  }
-  .actions button:disabled {
-    opacity: 0.5;
+    gap: 10px;
   }
 </style>

@@ -664,6 +664,15 @@
     min-width: 0;
     padding: 6px 12px;
     color: var(--fg-muted);
+    transition:
+      background-color var(--ease),
+      color var(--ease);
+  }
+  .shelves label:hover {
+    color: var(--fg);
+  }
+  .shelves label:active {
+    background: var(--control-active);
   }
   .shelf-label {
     min-width: 0;
@@ -727,6 +736,15 @@
     padding: 3px 10px;
     border: 1px solid var(--rule);
     color: var(--fg-muted);
+    transition:
+      background-color var(--ease),
+      color var(--ease);
+  }
+  .segments label:hover {
+    color: var(--fg);
+  }
+  .segments label:active {
+    background: var(--control-active);
   }
   .segments label + label {
     border-left: 0;

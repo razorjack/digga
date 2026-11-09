@@ -42,14 +42,16 @@
     {problem ? `These changes cannot be saved: ${problem}` : "Save your changes before leaving?"}
   </p>
   <div class="actions">
-    <button type="button" class="secondary" onclick={closeWith(onkeep)} aria-keyshortcuts="Escape">
+    <button type="button" class="button" onclick={closeWith(onkeep)} aria-keyshortcuts="Escape">
       Keep editing
     </button>
-    <button type="button" class="secondary" onclick={closeWith(ondiscard)}>Discard</button>
+    <button type="button" class="button" onclick={closeWith(ondiscard)}>Discard</button>
     {#if !problem}
       <!-- In a modal dialog autofocus picks what showModal() focuses, as the HTML spec intends. -->
       <!-- svelte-ignore a11y_autofocus -->
-      <button type="button" class="primary" onclick={closeWith(onsave)} autofocus>Save</button>
+      <button type="button" class="button primary" onclick={closeWith(onsave)} autofocus
+        >Save</button
+      >
     {/if}
   </div>
 </dialog>

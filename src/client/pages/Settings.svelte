@@ -204,7 +204,7 @@
           <p>
             <button
               type="button"
-              class="secondary"
+              class="button"
               aria-busy={settings.loading}
               onclick={() => void settings.retry()}
             >
@@ -267,11 +267,11 @@
           {/if}
         </p>
         {#if dirty}
-          <button type="button" class="secondary" onclick={revert}>Discard changes</button>
+          <button type="button" class="button" onclick={revert}>Discard changes</button>
           <button
             type="submit"
             form={formId}
-            class="primary"
+            class="button primary"
             disabled={problems.length > 0 || saving}
             aria-keyshortcuts="Meta+S Control+S"
           >
@@ -327,9 +327,15 @@
     color: var(--fg-muted);
     text-decoration: none;
     cursor: default;
+    transition:
+      background-color var(--ease),
+      color var(--ease);
   }
   .tabs a:hover {
     color: var(--fg);
+  }
+  .tabs a:active {
+    background: var(--control-active);
   }
   .unsaved {
     width: 6px;

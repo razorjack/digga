@@ -179,7 +179,7 @@
             aria-describedby="{id}-token-status {id}-token-hint"
             bind:value={tokenDraft}
           />
-          <button type="submit" form="{id}-token-form" class="secondary" disabled={!canSaveToken}>
+          <button type="submit" form="{id}-token-form" class="button" disabled={!canSaveToken}>
             {discogs.tokenSaving ? "Checking…" : "Save token"}
           </button>
           {#if tokenSaved}
@@ -268,7 +268,7 @@
           </select>
           <button
             type="button"
-            class="secondary"
+            class="button"
             disabled={!canReadLists}
             aria-describedby={usernameUnsaved ? `${id}-lists-username-hint` : undefined}
             onclick={() => void discogs.loadLists()}
@@ -312,21 +312,21 @@
       <div class="inline wrap">
         <button
           type="button"
-          class="secondary"
+          class="button"
           disabled={unsaved}
           aria-describedby={unsaved ? `${id}-job-settings` : undefined}
           onclick={() => startJob(() => api.startImport("collection"))}>Import collection</button
         >
         <button
           type="button"
-          class="secondary"
+          class="button"
           disabled={unsaved}
           aria-describedby={unsaved ? `${id}-job-settings` : undefined}
           onclick={() => startJob(() => api.startImport("wantlist"))}>Import wantlist</button
         >
         <button
           type="button"
-          class="secondary"
+          class="button"
           disabled={!canImportMaybeList}
           aria-describedby={unsaved ? `${id}-job-settings` : undefined}
           onclick={() => startJob(() => api.startImport("list"))}
@@ -350,7 +350,7 @@
           />
           <button
             type="submit"
-            class="secondary"
+            class="button"
             disabled={unsaved || sellerUsername.trim() === ""}
             aria-describedby={unsaved ? `${id}-job-settings` : undefined}>Read shop</button
           >

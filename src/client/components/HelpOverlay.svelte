@@ -40,7 +40,9 @@
     <div class="head">
       <h2 id="{id}-title">Keys</h2>
       <form method="dialog">
-        <button aria-keyshortcuts="Escape"><Key label="Esc" aria-hidden="true" /> Close</button>
+        <button class="button quiet" aria-keyshortcuts="Escape">
+          <Key label="Esc" aria-hidden="true" /> Close
+        </button>
       </form>
     </div>
     <div class="groups">
@@ -91,14 +93,6 @@
     font-family: var(--display);
     font-size: var(--text-xl);
     font-weight: 400;
-  }
-  .head button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    border: 0;
-    background: none;
-    color: var(--fg-muted);
   }
   .groups {
     display: grid;

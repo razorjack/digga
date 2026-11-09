@@ -184,11 +184,13 @@
     background: none;
     text-align: left;
     line-height: 1.35;
+    transition: background-color var(--ease);
   }
-  .row button:not(:disabled):hover .name {
-    text-decoration: underline;
-    text-decoration-color: var(--fg-faint);
-    text-underline-offset: 3px;
+  .row button:not(:disabled):hover {
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+  }
+  .row button:not(:disabled):active {
+    background: var(--surface);
   }
   /* Indented to clear the current row's accent bar, so the position does not shift. */
   .pos {

@@ -1,4 +1,4 @@
-/* The Settings page's sections, fields and buttons, which its tab components share. */
+/* The Settings page's sections, fields and links, which its tab components share. */
 
 .settings section {
   max-width: 940px;
@@ -139,21 +139,6 @@
   color: var(--fg-muted);
 }
 
-.settings button.primary,
-.settings button.secondary {
-  padding: 7px 14px;
-  border-radius: var(--radius);
-  font-weight: 600;
-}
-.settings button.primary {
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.settings button.secondary {
-  border: 1px solid var(--rule);
-  background: var(--bg);
-}
 .settings button.link {
   border: 0;
   background: none;
@@ -162,6 +147,6 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.settings button:disabled {
+.settings button.link:disabled {
   opacity: 0.4;
 }

@@ -402,7 +402,12 @@
             size="sm"
           /> keeps it.
         </span>
-        <button type="button" aria-keyshortcuts="Escape" onclick={() => session.endRound()}>
+        <button
+          type="button"
+          class="button quiet"
+          aria-keyshortcuts="Escape"
+          onclick={() => session.endRound()}
+        >
           <Key label="Esc" size="sm" aria-hidden="true" /> Back to the queue
         </button>
       </p>
@@ -418,6 +423,7 @@
         {/if}
         <button
           type="button"
+          class="button quiet"
           aria-keyshortcuts="Escape"
           onclick={() => void session.setScope(null)}
         >
@@ -534,7 +540,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    padding: 10px 40px;
+    padding: 6px 28px 6px 40px;
     border-bottom: 1px solid var(--rule);
     background: var(--surface);
     box-shadow: inset 3px 0 0 var(--accent-mark);
@@ -544,15 +550,6 @@
   .banner b {
     color: var(--fg);
     font-weight: 600;
-  }
-  .banner button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    flex: none;
-    border: 0;
-    background: none;
-    padding: 0;
   }
   .desk {
     flex: 1;
