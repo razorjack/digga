@@ -52,7 +52,7 @@
   color: var(--fg-error);
 }
 .settings .flash {
-  color: var(--fg-accent);
+  font-weight: 500;
 }
 
 /* Explanations a tab keeps out of the way until asked for. */

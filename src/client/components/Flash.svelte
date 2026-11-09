@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * A one-line status message in the accent. The paragraph stays in the DOM while empty: a live
+   * A one-line status message. The paragraph stays in the DOM while empty: a live
    * region inserted together with its text is usually not announced.
    */
   let {
@@ -20,8 +20,8 @@
 <style>
   .flash {
     min-height: 1.4em;
-    color: var(--fg-accent);
     font-size: var(--text-sm);
+    font-weight: 500;
   }
   .end {
     text-align: right;

@@ -249,6 +249,7 @@ a {
 .button.primary .key {
   border-color: currentColor;
   background: none;
+  box-shadow: none;
   color: inherit;
 }
 .button.quiet {

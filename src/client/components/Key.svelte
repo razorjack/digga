@@ -2,7 +2,8 @@
   import type { HTMLAttributes } from "svelte/elements";
 
   /**
-   * A key cap. `primary` keys (verdicts) are filled with the accent; the rest are outlined.
+   * A key cap. `primary` keys (verdicts) are filled with the accent; the rest are a quiet face
+   * with a lower edge, so a row of them does not outweigh the text it annotates.
    * Inside a control that declares `aria-keyshortcuts`, pass `aria-hidden` so the cap stays out
    * of the control's name.
    */
@@ -27,12 +28,15 @@
     min-width: 1.9em;
     height: 1.9em;
     padding: 0 0.4em;
-    border: 1px solid var(--rule);
+    border: 1px solid transparent;
     border-radius: var(--radius);
+    background: var(--rule-soft);
+    box-shadow: inset 0 -1px 0 var(--rule);
     color: var(--fg-muted);
     font-family: var(--mono);
     font-size: var(--text-xs);
     font-stretch: 100%;
+    font-style: normal;
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;
@@ -48,6 +52,7 @@
   .primary {
     border-color: var(--accent);
     background: var(--accent);
+    box-shadow: none;
     color: var(--on-accent);
   }
 </style>

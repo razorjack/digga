@@ -372,9 +372,6 @@
     color: var(--fg);
     margin-right: 0.35em;
   }
-  .counter .session {
-    color: var(--fg-accent);
-  }
   .error {
     color: var(--fg-error);
   }

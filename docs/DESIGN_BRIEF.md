@@ -67,7 +67,9 @@ Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (
   `#ebe5d4` (`--fg`, what is read), flyer `#ffd21a` (`--accent`, used as a fill) on flyer-ink
   `#17150d` (`--on-accent`). The three text tiers are each about 1.6 times the contrast of the
   next (decision 206). The flyer also draws bars, underlines, outlines and progress
-  (`--accent-mark`) and sets accented text (`--fg-accent`). Text fields are set into the ground
+  (`--accent-mark`) and sets accented text (`--fg-accent`). It marks what is current (the tab, the
+  row, the playing track, progress) and a want or a grail, and nothing else (decision 208): a
+  note is the user's own words in italic paper, and a message is plain paper. Text fields are set into the ground
   (`--field`, `#111113`) inside an outline that reaches 3:1 (`--rule-strong`, `#6a6a72`).
   Failures, and nothing else, are set in `--fg-error` (`#ff7a66`). A static photocopy grain
   covers the page at low opacity.
@@ -103,7 +105,7 @@ Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (
   market line, other versions and the scrolling tracklist; right column with the player, the
   now-playing line and progress bar (the start point is marked), player keys, the slip with the
   last verdict and "up next"; a verdict bar pinned to the bottom with filled key caps for
-  R / A / M / C and outlined ones for N / D / Z / ?. Below 980 px the columns stack.
+  R / A / M / C and quiet ones for N / D / Z / ?. Below 980 px the columns stack.
 - **Tracklist rows:** position, a glyph (▶ playing, ● has a video or is cued, × won't embed,
   blank for no video), `artist – title` for compilation credits, notes (heard, played, no embed),
   the track mark as a small stamp, and the duration. Heard tunes are set in dust; the current row,

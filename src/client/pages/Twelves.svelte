@@ -815,8 +815,8 @@
   }
   .note {
     margin-top: 4px;
-    color: var(--fg-accent);
     font-size: var(--text-sm);
+    font-style: italic;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

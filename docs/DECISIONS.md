@@ -1553,3 +1553,11 @@ Chronological. Each entry records a choice made without asking and why.
      pressed states, and tabs, shelves and rows change their background or text the same way.
      The transitions take 100 ms and none moves more than a pixel, which keeps the brief's rule
      against motion that costs attention; `prefers-reduced-motion` removes them.
+208. **The accent marks what is current and what is wanted; key caps recede.** The flyer had come
+     to set notes, flash messages, the session count and failures as well as the current tab,
+     row and track, progress, and the want and grail verdicts, so it no longer said which thing on
+     the screen was the one to look at: in Twelves a note outshone the artist above it. Notes are
+     now italic in `--fg`, messages `--fg` at weight 500, the session count reads like the other
+     counts, and failures have their own colour (decision 206). Key caps were outlined in
+     `--rule`, and a legend of thirteen of them was the heaviest thing on a page after the stamps;
+     a cap is now a soft face with a lower edge, and only the verdict keys keep the flyer.
