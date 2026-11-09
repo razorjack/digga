@@ -157,14 +157,14 @@
     font-size: var(--text-md);
   }
   input[type="search"]:user-invalid {
-    border-color: var(--accent-mark);
+    border-color: var(--fg-error);
   }
   .hint {
     color: var(--fg-faint);
     font-size: var(--text-sm);
   }
   .problem {
-    color: var(--fg-accent);
+    color: var(--fg-error);
     font-size: var(--text-sm);
   }
   .picked {

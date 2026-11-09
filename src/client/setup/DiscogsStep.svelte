@@ -269,7 +269,7 @@
     font-size: var(--text-md);
   }
   input:user-invalid {
-    border-color: var(--accent-mark);
+    border-color: var(--fg-error);
   }
   .hint,
   .quiet {
@@ -315,7 +315,7 @@
     margin-top: 6px;
   }
   .problem {
-    color: var(--fg-accent);
+    color: var(--fg-error);
   }
   .outcome {
     display: flex;

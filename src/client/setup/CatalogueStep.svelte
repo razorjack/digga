@@ -195,7 +195,7 @@
     color: var(--fg-faint);
   }
   .problem {
-    color: var(--fg-accent);
+    color: var(--fg-error);
   }
   .outcome {
     display: flex;

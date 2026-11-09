@@ -248,7 +248,7 @@
     font-family: var(--display);
   }
   input:user-invalid {
-    border-color: var(--accent-mark);
+    border-color: var(--fg-error);
   }
   .load-years summary {
     color: var(--fg-muted);
@@ -284,7 +284,7 @@
     font-size: var(--text-sm);
   }
   .problem {
-    color: var(--fg-accent);
+    color: var(--fg-error);
   }
   .outcome {
     display: flex;

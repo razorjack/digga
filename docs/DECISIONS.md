@@ -1531,3 +1531,16 @@ Chronological. Each entry records a choice made without asking and why.
      other connection's write waits up to the 5 s busy timeout instead; a batch takes
      milliseconds. Read-only transactions stay deferred, since an immediate one would block
      writers and a read-only connection cannot begin one.
+206. **Three text tiers a glance can tell apart, and chrome that reads as chrome.** A review in
+     November 2026 found most of every screen set in 13 px `--fg-muted`, with `--fg-faint` only
+     1.37:1 away from it (1.30:1 on paper), so the two secondary tiers read as one. The sleeve was
+     1.07:1 on the ground (1.11:1 on paper), so only the 1.4:1 rules separated the toolbar,
+     sidebars and bars from the content, and a text field, filled with the ground, was found by
+     that rule alone. Faded is now `#bdb7a8` and dust `#959084` (ink `#423e37` and `#5e5a51`),
+     which puts about 1.6:1 between each tier and the next, with dust still above 4.5:1 on the
+     sleeve under the grain (decision 80). The sleeve is `#222226` (`#dfd8c7`), 1.14:1 on the
+     ground (1.17:1), and the rules moved with it. Text fields take `--field` and an outline of
+     `--rule-strong`, which reaches 3:1 on the ground, the contrast WCAG 1.4.11 asks of a
+     control's boundary. Failures had been set in the accent, the colour of the current row and
+     of a want; `--fg-error` now sets them and nothing else. On paper the accent's text and marks
+     darkened to `#7d4b00` to keep 4.5:1 on the darker sleeve.

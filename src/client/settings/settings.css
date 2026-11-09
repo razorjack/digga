@@ -48,7 +48,9 @@
   color: var(--fg-faint);
   font-size: var(--text-sm);
 }
-.settings .problem,
+.settings .problem {
+  color: var(--fg-error);
+}
 .settings .flash {
   color: var(--fg-accent);
 }
@@ -117,7 +119,7 @@
   resize: vertical;
 }
 .settings input:user-invalid {
-  border-color: var(--accent-mark);
+  border-color: var(--fg-error);
 }
 .settings input[type="number"] {
   width: 7em;

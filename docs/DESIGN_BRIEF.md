@@ -61,16 +61,21 @@ that reads as a music streaming app. Ergonomics win every tie.
 
 Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (30 to 38).
 
-- **Palette** (dark; the token for each role in brackets): ground `#161618` (`--bg`), sleeve `#1d1d20`
-  (`--surface`, raised bars), groove `#323238` (`--rule`), dust `#8e897d` (`--fg-faint`, heard,
-  disabled), faded `#a8a294` (`--fg-muted`, secondary text), paper `#ebe5d4` (`--fg`, primary
-  text), flyer `#ffd21a` (`--accent`, used as a fill) on flyer-ink `#17150d` (`--on-accent`).
-  The flyer also draws bars, underlines, outlines and progress (`--accent-mark`) and sets
-  accented text (`--fg-accent`). A static photocopy grain covers the page at low opacity.
-- **Light palette:** paper `#eee9dc` ground, a darker sleeve `#e4dece`, rules `#cbc4b2`, ink
-  `#1c1a15` text with `#4f4b42` for secondary and `#605c53` for faint text. The flyer stays the
-  fill under flyer-ink; marks and accented text turn dark amber `#855000`, since yellow is 1.2:1
-  on paper. The grain darkens paper where it lightens the dark ground.
+- **Palette** (dark; the token for each role in brackets): ground `#161618` (`--bg`), sleeve `#222226`
+  (`--surface`, the chrome), groove `#3a3a42` (`--rule`), dust `#959084` (`--fg-faint`, hints, heard
+  tunes, what is inactive), faded `#bdb7a8` (`--fg-muted`, labels and secondary facts), paper
+  `#ebe5d4` (`--fg`, what is read), flyer `#ffd21a` (`--accent`, used as a fill) on flyer-ink
+  `#17150d` (`--on-accent`). The three text tiers are each about 1.6 times the contrast of the
+  next (decision 206). The flyer also draws bars, underlines, outlines and progress
+  (`--accent-mark`) and sets accented text (`--fg-accent`). Text fields are set into the ground
+  (`--field`, `#111113`) inside an outline that reaches 3:1 (`--rule-strong`, `#6a6a72`).
+  Failures, and nothing else, are set in `--fg-error` (`#ff7a66`). A static photocopy grain
+  covers the page at low opacity.
+- **Light palette:** paper `#eee9dc` ground, a darker sleeve `#dfd8c7`, rules `#c2baa6`, ink
+  `#1c1a15` text with `#423e37` for secondary and `#5e5a51` for faint text. The flyer stays the
+  fill under flyer-ink; marks and accented text turn dark amber `#7d4b00`, since yellow is 1.2:1
+  on paper. Text fields are a lighter paper (`#f6f2e8`) inside a `#857f70` outline, and failures
+  are `#a3261a`. The grain darkens paper where it lightens the dark ground.
 - **Type:** Michroma for artist names, page and dialog titles, counters, verdict copy and stamps;
   IBM Plex Sans for the interface: text, controls and section headings (decision 197); Martian
   Mono (87.5% width) for identifiers and figures: key caps, paths, catalogue numbers, track

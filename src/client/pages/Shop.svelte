@@ -537,9 +537,11 @@
     color: var(--fg-muted);
     font-size: var(--text-sm);
   }
-  .warning,
-  .error {
+  .warning {
     color: var(--fg-accent);
+  }
+  .error {
+    color: var(--fg-error);
   }
   .shop {
     height: 100%;

@@ -340,7 +340,7 @@
     border-radius: var(--radius);
     background: var(--sunken);
     box-shadow: inset 0 1px 3px var(--sunken-shadow);
-    color: var(--fg-faint);
+    color: var(--fg-muted);
     font-size: var(--text-sm);
     white-space: nowrap;
   }
@@ -365,7 +365,7 @@
     color: var(--fg-accent);
   }
   .error {
-    color: var(--fg-accent);
+    color: var(--fg-error);
   }
   .tools {
     grid-column: 3;

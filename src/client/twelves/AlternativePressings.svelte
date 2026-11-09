@@ -265,6 +265,6 @@
     margin-top: 8px;
   }
   .problem {
-    color: var(--fg-accent);
+    color: var(--fg-error);
   }
 </style>
