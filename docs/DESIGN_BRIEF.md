@@ -133,6 +133,11 @@ Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (
   from the Maybe list carry a small marker, with a notice above the shelf. Messages float over
   the shelf's lower corner, so the keys never move for them, and an empty shelf centres its
   drawing and its line.
+- **Shop** is a split view too: a sidebar on sleeve names the page and holds the saved shop, its
+  three lists (to review, shortlist, skipped) with the copies of the one shown, and the
+  shortlist's total at its foot; beside it a toolbar reads a seller's shop and refreshes the shop
+  and the wantlist, the copy under review sits above the keys that decide it, and the record is
+  set as in Triage. Before a shop is chosen the pane centres the crate and the saved shops.
 - **Settings** is a split view like Twelves: its tabs in a sidebar on sleeve, marked like a
   selected shelf, and the tab's sections beside them, which scroll on their own. Digging, Library
   and Discogs each render the part of the settings form they hold. A save bar appears below the

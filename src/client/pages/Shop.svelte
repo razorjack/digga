@@ -5,6 +5,7 @@
   import { type GradeTone, listingGrade } from "../../shared/listings.ts";
   import { type ShoppingItem, shortlistTotals } from "../../shared/shopping.ts";
   import { api } from "../api.ts";
+  import Art from "../components/Art.svelte";
   import Key from "../components/Key.svelte";
   import Stamp from "../components/Stamp.svelte";
   import {
@@ -172,9 +173,10 @@
 <svelte:window {onkeydown} />
 
 <div class="shop">
-  <header class="bar">
+  <!-- Not an aside: the copies inside it are the page's complementary landmark. -->
+  <div class="sidebar">
+    <h1>Shop my wants</h1>
     <div class="seller">
-      <h1>Shop my wants</h1>
       <select
         aria-label="Seller"
         value={seller?.id ?? ""}
@@ -194,12 +196,82 @@
               may be missing</span
             >{/if}
         </p>
-        <button type="button" class="text" disabled={locked} onclick={() => void refresh("seller")}
-          >Refresh shop</button
-        >
       {/if}
     </div>
-    <div class="sources">
+    {#if seller}
+      <fieldset class="views">
+        <legend class="visually-hidden">Shopping view</legend>
+        {#each views as view (view.value)}
+          <label>
+            <input
+              type="radio"
+              name="shopping-view"
+              value={view.value}
+              checked={session.view === view.value}
+              disabled={locked}
+              onchange={() => session.switchView(view.value)}
+            />
+            {view.label} <span class="count figures">{viewCount(view.value)}</span>
+          </label>
+        {/each}
+      </fieldset>
+
+      <aside aria-label="Shopping copies">
+        <ul>
+          {#each session.items as item (item.listing.id)}
+            <li>
+              <button
+                type="button"
+                aria-current={current?.listing.id === item.listing.id ? "true" : undefined}
+                disabled={locked}
+                onmousedown={keepFocus}
+                onclick={() => session.select(item.listing.id)}
+              >
+                <span class="artist">{item.release.artistDisplay}</span>
+                <span class="price" class:figures={item.listing.price !== null}
+                  >{copyPrice(item)}</span
+                >
+                <span class="title">{item.release.title}</span>
+                <span class="catno figures"
+                  >{item.release.catno ?? `release ${item.release.id}`}</span
+                >
+                {#if item.availability !== "available"}<span class="warning"
+                    >{item.availability === "unknown"
+                      ? "Availability unknown"
+                      : "No longer listed"}</span
+                  >{/if}
+              </button>
+            </li>
+          {/each}
+        </ul>
+        {#if session.items.length === 0}
+          <p class="quiet">
+            {session.view === "pending"
+              ? "No copies left to review. Refresh your wantlist or the shop, or look through your shortlist and the copies you skipped."
+              : "No copies here yet."}
+          </p>
+        {/if}
+      </aside>
+
+      <div class="subtotal" role="group" aria-label="Shortlist subtotal">
+        <p><b>{shortlist.length} shortlisted</b></p>
+        {#if shortlist.length > 0}
+          {#each totals as total (total.currency)}<p class="amount figures">
+              {formatPrice(total.amount, total.currency)}
+            </p>{/each}
+          <p class="quiet">
+            before shipping and taxes{unpriced > 0
+              ? `, ${formatCounted(unpriced, "copy", "copies")} not counted`
+              : ""}
+          </p>
+          <p class="quiet">Open each copy on Discogs to buy it.</p>
+        {/if}
+      </div>
+    {/if}
+  </div>
+
+  <div class="pane">
+    <header class="bar">
       <form onsubmit={readShop}>
         <label for="shopping-username">Read a seller’s shop</label>
         <input
@@ -211,90 +283,26 @@
           spellcheck="false"
           disabled={locked}
         />
-        <button type="submit" disabled={locked || !username.trim()}>Read shop</button>
+        <button type="submit" class="button" disabled={locked || !username.trim()}>Read shop</button
+        >
       </form>
-      <button
-        type="button"
-        class="text"
-        disabled={locked || !settings.value?.discogs.username}
-        onclick={() => void refresh("wantlist")}>Refresh my wantlist</button
-      >
-    </div>
-  </header>
-
-  <div class="workspace" class:started={seller !== null}>
-    {#if seller}
-      <div class="copies">
-        <fieldset class="views">
-          <legend class="visually-hidden">Shopping view</legend>
-          {#each views as view (view.value)}
-            <label>
-              <input
-                type="radio"
-                name="shopping-view"
-                value={view.value}
-                checked={session.view === view.value}
-                disabled={locked}
-                onchange={() => session.switchView(view.value)}
-              />
-              {view.label} <span class="count figures">{viewCount(view.value)}</span>
-            </label>
-          {/each}
-        </fieldset>
-
-        <aside aria-label="Shopping copies">
-          <ul>
-            {#each session.items as item (item.listing.id)}
-              <li>
-                <button
-                  type="button"
-                  aria-current={current?.listing.id === item.listing.id ? "true" : undefined}
-                  disabled={locked}
-                  onmousedown={keepFocus}
-                  onclick={() => session.select(item.listing.id)}
-                >
-                  <span class="artist">{item.release.artistDisplay}</span>
-                  <span class="price" class:figures={item.listing.price !== null}
-                    >{copyPrice(item)}</span
-                  >
-                  <span class="title">{item.release.title}</span>
-                  <span class="catno figures"
-                    >{item.release.catno ?? `release ${item.release.id}`}</span
-                  >
-                  {#if item.availability !== "available"}<span class="warning"
-                      >{item.availability === "unknown"
-                        ? "Availability unknown"
-                        : "No longer listed"}</span
-                    >{/if}
-                </button>
-              </li>
-            {/each}
-          </ul>
-          {#if session.items.length === 0}
-            <p class="quiet">
-              {session.view === "pending"
-                ? "No copies left to review. Refresh your wantlist or the shop, or look through your shortlist and the copies you skipped."
-                : "No copies here yet."}
-            </p>
-          {/if}
-        </aside>
-
-        <div class="subtotal" role="group" aria-label="Shortlist subtotal">
-          <p><b>{shortlist.length} shortlisted</b></p>
-          {#if shortlist.length > 0}
-            {#each totals as total (total.currency)}<p class="amount figures">
-                {formatPrice(total.amount, total.currency)}
-              </p>{/each}
-            <p class="quiet">
-              before shipping and taxes{unpriced > 0
-                ? `, ${formatCounted(unpriced, "copy", "copies")} not counted`
-                : ""}
-            </p>
-            <p class="quiet">Open each copy on Discogs to buy it.</p>
-          {/if}
-        </div>
+      <div class="refresh">
+        {#if seller}
+          <button
+            type="button"
+            class="button"
+            disabled={locked}
+            onclick={() => void refresh("seller")}>Refresh shop</button
+          >
+        {/if}
+        <button
+          type="button"
+          class="button"
+          disabled={locked || !settings.value?.discogs.username}
+          onclick={() => void refresh("wantlist")}>Refresh my wantlist</button
+        >
       </div>
-    {/if}
+    </header>
 
     <section class="review" aria-label="Shopping review" aria-busy={session.busy}>
       <div class="desk">
@@ -302,6 +310,7 @@
           <p class="state quiet">Loading shop…</p>
         {:else if !seller}
           <div class="state">
+            <Art name="crate" size={160} />
             <h2>Start with a seller</h2>
             <p>
               Hear a seller’s copies of your wantlist, then review your shortlist before buying.
@@ -333,7 +342,7 @@
               <a href="#/settings/discogs">Connect your Discogs account</a> if you have not imported your
               wantlist yet.
             </p>
-            {#if shops.error}<button type="button" onclick={() => void shops.load()}
+            {#if shops.error}<button type="button" class="button" onclick={() => void shops.load()}
                 >Reload saved shops</button
               >{/if}
           </div>
@@ -349,6 +358,7 @@
             </p>
             <button
               type="button"
+              class="button"
               disabled={locked}
               onclick={() => session.switchView("shortlisted")}>Review shortlist</button
             >
@@ -463,7 +473,7 @@
           <div class="actions">
             <button
               type="button"
-              class="decision accent"
+              class="button decision accent"
               disabled={!current || locked}
               onmousedown={keepFocus}
               aria-keyshortcuts={SHOP_KEYS.keep}
@@ -474,7 +484,7 @@
             </button>
             <button
               type="button"
-              class="decision"
+              class="button decision"
               disabled={!current || locked}
               onmousedown={keepFocus}
               aria-keyshortcuts={SHOP_KEYS.skip}
@@ -505,19 +515,7 @@
 </div>
 
 <style>
-  button {
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--fg);
-    padding: 6px 10px;
-  }
-  button:disabled {
-    color: var(--fg-faint);
-  }
-  button:not(:disabled):hover {
-    border-color: var(--fg-muted);
-  }
+  /* The bare buttons here are rows and key legends; the rest take the shared button classes. */
   button.text {
     display: inline-flex;
     align-items: center;
@@ -526,6 +524,7 @@
     background: none;
     padding: 4px 0;
     color: var(--fg-muted);
+    transition: color var(--ease);
   }
   button.text:not(:disabled):hover {
     color: var(--fg);
@@ -543,77 +542,81 @@
   .error {
     color: var(--fg-error);
   }
+  /*
+   * A split view like Twelves: the shop, its three lists and the shortlist's total in a sidebar,
+   * and beside it where shops and wants come from, the copy under review and its keys.
+   */
   .shop {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* One row: which shop, then where the shops and the wants come from. */
-  .bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px 32px;
-    padding: 12px 24px;
-    border-bottom: 1px solid var(--rule);
-    font-size: var(--text-sm);
-  }
-  .seller,
-  .sources,
-  form {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    min-width: 0;
-  }
-  form {
-    gap: 8px;
-  }
-  h1 {
-    font-family: var(--display);
-    font-size: var(--text-md);
-    margin-right: 8px;
-  }
-  select {
-    flex: none;
-    width: 20em;
-    max-width: 100%;
-  }
-  .bar button.text {
-    color: var(--fg);
-  }
-  label {
-    color: var(--fg-muted);
-  }
-  input {
-    width: 12em;
-  }
-
-  .workspace {
-    flex: 1;
-    min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 19em minmax(0, 1fr);
+    height: 100%;
   }
-  .workspace.started {
-    grid-template-columns: 300px minmax(0, 1fr);
-  }
-
-  .copies {
+  .sidebar {
     display: flex;
     flex-direction: column;
     min-height: 0;
     border-right: 1px solid var(--rule);
     background: var(--surface);
   }
+  h1 {
+    padding: 24px 24px 16px;
+    font-size: var(--text-lg);
+  }
+  .seller {
+    display: grid;
+    gap: 6px;
+    padding: 0 12px 12px;
+  }
+  .seller .quiet {
+    padding-inline: 12px;
+  }
+  select {
+    width: 100%;
+  }
+  .pane {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* Where the shops and the wants come from. */
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--rule);
+    font-size: var(--text-sm);
+  }
+  form,
+  .refresh {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+  }
+  .bar .button {
+    padding-block: 3px;
+  }
+  label {
+    color: var(--fg-muted);
+  }
+  form label {
+    margin-right: 4px;
+  }
+  input {
+    width: 12em;
+  }
+
   .views {
     display: flex;
     gap: 2px;
     margin: 0;
-    padding: 12px;
+    padding: 0 12px 12px;
     border: 0;
     border-bottom: 1px solid var(--rule);
     font-size: var(--text-sm);
@@ -629,6 +632,12 @@
     border-radius: var(--radius);
     color: var(--fg-muted);
     white-space: nowrap;
+    transition:
+      background-color var(--ease),
+      color var(--ease);
+  }
+  .views label:hover {
+    color: var(--fg);
   }
   .views label:has(:checked) {
     background: var(--bg);
@@ -661,35 +670,42 @@
     padding: 8px 0;
   }
   aside > p {
-    margin: 12px 16px;
+    margin: 12px 24px;
   }
   ul {
     list-style: none;
     margin: 0;
     padding: 0;
   }
-  li button {
+  aside li button {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 2px 12px;
     width: 100%;
-    padding: 10px 16px;
+    padding: 10px 24px;
     border: 0;
-    border-radius: 0;
     background: transparent;
     text-align: left;
     font-size: var(--text-sm);
+    transition: background-color var(--ease);
   }
-  li button[aria-current] {
+  aside li button:not(:disabled):hover {
+    background: color-mix(in srgb, var(--bg) 50%, transparent);
+  }
+  aside li button[aria-current] {
     background: var(--bg);
     box-shadow: inset 3px 0 0 var(--accent-mark);
-  }
-  li button:disabled {
-    color: inherit;
   }
   .artist,
   .name {
     font-weight: 600;
+  }
+  .artist,
+  aside .title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .price {
     text-align: right;
@@ -710,7 +726,7 @@
   .subtotal {
     display: grid;
     gap: 2px;
-    padding: 14px 16px 16px;
+    padding: 14px 24px 16px;
     border-top: 1px solid var(--rule);
     font-size: var(--text-sm);
   }
@@ -728,39 +744,59 @@
   }
   .desk {
     flex: 1;
+    display: flex;
+    flex-direction: column;
     min-height: 0;
     overflow-y: auto;
-    padding: 28px 32px 20px;
+    padding: 32px 40px 16px;
   }
+  /* Centred in the pane: there is nothing else in it to line up with. */
   .state {
     display: grid;
-    justify-items: start;
+    justify-items: center;
     gap: 14px;
     max-width: 60ch;
+    margin: auto;
+    text-align: center;
   }
   .saved {
     display: grid;
-    gap: 8px;
-    width: 100%;
-    margin-block: 8px;
-  }
-  .saved button {
-    display: grid;
     gap: 2px;
     width: 100%;
-    padding: 10px 14px;
+    margin-block: 8px;
+    border-block: 1px solid var(--rule);
+  }
+  .saved li + li {
+    border-top: 1px solid var(--rule-soft);
+  }
+  .saved button {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    background: none;
     text-align: left;
+    transition: background-color var(--ease);
+  }
+  .saved button:not(:disabled):hover {
     background: var(--surface);
+  }
+  .saved button:not(:disabled):active {
+    background: var(--control-active);
   }
   .state h2 {
     font-family: var(--display);
     font-size: var(--text-xl);
+    font-weight: 400;
     line-height: 1.3;
   }
   .listening {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr);
-    gap: 40px;
+    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
+    gap: 48px;
   }
   .listening[hidden] {
     display: none;
@@ -772,16 +808,17 @@
     gap: var(--space-heading);
     min-width: 0;
   }
+  /* The record reads as it does in Triage: the same sizes for its stamp, artist and title. */
   .identity {
     display: grid;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
   }
   .label-line {
     display: flex;
     align-items: center;
-    gap: 16px;
-    margin-bottom: 4px;
+    gap: 18px;
+    margin-bottom: 6px;
     min-width: 0;
   }
   .label {
@@ -792,14 +829,17 @@
   }
   .identity h2 {
     font-family: var(--display);
-    font-size: clamp(22px, 2.2vw, var(--text-2xl));
-    line-height: 1.2;
+    font-size: clamp(26px, 2.6vw, var(--text-3xl));
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
     overflow-wrap: anywhere;
   }
   .identity .title {
     color: var(--fg);
-    font-size: var(--text-lg);
+    font-size: clamp(18px, 1.6vw, var(--text-xl));
     font-weight: 500;
+    line-height: 1.3;
     overflow-wrap: anywhere;
   }
   .copy {
@@ -809,10 +849,8 @@
     box-shadow: inset 3px 0 0 var(--accent-mark);
   }
   .eyebrow {
-    color: var(--fg-faint);
-    font-size: var(--text-xs);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
   }
   .offer {
     display: flex;
@@ -858,7 +896,7 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px 24px;
-    padding: 14px 32px 16px;
+    padding: 14px 40px 16px;
     border-top: 1px solid var(--rule);
     background: var(--surface);
   }
@@ -868,9 +906,8 @@
     flex-wrap: wrap;
     gap: 10px;
   }
+  /* Drawn like Triage's verdict buttons: the key, then what it does, on the ground. */
   .decision {
-    display: inline-flex;
-    align-items: center;
     gap: 12px;
     padding: 8px 18px 8px 8px;
     background: var(--bg);
@@ -878,10 +915,7 @@
   .decision span {
     font-family: var(--display);
     font-size: var(--text-md);
-  }
-  .decision:disabled {
-    opacity: 0.4;
-    color: var(--fg);
+    font-weight: 400;
   }
   .accent span {
     color: var(--fg-accent);
@@ -901,21 +935,20 @@
     background: none;
   }
 
-  @media (max-width: 1080px) {
+  @media (max-width: 1180px) {
     .listening {
       grid-template-columns: minmax(0, 1fr);
       gap: 28px;
     }
   }
+  /* A browser window this narrow puts the sidebar above the copy under review. */
   @media (max-width: 800px) {
     .shop {
+      grid-template-columns: minmax(0, 1fr);
       height: auto;
       min-height: 100%;
     }
-    .workspace.started {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .copies {
+    .sidebar {
       border-right: 0;
       border-bottom: 1px solid var(--rule);
     }
