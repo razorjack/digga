@@ -67,12 +67,13 @@ Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (
   `#ebe5d4` (`--fg`, what is read), flyer `#ffd21a` (`--accent`, used as a fill) on flyer-ink
   `#17150d` (`--on-accent`). The three text tiers are each about 1.6 times the contrast of the
   next (decision 206). The flyer also draws bars, underlines, outlines and progress
-  (`--accent-mark`) and sets accented text (`--fg-accent`). It marks what is current (the tab, the
-  row, the playing track, progress) and a want or a grail, and nothing else (decision 208): a
-  note is the user's own words in italic paper, and a message is plain paper. Text fields are set into the ground
-  (`--field`, `#111113`) inside an outline that reaches 3:1 (`--rule-strong`, `#6a6a72`).
-  Failures, and nothing else, are set in `--fg-error` (`#ff7a66`). A static photocopy grain
-  covers the page at low opacity.
+  (`--accent-mark`) and sets accented text (`--fg-accent`). It marks what is current in the
+  content (the selected row, shelf or settings tab, the playing track, progress) and a want or a
+  grail, and nothing else (decision 208); the chosen segment of a segmented control is filled
+  with groove instead (decision 212). A note is the user's own words in italic paper, and a message
+  is plain paper. Text fields are set into the ground (`--field`, `#111113`) inside an outline that
+  reaches 3:1 (`--rule-strong`, `#6a6a72`). Failures, and nothing else, are set in `--fg-error`
+  (`#ff7a66`). A static photocopy grain covers the page at low opacity.
 - **Light palette:** paper `#eee9dc` ground, a darker sleeve `#dfd8c7`, rules `#c2baa6`, ink
   `#1c1a15` text with `#423e37` for secondary and `#5e5a51` for faint text. The flyer stays the
   fill under flyer-ink; marks and accented text turn dark amber `#7d4b00`, since yellow is 1.2:1
@@ -91,7 +92,8 @@ Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (
   tabs do the same with their background. A bare `<button>` is for rows and key legends.
 - **Toolbar:** one bar on sleeve across the top of every page, which is also the window's title
   bar in the desktop app (the traffic lights sit in its left end, and its empty space drags the
-  window). Triage and Twelves form a segmented control with their keys; the counts (dug / to go /
+  window). Triage, Twelves and Shop form a segmented control with their keys, the current page's
+  segment filled with groove; the counts (dug / to go /
   ETA / session) sit in a recessed readout in the middle; a running dump job shows a label and a
   small meter, and Settings has its own button at the right end. There is no wordmark: the app
   icon and the stamps carry the name. Chrome (toolbar, sidebars, bars pinned to the bottom) is on

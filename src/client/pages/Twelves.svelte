@@ -807,8 +807,7 @@
     border-radius: 0 var(--radius) var(--radius) 0;
   }
   .segments label:has(:checked) {
-    background: var(--surface);
-    box-shadow: inset 0 -2px 0 var(--accent-mark);
+    background: var(--rule);
     color: var(--fg);
   }
   .shelf-area {

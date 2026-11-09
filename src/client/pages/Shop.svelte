@@ -640,9 +640,8 @@
     color: var(--fg);
   }
   .views label:has(:checked) {
-    background: var(--bg);
+    background: var(--rule);
     color: var(--fg);
-    box-shadow: inset 0 -2px 0 var(--accent-mark);
   }
   .views label:has(:focus-visible) {
     outline: 2px solid var(--accent-mark);

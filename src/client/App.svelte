@@ -333,11 +333,17 @@
   .settings {
     border-radius: var(--radius);
   }
+  /* The current segment is filled, as a pressed-in one of a set; the flyer stays with content. */
   .pages a[aria-current="page"],
   .settings[aria-current="page"] {
-    background: var(--bg);
-    box-shadow: inset 0 -2px 0 var(--accent-mark);
+    background: var(--rule);
     color: var(--fg);
+  }
+  /* A cap's own face is the fill's colour, so on the fill it takes the ground's. */
+  .pages a[aria-current="page"] :global(.key),
+  .settings[aria-current="page"] :global(.key) {
+    background: var(--bg);
+    box-shadow: none;
   }
   /* The counts sit in a recessed readout in the toolbar's middle. */
   .counter {

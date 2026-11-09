@@ -1592,3 +1592,10 @@ Chronological. Each entry records a choice made without asking and why.
      their own, at the smallest window the second row ran off the dialog, and a label sat far
      from a one-letter key. The groups are now CSS columns, which the browser balances, and a
      group is one grid whose key column is as wide as its widest keys (`subgrid` per row).
+212. **The chosen segment of a segmented control is filled.** The current page in the toolbar,
+     the order in Twelves and the list in Shop were each marked by a 2 px flyer underline on a
+     segment whose face barely differed from its neighbours', so the choice was a thin line to
+     find, and the toolbar put the accent on every page before any content did. The chosen
+     segment now has the groove (`--rule`) as its face and paper text, with no underline; the key
+     cap on it takes the ground's colour, since a cap's own face is the groove. Rows keep the
+     flyer bar: the selected shelf, settings tab, record and track are places in the content.
