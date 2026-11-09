@@ -289,6 +289,14 @@ h2 {
   font-weight: 600;
 }
 
+/* A dialog floats above the page, which it veils in the ground's colour. */
+dialog {
+  box-shadow: var(--shadow);
+}
+dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+}
+
 fieldset {
   min-inline-size: 0;
   margin: 0;

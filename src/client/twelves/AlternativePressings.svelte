@@ -189,9 +189,6 @@
     display: flex;
     flex-direction: column;
   }
-  dialog::backdrop {
-    background: rgb(0 0 0 / 55%);
-  }
   header {
     padding: 24px 24px 16px;
     border-bottom: 1px solid var(--rule);

@@ -77,11 +77,8 @@
     background: var(--surface);
     color: inherit;
   }
-  dialog::backdrop {
-    background: color-mix(in srgb, var(--bg) 82%, transparent);
-  }
   .panel {
-    padding: 28px 32px 32px;
+    padding: 28px 32px 4px;
   }
   .head {
     display: flex;
@@ -94,10 +91,17 @@
     font-size: var(--text-xl);
     font-weight: 400;
   }
+  /*
+   * Columns the browser balances, so a short group shares one instead of leaving it empty. Three
+   * of them still fit the smallest window, where two would not fit its height.
+   */
   .groups {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 28px 40px;
+    columns: 280px 3;
+    column-gap: 40px;
+  }
+  section {
+    break-inside: avoid;
+    padding-bottom: 28px;
   }
   h3 {
     margin-bottom: 10px;
@@ -105,16 +109,18 @@
     font-size: var(--text-sm);
     font-weight: 600;
   }
+  /* One grid for the group, so each label starts just after the group's widest keys. */
   dl {
     margin: 0;
     display: grid;
-    gap: 8px;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 8px 14px;
   }
   .row {
     display: grid;
-    grid-template-columns: 6.5em 1fr;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
     align-items: center;
-    gap: 12px;
   }
   dt {
     display: flex;

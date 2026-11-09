@@ -64,9 +64,6 @@
     background: var(--surface);
     color: inherit;
   }
-  dialog::backdrop {
-    background: color-mix(in srgb, var(--bg) 82%, transparent);
-  }
   h2 {
     font-family: var(--display);
     font-size: var(--text-lg);

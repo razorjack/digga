@@ -101,6 +101,10 @@ Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (
   the crate an empty Twelves shelf, the press Triage while nothing is loaded yet or the queue has
   caught up with a load, and the safe the Backups tab. They are decorative (`Art.svelte`) and
   never stand in for text.
+- **Dialogs:** a sleeve panel over the dimmed page, with the one shadow in the app (`--shadow`),
+  since a dialog is the only thing that floats above the page besides a shelf message. The Keys
+  dialog sets its groups in up to three balanced columns, three of them at the smallest window
+  too, and each group's labels start just after that group's widest keys.
 - **Triage layout:** the toolbar; left column with the catalogue-number stamp, label, artist, title, facts,
   market line (each fact starting at the same place on every record), other versions and the
   scrolling tracklist, and at its foot the slip with the last verdict, just above the keys that

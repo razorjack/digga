@@ -1583,3 +1583,12 @@ Chronological. Each entry records a choice made without asking and why.
      buttons; put "Shop my wants" under the shelves, since the toolbar has Shop; and floated
      the shelf's messages over its corner, because a message beside the key legend made the
      legend wrap.
+211. **A dialog casts a shadow, and the Keys dialog balances its columns.** A dialog was a sleeve
+     panel with a 1 px rule over the veiled page, so in the light scheme it barely left the page
+     behind it. Every `<dialog>` now has `--shadow`, the only shadow besides a shelf message's,
+     and the same veil, which each dialog used to declare for itself (the alternative-pressings
+     one in black). The Keys dialog laid its four groups out in a grid of equal tracks with a 6.5em
+     key column: the short "Mark the playing track" and "Pages" groups each took a track of
+     their own, at the smallest window the second row ran off the dialog, and a label sat far
+     from a one-letter key. The groups are now CSS columns, which the browser balances, and a
+     group is one grid whose key column is as wide as its widest keys (`subgrid` per row).

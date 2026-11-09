@@ -212,9 +212,6 @@
     background: var(--surface);
     color: inherit;
   }
-  dialog::backdrop {
-    background: color-mix(in srgb, var(--bg) 82%, transparent);
-  }
   .panel {
     display: grid;
     gap: 16px;
