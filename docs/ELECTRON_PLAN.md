@@ -147,7 +147,7 @@ presses, sent with `ydotool` to the window with its bar hidden, showed Twelves a
 Electron apps that use it are reported to show it after Alt-Tab as well (unverified here). The
 Ctrl shortcuts are then listed nowhere in the app: the Keys dialog shows the page's keys only.
 
-- **View** shows Triage (⌘1) and Twelves (⌘2), opens the Keys dialog (⌘/) by dispatching `?` to
+- **View** shows Triage (⌘1), Twelves (⌘2) and Shop (⌘3), opens the Keys dialog (⌘/) by dispatching `?` to
   the page, and toggles full screen. Reload and the developer tools are there only in an
   unpackaged run (`!app.isPackaged`); a packaged app has no Reload (decision 173).
 - **Right-click** opens a native menu (`electron/context-menu.ts`): Cut, Copy, Paste and Select

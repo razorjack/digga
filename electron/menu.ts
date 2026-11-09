@@ -88,13 +88,14 @@ function settingsItem(actions: MenuActions): MenuItemConstructorOptions {
 
 /**
  * The pages and the keys, in place of a browser's Reload and developer tools, which only an
- * unpackaged run keeps. The page's own keys (T, W, ?) stay out of the accelerators: a menu
+ * unpackaged run keeps. The page's own keys (T, W, H, ?) stay out of the accelerators: a menu
  * accelerator without a modifier would take the key from text fields.
  */
 function viewMenu(actions: MenuActions, developer: boolean): MenuItemConstructorOptions {
   const submenu: MenuItemConstructorOptions[] = [
     { label: "Triage", accelerator: "CommandOrControl+1", click: () => actions.show("#/triage") },
     { label: "Twelves", accelerator: "CommandOrControl+2", click: () => actions.show("#/twelves") },
+    { label: "Shop", accelerator: "CommandOrControl+3", click: () => actions.show("#/shop") },
     { type: "separator" },
     { label: "Keys", accelerator: "CommandOrControl+/", click: () => actions.showKeys() },
     { type: "separator" },

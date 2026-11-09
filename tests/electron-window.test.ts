@@ -67,18 +67,20 @@ describe("the menu", () => {
     expect(names(view)).toEqual([
       "Triage",
       "Twelves",
+      "Shop",
       "separator",
       "Keys",
       "separator",
       "togglefullscreen",
     ]);
     for (const item of view) click(item);
-    expect(shown).toEqual(["#/triage", "#/twelves"]);
+    expect(shown).toEqual(["#/triage", "#/twelves", "#/shop"]);
     expect(keysShown).toBe(1);
     // A modifier on each: a menu accelerator without one would take the key from text fields.
     expect(view.flatMap((item) => (item.accelerator ? [item.accelerator] : []))).toEqual([
       "CommandOrControl+1",
       "CommandOrControl+2",
+      "CommandOrControl+3",
       "CommandOrControl+/",
     ]);
 
