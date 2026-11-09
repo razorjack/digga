@@ -26,6 +26,7 @@
   import { TriagePlayer } from "../player/triage-player.svelte.ts";
   import { openExternal } from "../router.svelte.ts";
   import { errorMessage, settings, stats, ui } from "../stores.svelte.ts";
+  import { TimedMessage } from "../timed-message.svelte.ts";
   import PlayerPanel from "../triage/PlayerPanel.svelte";
   import QueueState from "../triage/QueueState.svelte";
   import ReleaseFacts from "../triage/ReleaseFacts.svelte";
@@ -39,11 +40,15 @@
   import { type Round, TriageSession } from "../triage/session.svelte.ts";
   import Slip from "../triage/Slip.svelte";
   import Tracklist from "../triage/Tracklist.svelte";
+  import UpNext from "../triage/UpNext.svelte";
   import NoteLine from "../triage/NoteLine.svelte";
   import { noteProblem, noteStatusText } from "../triage/note-status.ts";
   import VerdictBar from "../triage/VerdictBar.svelte";
 
   let { active }: { active: boolean } = $props();
+
+  /** How long a button in the verdict bar looks pressed after its key. */
+  const PRESSED_KEY_MS = 140;
 
   const session = new TriageSession(api, { setLabelHidden });
 
@@ -60,6 +65,9 @@
   });
   const checkpoint = new SessionCheckpoint(api, session, player, settings);
   onDestroy(() => checkpoint.destroy());
+  /** The shortcut key just pressed, which the verdict bar draws as a pressed button for a moment. */
+  const pressedKey = new TimedMessage(PRESSED_KEY_MS);
+  onDestroy(() => pressedKey.destroy());
 
   $effect(() => {
     if (active) return checkpoint.autosave();
@@ -352,7 +360,10 @@
     const shortcut = shortcutFor(key);
     if (!shortcut) return false;
     // Holding a key down must not judge a run of releases.
-    if (!event.repeat) shortcut();
+    if (!event.repeat) {
+      shortcut();
+      pressedKey.show(key);
+    }
     return true;
   }
 
@@ -438,51 +449,58 @@
   </p>
   <div class="desk">
     <div class="record">
-      {#if screen.kind === "record"}
-        <div class="head">
-          <ReleaseFacts
-            item={screen.item}
-            detail={session.currentDetail}
-            pricing={session.pricing.has(screen.item.id)}
-            onprice={() => void session.price()}
-          />
-          {#if note || pressingNote || editingNote || noteFailure}
-            <NoteLine
-              {note}
-              {pressingNote}
-              problem={noteFailure}
-              bind:draft={noteDraft}
-              editing={editingNote}
-              onsave={saveNote}
-              oncancel={cancelNote}
+      <div class="body">
+        {#if screen.kind === "record"}
+          <div class="head">
+            <ReleaseFacts
+              item={screen.item}
+              detail={session.currentDetail}
+              pricing={session.pricing.has(screen.item.id)}
+              onprice={() => void session.price()}
             />
+            {#if note || pressingNote || editingNote || noteFailure}
+              <NoteLine
+                {note}
+                {pressingNote}
+                problem={noteFailure}
+                bind:draft={noteDraft}
+                editing={editingNote}
+                onsave={saveNote}
+                oncancel={cancelNote}
+              />
+            {/if}
+          </div>
+          {#if session.currentDetail}
+            <Tracklist
+              detail={session.currentDetail}
+              {player}
+              onplay={(i) => player.playEntry(i)}
+            />
+          {:else if detailError}
+            <p class="state quiet">
+              The tracklist did not load: {detailError}. <Key label="Enter" /> tries again.
+            </p>
+          {:else}
+            <p class="state quiet">Loading the tracklist…</p>
           {/if}
-        </div>
-        {#if session.currentDetail}
-          <Tracklist detail={session.currentDetail} {player} onplay={(i) => player.playEntry(i)} />
-        {:else if detailError}
-          <p class="state quiet">
-            The tracklist did not load: {detailError}. <Key label="Enter" /> tries again.
-          </p>
         {:else}
-          <p class="state quiet">Loading the tracklist…</p>
+          <QueueState
+            {screen}
+            settingsError={settings.error}
+            retryingSettings={settings.loading}
+            queueError={session.error}
+            passed={session.passed.length}
+            snoozed={snoozedCount}
+            {loadingSnoozed}
+            skipsWithoutVideos={settings.value?.filters.skipWithoutVideos ?? false}
+            onretrysettings={() => void settings.retry()}
+            ongoround={() => session.goRoundPassed()}
+            onleavescope={() => void session.setScope(null)}
+            onhearsnoozed={() => void hearSnoozed()}
+          />
         {/if}
-      {:else}
-        <QueueState
-          {screen}
-          settingsError={settings.error}
-          retryingSettings={settings.loading}
-          queueError={session.error}
-          passed={session.passed.length}
-          snoozed={snoozedCount}
-          {loadingSnoozed}
-          skipsWithoutVideos={settings.value?.filters.skipWithoutVideos ?? false}
-          onretrysettings={() => void settings.retry()}
-          ongoround={() => session.goRoundPassed()}
-          onleavescope={() => void session.setScope(null)}
-          onhearsnoozed={() => void hearSnoozed()}
-        />
-      {/if}
+      </div>
+      <Slip slip={session.slip} busy={session.slipBusy} />
     </div>
 
     <aside class="side">
@@ -497,13 +515,11 @@
       {#if copies}
         <ShopCopies {copies} />
       {/if}
-      <Slip
-        slip={session.slip}
+      <UpNext
         next={session.next}
         nextVideos={session.nextDetail?.videos.length ?? null}
         nextReady={player.nextReady}
         inRound={session.round !== null}
-        busy={session.slipBusy}
       />
       <Flash message={session.flash} label="Triage messages" />
     </aside>
@@ -512,6 +528,7 @@
   <VerdictBar
     disabled={!session.current}
     {hasMaybeList}
+    pressedKey={pressedKey.text}
     onjudge={judge}
     onpass={pass}
     onhidelabel={hideLabel}
@@ -555,11 +572,21 @@
     flex: 1;
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: 48px;
     padding: 32px 40px 16px;
     min-height: 0;
   }
+  /* The record above, and at its foot the last verdict, next to the keys in the bar below. */
   .record {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    min-width: 0;
+  }
+  .body {
+    flex: 1;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     gap: 24px;
@@ -577,8 +604,10 @@
     gap: 16px;
     min-width: 0;
     min-height: 0;
+    /* The player gives up height first; a window too short even then scrolls, and shows it. */
     overflow-y: auto;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule) transparent;
   }
   .state {
     display: grid;
@@ -598,6 +627,7 @@
     }
     .desk {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
       gap: 28px;
       padding: 20px;
     }

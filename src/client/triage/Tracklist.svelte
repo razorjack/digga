@@ -110,6 +110,8 @@
             {#if heard && !heardNow}<span class="note">heard</span>{/if}
             {#if heardNow && !isCurrent(state)}<span class="note">played</span>{/if}
             {#if state === "failed" || state === "blocked"}<span class="note">won't play</span>{/if}
+            <!-- The glyph's hint already says so to a screen reader. -->
+            {#if state === "none"}<span class="note" aria-hidden="true">no video</span>{/if}
             {#if track.mark}<Stamp
                 text={MARK_COPY[track.mark]}
                 tone={track.mark === "meh" ? "muted" : "accent"}

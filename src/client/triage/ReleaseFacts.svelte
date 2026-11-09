@@ -74,7 +74,7 @@
       {#key item.id}
         <p role="status" aria-busy={pricing}>
           {#if enrichedAt !== null}
-            <span>
+            <span class="price">
               {#if item.lowestPrice !== null}
                 <span class="strong">{formatPrice(item.lowestPrice, item.currency)}</span> lowest,
                 {formatCount(item.numForSale ?? 0)} for sale
@@ -82,11 +82,11 @@
                 none for sale
               {/if}
             </span>
-            <span>
+            <span class="demand">
               <span class="strong">{formatCount(item.communityWant ?? 0)}</span> want
               <span class="strong">{formatCount(item.communityHave ?? 0)}</span> have
             </span>
-            <span>
+            <span class="rating">
               {#if item.ratingAverage !== null && item.ratingCount}
                 <span class="strong">{item.ratingAverage.toFixed(2)}</span> of 5 from
                 {formatCounted(item.ratingCount, "rating")}
@@ -205,6 +205,19 @@
   }
   .meta dd {
     margin: 0;
+  }
+  /*
+   * Each market fact starts at the same place on every record, so the eye finds it without
+   * reading the line; a longer value pushes the rest along, and a narrow window wraps them.
+   */
+  .price {
+    min-width: 13.5em;
+  }
+  .demand {
+    min-width: 10em;
+  }
+  .rating {
+    min-width: 12.5em;
   }
   .strong {
     color: var(--fg);

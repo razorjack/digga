@@ -1561,3 +1561,13 @@ Chronological. Each entry records a choice made without asking and why.
      counts, and failures have their own colour (decision 206). Key caps were outlined in
      `--rule`, and a legend of thirteen of them was the heaviest thing on a page after the stamps;
      a cap is now a soft face with a lower edge, and only the verdict keys keep the flyer.
+209. **The last verdict sits above the verdict keys, and Triage fits the smallest window.** The
+     slip was under the player and its key legend in the right column, which scrolled with its
+     scrollbar hidden: at 1280 by 800 "Up next" was cut off, and at the desktop app's minimum of
+     1080 by 680 so was the stamp, the only feedback for the page's main action. The slip is now
+     the foot of the record's column, beside the keys in the bar below it. The player's frame
+     gives up height before anything else (the embed letterboxes the video), the column shows a
+     scrollbar if it ever has to scroll, and the bar's secondary keys wrap beside the verdict
+     buttons instead of under them, so the bar keeps its height. A shortcut draws its button
+     pressed for 140 ms, which ties the key to what is on screen. The market facts start at fixed
+     places, and a track without a video says so.

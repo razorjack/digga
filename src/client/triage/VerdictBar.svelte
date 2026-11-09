@@ -5,6 +5,7 @@
   let {
     disabled,
     hasMaybeList,
+    pressedKey,
     onjudge,
     onpass,
     onhidelabel,
@@ -14,6 +15,8 @@
   }: {
     disabled: boolean;
     hasMaybeList: boolean;
+    /** The shortcut key pressed a moment ago, in lower case, whose button looks pressed. */
+    pressedKey: string | null;
     onjudge: (status: TriageStatus) => void;
     onpass: () => void;
     onhidelabel: () => void;
@@ -28,6 +31,7 @@
     ),
   );
   const deferred = VERDICT_KEYS.filter((verdict) => verdict.group === "defer");
+  const isPressed = (key: string) => pressedKey === key.toLowerCase();
   // Buttons never keep focus, so Space always reaches the player instead of the last button clicked.
   const keepFocus = (event: MouseEvent) => event.preventDefault();
 </script>
@@ -38,6 +42,7 @@
       <button
         type="button"
         class="verdict {STATUS_TONE[verdict.status]}"
+        class:pressed={isPressed(verdict.key)}
         tabindex="-1"
         {disabled}
         aria-keyshortcuts={verdict.key}
@@ -53,6 +58,7 @@
   <div class="aside">
     <button
       type="button"
+      class:pressed={isPressed("N")}
       tabindex="-1"
       aria-keyshortcuts="N"
       onmousedown={keepFocus}
@@ -63,6 +69,7 @@
     {#each deferred as verdict (verdict.status)}
       <button
         type="button"
+        class:pressed={isPressed(verdict.key)}
         tabindex="-1"
         {disabled}
         aria-keyshortcuts={verdict.key}
@@ -75,6 +82,7 @@
     {/each}
     <button
       type="button"
+      class:pressed={isPressed("X")}
       tabindex="-1"
       {disabled}
       aria-keyshortcuts="X"
@@ -85,6 +93,7 @@
     </button>
     <button
       type="button"
+      class:pressed={isPressed("F")}
       tabindex="-1"
       aria-keyshortcuts="F"
       onmousedown={keepFocus}
@@ -94,6 +103,7 @@
     </button>
     <button
       type="button"
+      class:pressed={isPressed("Z")}
       tabindex="-1"
       aria-keyshortcuts="Z"
       onmousedown={keepFocus}
@@ -119,7 +129,6 @@
     bottom: 0;
     z-index: 2;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 24px;
@@ -128,10 +137,9 @@
     background: var(--surface);
   }
   .verdicts {
+    flex: none;
     display: flex;
-    flex-wrap: wrap;
     gap: 10px;
-    min-width: 0;
   }
   button {
     display: inline-flex;
@@ -169,7 +177,9 @@
   .verdict:not(:disabled):hover {
     border-color: var(--fg-muted);
   }
-  .verdict:not(:disabled):active {
+  /* A press, by the pointer or by the button's key, which Triage reports for a moment. */
+  .verdict:not(:disabled):is(:active, .pressed) {
+    border-color: var(--fg-muted);
     background: var(--control-active);
     transform: translateY(1px);
   }
@@ -185,17 +195,20 @@
     color: var(--fg-faint);
     font-size: var(--text-xs);
   }
+  /* In a narrow window these wrap beside the verdicts, so the bar keeps its height. */
   .aside {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 6px 14px;
+    gap: 0 14px;
+    min-width: 0;
     font-size: var(--text-sm);
   }
   .aside button:not(:disabled):hover {
     color: var(--fg);
   }
-  .aside button:not(:disabled):active {
+  .aside button:not(:disabled):is(:active, .pressed) {
+    color: var(--fg);
     transform: translateY(1px);
   }
   @media (max-width: 1180px) {
@@ -205,7 +218,12 @@
   }
   @media (max-width: 980px) {
     .bar {
+      flex-wrap: wrap;
       padding: 10px 20px;
+    }
+    .verdicts {
+      flex: 0 1 auto;
+      flex-wrap: wrap;
     }
   }
 </style>

@@ -163,12 +163,24 @@
 </section>
 
 <style>
+  /*
+   * A column whose frame gives up height first: in a short window the video gets a wider, lower
+   * box, which the embed letterboxes, and the lines under it keep their place.
+   */
   .player {
-    display: grid;
+    flex: 0 1 auto;
+    display: flex;
+    flex-direction: column;
     gap: 10px;
+    min-height: 0;
+  }
+  .player > :global(:not(.frame)) {
+    flex: none;
   }
   .frame {
     position: relative;
+    flex: 0 1 auto;
+    min-height: 150px;
     aspect-ratio: 16 / 9;
     background: var(--surface);
     border: 1px solid var(--rule);

@@ -102,14 +102,18 @@ Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (
   caught up with a load, and the safe the Backups tab. They are decorative (`Art.svelte`) and
   never stand in for text.
 - **Triage layout:** the toolbar; left column with the catalogue-number stamp, label, artist, title, facts,
-  market line, other versions and the scrolling tracklist; right column with the player, the
-  now-playing line and progress bar (the start point is marked), player keys, the slip with the
-  last verdict and "up next"; a verdict bar pinned to the bottom with filled key caps for
-  R / A / M / C and quiet ones for N / D / Z / ?. Below 980 px the columns stack.
+  market line (each fact starting at the same place on every record), other versions and the
+  scrolling tracklist, and at its foot the slip with the last verdict, just above the keys that
+  gave it; right column with the player, the now-playing line and progress bar (the start point
+  is marked), player keys and "up next"; a verdict bar pinned to the bottom with filled key caps
+  for R / A / M / C and quiet ones for N / D / Z / ?. A key press draws its button pressed for a
+  moment. The layout holds at the desktop app's smallest window, 1080 by 680: the player gives
+  up height first, and the bar's secondary keys wrap beside the verdicts (decision 209). Below
+  980 px the columns stack.
 - **Tracklist rows:** position, a glyph (▶ playing, ● has a video or is cued, × won't embed,
-  blank for no video), `artist – title` for compilation credits, notes (heard, played, no embed),
-  the track mark as a small stamp, and the duration. Heard tunes are set in dust; the current row,
-  playing or cued, gets the flyer bar.
+  blank for no video), `artist – title` for compilation credits, notes (heard, played, no embed,
+  no video), the track mark as a small stamp, and the duration. Heard tunes are set in dust; the
+  current row, playing or cued, gets the flyer bar.
 - **States:** loading, "Space: start listening" before the first gesture, no videos / none will
   play (with `S` and `D`), a notice for a skipped embed, pending, retried and done wantlist pushes on
   the slip, undo ("undone" stamp), queue failed (`Enter` retries), no records loaded, filters
