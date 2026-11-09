@@ -127,8 +127,9 @@
           <Stamp
             text={MARK_COPY[track.mark.mark]}
             tone={track.mark.mark === "candidate" ? "accent" : "plain"}
-            seed={track.mark.releaseId + track.mark.position.length}
+            finish={track.mark.mark === "candidate" ? "filled" : "outline"}
             size="sm"
+            flat
           />
         </td>
         <td class="day quiet figures">

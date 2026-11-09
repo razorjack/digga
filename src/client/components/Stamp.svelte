@@ -2,28 +2,35 @@
   /**
    * A rubber stamp: bordered caps, rough ink (the #ink SVG filter in App.svelte) and a tilt that
    * stays the same for the same seed. `slam` animates it in once, for stamps the user just applied.
+   * `flat` leaves out the ink and the tilt, for a column of stamps that is scanned, not read.
    */
   import { stampTilt } from "../../shared/display.ts";
-  import type { StampTone } from "../keymap.ts";
+  import type { StampFinish, StampTone } from "../keymap.ts";
 
   let {
     text,
     tone = "plain",
     seed = 0,
     size = "md",
+    finish = "outline",
+    flat = false,
     slam = false,
   }: {
     text: string;
     tone?: StampTone;
     seed?: number;
     size?: "sm" | "md" | "lg" | "xl";
+    finish?: StampFinish;
+    flat?: boolean;
     slam?: boolean;
   } = $props();
 
   const tilt = $derived(stampTilt(seed));
 </script>
 
-<span class="stamp {tone} {size}" class:slam style:--tilt="{tilt}deg">{text}</span>
+<span class="stamp {tone} {size} {finish}" class:flat class:slam style:--tilt="{tilt}deg"
+  >{text}</span
+>
 
 <style>
   .stamp {
@@ -61,6 +68,28 @@
   }
   .muted {
     color: var(--fg-muted);
+  }
+  .dashed {
+    border-style: dashed;
+  }
+  .filled.plain {
+    border-color: var(--fg);
+    background: var(--fg);
+    color: var(--bg);
+  }
+  .filled.accent {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .filled.muted {
+    border-color: var(--rule);
+    background: var(--rule);
+    color: var(--fg);
+  }
+  .flat {
+    transform: none;
+    filter: none;
   }
   .slam {
     animation: slam 150ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;

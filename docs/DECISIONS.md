@@ -1571,3 +1571,15 @@ Chronological. Each entry records a choice made without asking and why.
      buttons instead of under them, so the bar keeps its height. A shortcut draws its button
      pressed for 140 ms, which ties the key to what is on screen. The market facts start at fixed
      places, and a track without a video says so.
+210. **In the record box a stamp is a status to scan.** At 11 px, tilted and under the ink
+     filter, the stamps in Twelves' verdict column were hard to read down a shelf of hundreds,
+     and WANT and WANTLIST, like OWNED and MAYBE, differed by their letters alone. The box now
+     draws them flat, and `BOX_STAMP` gives each verdict a tone and a finish: the flyer for what
+     is hunted, paper for what Discogs holds, filled for the grail and for what is owned, dashed
+     for what is undecided, dust for what left the hunt. The inked, tilted stamp stays where it
+     is read one at a time: the catalogue number, the slip, the track marks in Triage. The same
+     pass emptied the market cell of an unpriced record, which had said "no price yet" on almost
+     every row; moved the alternative-pressings actions out of a dashed box into the toolbar as
+     buttons; put "Shop my wants" under the shelves, since the toolbar has Shop; and floated
+     the shelf's messages over its corner, because a message beside the key legend made the
+     legend wrap.

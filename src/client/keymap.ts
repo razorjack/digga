@@ -15,6 +15,8 @@ export type TriageStatus = Extract<
 >;
 
 export type StampTone = "plain" | "accent" | "muted";
+/** How a stamp's box is drawn: an outline, a dashed outline, or filled with its tone. */
+export type StampFinish = "outline" | "dashed" | "filled";
 
 /** A verdict key; its stamp's words and tone are STATUS_COPY's and STATUS_TONE's. */
 export interface VerdictKey {

@@ -3,7 +3,7 @@ import { formatPrice } from "../../shared/display.ts";
 import { parseTriageKey } from "../../shared/triage-key.ts";
 import type { TrackMark } from "../../shared/types.ts";
 import { isWantlistVerdict } from "../../shared/wantlist.ts";
-import type { RecordStamp, TriageStatus } from "../keymap.ts";
+import type { RecordStamp, StampFinish, StampTone, TriageStatus } from "../keymap.ts";
 export type ShelfId =
   | "all"
   | "accepted"
@@ -179,6 +179,23 @@ export function recordStamp(item: TwelvesItem): RecordStamp {
   if (item.membership.onWantlist) return "wantlist";
   return status ?? "maybe";
 }
+
+/**
+ * How the box draws each stamp, so a column of them is told apart without reading: the flyer for
+ * what is hunted, paper for what Discogs holds, a filled stamp for the grail and for what is
+ * owned, a dashed one for what is undecided, and dust for what left the hunt.
+ */
+export const BOX_STAMP: Record<RecordStamp, { tone: StampTone; finish: StampFinish }> = {
+  candidate: { tone: "accent", finish: "filled" },
+  accepted: { tone: "accent", finish: "outline" },
+  collection: { tone: "plain", finish: "filled" },
+  wantlist: { tone: "plain", finish: "outline" },
+  maybe: { tone: "plain", finish: "dashed" },
+  snoozed: { tone: "muted", finish: "dashed" },
+  rejected: { tone: "muted", finish: "outline" },
+  no_audio: { tone: "muted", finish: "outline" },
+  seen: { tone: "muted", finish: "outline" },
+};
 
 /** The year and country a release came out in, as far as Discogs knows them: "2000 UK". */
 export function yearAndCountry(release: QueueItem): string {

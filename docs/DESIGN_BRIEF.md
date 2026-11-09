@@ -121,12 +121,18 @@ Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (
   records passed with `N` again, or the snoozed records. A round of snoozed records shows
   a strip above the desk (sleeve, with the flyer bar) counting what is left, with `Esc` back.
 - **Twelves** is a split view. A sidebar on sleeve lists the shelves with their keys and counts,
-  the selected one marked like a selected row; beside it the filter and the order (a segmented
-  control) sit above the shelf, and the keys below it, so only the shelf scrolls. The shelf reads
-  like a record box: one row per record with catalogue number, artist and title, note, label and
-  year, market, a verdict stamp and the day it was decided, under column headers that stay in
-  sight and mark the column the order sorts. Wants missing from the Discogs wantlist and maybes
-  missing from the Maybe list carry a small marker, with a dashed banner above the shelf.
+  the selected one marked like a selected row, and under them a quiet link into Shop; beside it
+  the filter, the order (a segmented control) and the buttons for alternative pressings sit above
+  the shelf, and the keys below it, so only the shelf scrolls. The shelf reads like a record
+  box: one row per record with catalogue number, artist and title, note, label and year,
+  market (empty until Discogs was asked), a verdict stamp and the day it was decided, under
+  column headers that stay in sight and mark the column the order sorts. In the box a stamp is
+  flat, without ink or tilt, and its finish tells the verdicts apart at a glance: grail filled
+  with the flyer, want outlined in it, owned filled with paper, wantlist outlined, maybe and
+  snooze dashed (decision 210). Wants missing from the Discogs wantlist and maybes missing
+  from the Maybe list carry a small marker, with a notice above the shelf. Messages float over
+  the shelf's lower corner, so the keys never move for them, and an empty shelf centres its
+  drawing and its line.
 - **Settings** is a split view like Twelves: its tabs in a sidebar on sleeve, marked like a
   selected shelf, and the tab's sections beside them, which scroll on their own. Digging, Library
   and Discogs each render the part of the settings form they hold. A save bar appears below the

@@ -36,6 +36,10 @@
   --sunken-shadow: light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.6));
   /* Where text is typed: lighter than paper in the light scheme, set into the ground in the dark. */
   --field: light-dark(#f6f2e8, #111113);
+  /* Under what floats above the page: a dialog, a message. */
+  --shadow-near: light-dark(rgb(40 30 10 / 0.16), rgb(0 0 0 / 0.5));
+  --shadow-far: light-dark(rgb(40 30 10 / 0.24), rgb(0 0 0 / 0.6));
+  --shadow: 0 2px 6px var(--shadow-near), 0 18px 48px var(--shadow-far);
   /* A button's face, lighter than what it sits on; under the pointer; and while pressed. */
   --control: light-dark(#f3efe4, #2a2a30);
   --control-hover: light-dark(#f9f6ee, #33333a);

@@ -17,7 +17,6 @@
     pastedLink,
     shortcutKey,
     STATUS_COPY,
-    STATUS_TONE,
     verdictForKey,
   } from "../keymap.ts";
   import { youtubeSearchUrl } from "../../shared/youtube.ts";
@@ -31,6 +30,7 @@
   import TrackTable from "../twelves/TrackTable.svelte";
   import "../twelves/box.css";
   import {
+    BOX_STAMP,
     SHELVES,
     SORTS,
     EMPTY,
@@ -77,6 +77,16 @@
   let table = $state<HTMLTableElement | null>(null);
 
   const hasMaybeList = $derived((settings.value?.discogs.maybeListId ?? null) !== null);
+  /** What the wantlist notice says after its count of wants missing from the Discogs wantlist. */
+  const wantsPendingText = $derived(
+    twelves.wantsPending.length === 1
+      ? "record is not on your Discogs wantlist."
+      : "records are not on your Discogs wantlist.",
+  );
+  /** The notice about the Maybe list is on screen; with a list chosen it holds the `I` button. */
+  const showsMaybeNotice = $derived(
+    twelves.shelf === "maybe" || (twelves.shelf === "all" && twelves.pending > 0),
+  );
   const shelfLabel = $derived(SHELVES.find((option) => option.id === twelves.shelf)!.label);
 
   $effect(() => {
@@ -91,6 +101,8 @@
 
   const onTracks = $derived(twelves.shelf === "tracks");
   const page = $derived(onTracks ? twelves.trackPage : twelves.page);
+  /** The shelf lists something, so the keys that act on a row have one to act on. */
+  const hasRows = $derived(page.total > 0);
 
   $effect(() => {
     void twelves.selectedKey;
@@ -291,7 +303,6 @@
 <div class="twelves">
   <aside class="sidebar">
     <h1>Twelves</h1>
-    <a class="shop-link" href="#/shop">Shop my wants <span>Find copies from one seller</span></a>
     <fieldset class="shelves">
       <legend class="visually-hidden">Shelf</legend>
       {#each SHELVES as option, index (option.id)}
@@ -310,280 +321,295 @@
         </label>
       {/each}
     </fieldset>
+    <a class="shop-link" href="#/shop">Shop my wants <span>Find copies from one seller</span></a>
   </aside>
 
   <div class="pane">
-    <search class="tools">
-      <label class="filter">
-        <Key label="/" size="sm" />
-        <input
-          type="search"
-          bind:this={filterInput}
-          bind:value={twelves.query}
-          onkeydown={onFilterKey}
-          placeholder="artist, title, label, cat no"
-          aria-label="Filter"
-          aria-keyshortcuts="/"
-        />
-      </label>
-      <fieldset class="sort" aria-keyshortcuts="S">
-        <legend><Key label="S" size="sm" aria-hidden="true" /> Sort</legend>
-        <div class="segments">
-          {#each SORTS as option (option.id)}
-            <label>
-              <input
-                type="radio"
-                class="visually-hidden"
-                name="sort"
-                value={option.id}
-                bind:group={twelves.sort}
-              />
-              {option.label}
-            </label>
-          {/each}
-        </div>
-      </fieldset>
-    </search>
-
-    <div class="shelf">
+    <div class="toolbar">
+      <search class="tools">
+        <label class="filter">
+          <Key label="/" size="sm" />
+          <input
+            type="search"
+            bind:this={filterInput}
+            bind:value={twelves.query}
+            onkeydown={onFilterKey}
+            placeholder="artist, title, label, cat no"
+            aria-label="Filter"
+            aria-keyshortcuts="/"
+          />
+        </label>
+        <fieldset class="sort" aria-keyshortcuts="S">
+          <legend><Key label="S" size="sm" aria-hidden="true" /> Sort</legend>
+          <div class="segments">
+            {#each SORTS as option (option.id)}
+              <label>
+                <input
+                  type="radio"
+                  class="visually-hidden"
+                  name="sort"
+                  value={option.id}
+                  bind:group={twelves.sort}
+                />
+                {option.label}
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+      </search>
       {#if !onTracks && expandable.length > 0}
-        <div class="handoff">
-          <p>Add white-label and promo versions while keeping your existing wants.</p>
+        <div class="bulk" role="group" aria-label="Alternative pressings">
           <button
             type="button"
-            class="check"
+            class="button"
             disabled={!selectedExpandable || twelves.pendingChanges > 0}
             onclick={() => (alternativeItems = twelves.selected ? [twelves.selected] : [])}
             >Add alternative pressings…</button
           >
           <button
             type="button"
-            class="check"
+            class="button"
             disabled={twelves.pendingChanges > 0}
             onclick={() => (alternativeItems = [...expandable])}
             >Alternatives for {expandable.length} filtered records…</button
           >
         </div>
       {/if}
-      {#if twelves.shelf === "maybe" || (twelves.shelf === "all" && twelves.pending > 0)}
-        <div class="handoff">
-          {#if !hasMaybeList}
+    </div>
+
+    <div class="shelf-area">
+      <div class="shelf">
+        {#if showsMaybeNotice}
+          <div class="handoff">
+            {#if !hasMaybeList}
+              <p>
+                Choose your Discogs Maybe list in Settings › Discogs to see which maybes are on it.
+              </p>
+            {:else}
+              <p>
+                {#if twelves.pending > 0}
+                  <b>{formatCount(twelves.pending)}</b>
+                  {twelves.pending === 1 ? "maybe is" : "maybes are"} not on your Discogs Maybe list yet.
+                  Digga can't add to Discogs lists, so press <Key label="O" /> to open the release and
+                  use “Add to list” there.
+                {:else}
+                  Every maybe here is on your Discogs Maybe list.
+                {/if}
+              </p>
+              <button
+                type="button"
+                class="button"
+                disabled={twelves.checking}
+                aria-keyshortcuts="I"
+                onclick={() => void twelves.checkList()}
+              >
+                <Key label="I" aria-hidden="true" />
+                {twelves.checking ? "Reading your Discogs Maybe list…" : "Check the list again"}
+              </button>
+            {/if}
+          </div>
+        {/if}
+
+        {#if showWantlistHandoff}
+          <div class="handoff">
             <p>
-              Choose your Discogs Maybe list in Settings › Discogs to see which maybes are on it.
-            </p>
-          {:else}
-            <p>
-              {#if twelves.pending > 0}
-                <b>{formatCount(twelves.pending)}</b>
-                {twelves.pending === 1 ? "maybe is" : "maybes are"} not on your Discogs Maybe list yet.
-                Digga can't add to Discogs lists, so press <Key label="O" /> to open the release and use
-                “Add to list” there.
+              {#if twelves.wantsPending.length > 0}
+                <b>{formatCount(twelves.wantsPending.length)}</b>
+                {wantsPendingText} Press <Key label="A" /> on a want or <Key label="C" /> on a grail to
+                add it.
               {:else}
-                Every maybe here is on your Discogs Maybe list.
+                Everything here is on your Discogs wantlist.
               {/if}
             </p>
-            <button
-              type="button"
-              class="check"
-              disabled={twelves.checking}
-              aria-keyshortcuts="I"
-              onclick={() => void twelves.checkList()}
-            >
-              <Key label="I" aria-hidden="true" />
-              {twelves.checking ? "Reading your Discogs Maybe list…" : "Check the list again"}
-            </button>
-          {/if}
-        </div>
-      {/if}
-
-      {#if showWantlistHandoff}
-        <div class="handoff">
-          <p>
-            {#if twelves.wantsPending.length > 0}
-              <b>{formatCount(twelves.wantsPending.length)}</b>
-              {twelves.wantsPending.length === 1 ? "record is" : "records are"} not on your Discogs wantlist.
-              Press <Key label="A" /> on a want or <Key label="C" /> on a grail to add it.
-            {:else}
-              Everything here is on your Discogs wantlist.
+            {#if twelves.wantsPending.length > 1}
+              <button
+                type="button"
+                class="button"
+                disabled={twelves.pushing}
+                aria-busy={twelves.pushing}
+                onclick={() => twelves.addPendingToWantlist()}
+              >
+                {twelves.pushing
+                  ? "Adding…"
+                  : `Add all ${formatCount(twelves.wantsPending.length)}`}
+              </button>
             {/if}
-          </p>
-          {#if twelves.wantsPending.length > 1}
-            <button
-              type="button"
-              class="check"
-              disabled={twelves.pushing}
-              aria-busy={twelves.pushing}
-              onclick={() => twelves.addPendingToWantlist()}
-            >
-              {twelves.pushing ? "Adding…" : `Add all ${formatCount(twelves.wantsPending.length)}`}
-            </button>
-          {/if}
-        </div>
-      {/if}
+          </div>
+        {/if}
 
-      {#if twelves.shelf === "no_audio" && twelves.counts.no_audio > 0}
-        <div class="handoff">
-          <p>
-            None of these records had a video that would play. Press <Key label="Y" /> to search YouTube,
-            copy a video's link and press <CommandKey key="V" /> here to attach it. The record then goes
-            back to the queue. Records that get a video on Discogs come back with the next catalogue update.
-          </p>
-        </div>
-      {/if}
+        {#if twelves.shelf === "no_audio" && twelves.counts.no_audio > 0}
+          <div class="handoff">
+            <p>
+              None of these records had a video that would play. Press <Key label="Y" /> to search YouTube,
+              copy a video's link and press <CommandKey key="V" /> here to attach it. The record then
+              goes back to the queue. Records that get a video on Discogs come back with the next catalogue
+              update.
+            </p>
+          </div>
+        {/if}
 
-      {#if twelves.shelf === "snoozed" && twelves.counts.snoozed > 0}
-        <div class="handoff">
-          <p>
-            Press <Key label="Enter" /> to hear the snoozed records again in Triage, starting from the
-            selected one. A verdict replaces the snooze, and <Key label="N" /> keeps it.
-          </p>
-        </div>
-      {/if}
+        {#if twelves.shelf === "snoozed" && twelves.counts.snoozed > 0}
+          <div class="handoff">
+            <p>
+              Press <Key label="Enter" /> to hear the snoozed records again in Triage, starting from the
+              selected one. A verdict replaces the snooze, and <Key label="N" /> keeps it.
+            </p>
+          </div>
+        {/if}
 
-      {#if twelves.loading}
-        <p class="empty">Loading…</p>
-      {:else if twelves.error}
-        <p class="empty">Twelves did not load: {twelves.error}</p>
-      {:else if onTracks && twelves.visibleTracks.length === 0}
-        {@render emptyShelf()}
-      {:else if onTracks}
-        <TrackTable
-          tracks={twelves.trackPage.items}
-          sort={twelves.sort}
-          selectedKey={twelves.selectedTrackKey}
-          {editingKey}
-          onselect={(key) => (twelves.selectedTrackKey = key)}
-          onsave={saveTrackNote}
-          oncancel={() => (editingKey = null)}
-        />
-      {:else if twelves.visible.length === 0}
-        {@render emptyShelf()}
-      {:else}
-        <table class="box" bind:this={table}>
-          <caption class="visually-hidden">
-            {shelfLabel}{#if page.count > 1}, {formatCount(page.first)} to {formatCount(page.last)} of
-              {formatCount(page.total)}{/if}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col" class="catno">Cat no</th>
-              <th scope="col" class="who" aria-sort={columnSort(twelves.sort, "record")}>Record</th>
-              <th scope="col" class="where" aria-sort={columnSort(twelves.sort, "label")}>
-                Label<span class="visually-hidden">, year and country</span>
-              </th>
-              <th scope="col" class="market" aria-sort={columnSort(twelves.sort, "market")}
-                >Market</th
-              >
-              <th scope="col" class="verdict">Verdict</th>
-              <th scope="col" class="day" aria-sort={columnSort(twelves.sort, "decided")}
-                >Decided</th
-              >
-            </tr>
-          </thead>
-          <tbody>
-            {#each twelves.page.items as item (item.key)}
-              {@const release = item.release}
-              {@const isSelected = item.key === twelves.selectedKey}
-              {@const stamp = recordStamp(item)}
-              <!-- J and K select from the keyboard; the click is the mouse equivalent. -->
-              <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-              <tr
-                class:selected={isSelected}
-                aria-current={isSelected ? "true" : undefined}
-                data-triage-key={item.key}
-                data-release-id={release?.id}
-                onclick={() => (twelves.selectedKey = item.key)}
-              >
-                <td class="catno figures">{release?.catno ?? ""}</td>
-                <td class="who">
-                  {#if release}
-                    <a
-                      href={discogsReleaseUrl(release.id)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <span class="artist">{release.artistDisplay}</span>
-                      <span class="title">{release.title}</span>
-                    </a>
-                  {:else}
-                    <span class="title"
-                      >Not in your loaded catalogue ({discogsKeyName(item.key)})</span
-                    >
-                  {/if}
-                  {#if item.membership.wantlistReleaseIds.length > 1}
-                    <details>
-                      <summary>{item.membership.wantlistReleaseIds.length} wanted pressings</summary
-                      >
-                      {#each item.membership.wantlistReleaseIds as releaseId (releaseId)}
-                        <a
-                          href={discogsReleaseUrl(releaseId)}
-                          target="_blank"
-                          rel="noopener noreferrer">Discogs release {releaseId}</a
-                        >
-                      {/each}
-                    </details>
-                  {/if}
-                  {#if editingKey === item.key}
-                    <input
-                      class="note-input"
-                      bind:value={noteDraft}
-                      {@attach focusOnMount}
-                      maxlength="4000"
-                      aria-label="Note"
-                      onkeydown={(event) => onNoteKey(event, item)}
-                      onblur={() => (editingKey = null)}
-                    />
-                  {:else if item.note}
-                    <p class="note">{item.note}</p>
-                  {/if}
-                  {#each item.pressingNotes as pressing (pressing.releaseId)}
-                    <p class="note">
-                      {pressing.notes}
-                      <span class="quiet">(on {pressing.catno ?? "another pressing"})</span>
-                    </p>
-                  {/each}
-                  {#if notOnList(item)}
-                    <p class="pending">not on your Discogs Maybe list yet</p>
-                  {:else if notOnWantlist(item)}
-                    <p class="pending">not on your Discogs wantlist</p>
-                  {/if}
-                </td>
-                <td class="where">
-                  {#if release}
-                    <span>{release.labelName ?? ""}</span>
-                    <span class="quiet">{yearAndCountry(release)}</span>
-                  {/if}
-                </td>
-                <td class="market">
-                  {#if release?.enrichedAt}
-                    <span class:figures={release.lowestPrice !== null}
-                      >{lowestPriceText(release)}</span
-                    >
-                    <span class="quiet">{formatCount(release.communityWant ?? 0)} want</span>
-                  {:else}
-                    <span class="quiet">no price yet</span>
-                  {/if}
-                </td>
-                <td class="verdict">
-                  <Stamp
-                    text={STATUS_COPY[stamp]}
-                    tone={STATUS_TONE[stamp]}
-                    seed={release?.id ?? item.key.length}
-                    size="sm"
-                  />
-                </td>
-                <td class="day quiet figures">
-                  <time datetime={item.since}>{formatDay(item.since)}</time>
-                </td>
+        {#if twelves.loading}
+          <p class="empty">Loading…</p>
+        {:else if twelves.error}
+          <p class="empty">Twelves did not load: {twelves.error}</p>
+        {:else if onTracks && twelves.visibleTracks.length === 0}
+          {@render emptyShelf()}
+        {:else if onTracks}
+          <TrackTable
+            tracks={twelves.trackPage.items}
+            sort={twelves.sort}
+            selectedKey={twelves.selectedTrackKey}
+            {editingKey}
+            onselect={(key) => (twelves.selectedTrackKey = key)}
+            onsave={saveTrackNote}
+            oncancel={() => (editingKey = null)}
+          />
+        {:else if twelves.visible.length === 0}
+          {@render emptyShelf()}
+        {:else}
+          <table class="box" bind:this={table}>
+            <caption class="visually-hidden">
+              {shelfLabel}{#if page.count > 1}, {formatCount(page.first)} to {formatCount(
+                  page.last,
+                )} of
+                {formatCount(page.total)}{/if}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" class="catno">Cat no</th>
+                <th scope="col" class="who" aria-sort={columnSort(twelves.sort, "record")}
+                  >Record</th
+                >
+                <th scope="col" class="where" aria-sort={columnSort(twelves.sort, "label")}>
+                  Label<span class="visually-hidden">, year and country</span>
+                </th>
+                <th scope="col" class="market" aria-sort={columnSort(twelves.sort, "market")}
+                  >Market</th
+                >
+                <th scope="col" class="verdict">Verdict</th>
+                <th scope="col" class="day" aria-sort={columnSort(twelves.sort, "decided")}
+                  >Decided</th
+                >
               </tr>
-            {/each}
-          </tbody>
-        </table>
-      {/if}
+            </thead>
+            <tbody>
+              {#each twelves.page.items as item (item.key)}
+                {@const release = item.release}
+                {@const isSelected = item.key === twelves.selectedKey}
+                {@const stamp = recordStamp(item)}
+                <!-- J and K select from the keyboard; the click is the mouse equivalent. -->
+                <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+                <tr
+                  class:selected={isSelected}
+                  aria-current={isSelected ? "true" : undefined}
+                  data-triage-key={item.key}
+                  data-release-id={release?.id}
+                  onclick={() => (twelves.selectedKey = item.key)}
+                >
+                  <td class="catno figures">{release?.catno ?? ""}</td>
+                  <td class="who">
+                    {#if release}
+                      <a
+                        href={discogsReleaseUrl(release.id)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <span class="artist">{release.artistDisplay}</span>
+                        <span class="title">{release.title}</span>
+                      </a>
+                    {:else}
+                      <span class="title"
+                        >Not in your loaded catalogue ({discogsKeyName(item.key)})</span
+                      >
+                    {/if}
+                    {#if item.membership.wantlistReleaseIds.length > 1}
+                      <details>
+                        <summary
+                          >{item.membership.wantlistReleaseIds.length} wanted pressings</summary
+                        >
+                        {#each item.membership.wantlistReleaseIds as releaseId (releaseId)}
+                          <a
+                            href={discogsReleaseUrl(releaseId)}
+                            target="_blank"
+                            rel="noopener noreferrer">Discogs release {releaseId}</a
+                          >
+                        {/each}
+                      </details>
+                    {/if}
+                    {#if editingKey === item.key}
+                      <input
+                        class="note-input"
+                        bind:value={noteDraft}
+                        {@attach focusOnMount}
+                        maxlength="4000"
+                        aria-label="Note"
+                        onkeydown={(event) => onNoteKey(event, item)}
+                        onblur={() => (editingKey = null)}
+                      />
+                    {:else if item.note}
+                      <p class="note">{item.note}</p>
+                    {/if}
+                    {#each item.pressingNotes as pressing (pressing.releaseId)}
+                      <p class="note">
+                        {pressing.notes}
+                        <span class="quiet">(on {pressing.catno ?? "another pressing"})</span>
+                      </p>
+                    {/each}
+                    {#if notOnList(item)}
+                      <p class="pending">not on your Discogs Maybe list yet</p>
+                    {:else if notOnWantlist(item)}
+                      <p class="pending">not on your Discogs wantlist</p>
+                    {/if}
+                  </td>
+                  <td class="where">
+                    {#if release}
+                      <span>{release.labelName ?? ""}</span>
+                      <span class="quiet">{yearAndCountry(release)}</span>
+                    {/if}
+                  </td>
+                  <td class="market">
+                    {#if release?.enrichedAt}
+                      <span class:figures={release.lowestPrice !== null}
+                        >{lowestPriceText(release)}</span
+                      >
+                      <span class="quiet">{formatCount(release.communityWant ?? 0)} want</span>
+                    {/if}
+                  </td>
+                  <td class="verdict">
+                    <Stamp
+                      text={STATUS_COPY[stamp]}
+                      tone={BOX_STAMP[stamp].tone}
+                      finish={BOX_STAMP[stamp].finish}
+                      size="sm"
+                      flat
+                    />
+                  </td>
+                  <td class="day quiet figures">
+                    <time datetime={item.since}>{formatDay(item.since)}</time>
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {/if}
+      </div>
+      <!-- Messages float over the shelf's corner, so the keys below never move for them. -->
+      <div class="toast">
+        <Flash message={twelves.progress ?? twelves.flash} align="end" />
+      </div>
     </div>
 
     <footer class="foot">
-      <p class="hints">
+      <p class="hints" hidden={!hasRows}>
         <span><Key label="J" /><Key label="K" /> move</span>
         <span><Key label="O" /> Discogs</span>
         <span><Key label="E" /> note</span>
@@ -591,7 +617,9 @@
           <span
             ><Key label="A" /><Key label="M" /><Key label="C" /><Key label="R" /><Key label="L" /> re-judge</span
           >
-          <span><Key label="I" /> check Maybe list</span>
+          {#if hasMaybeList && !showsMaybeNotice}
+            <span class="extra"><Key label="I" /> check Maybe list</span>
+          {/if}
         {/if}
         {#if twelves.shelf === "no_audio"}
           <span><Key label="Y" /> YouTube</span>
@@ -599,12 +627,11 @@
         {/if}
         <span><Key label="Enter" /> hear again</span>
         {#if !onTracks && twelves.shelf !== "snoozed"}
-          <span><Key label="Shift" /><Key label="Enter" /> hear from here to the end</span>
+          <span class="extra"><Key label="⇧Enter" /> hear to the end</span>
         {/if}
         <span><Key label="Z" /> undo</span>
       </p>
       <div class="status">
-        <Flash message={twelves.progress ?? twelves.flash} align="end" />
         {#if page.count > 1}
           <Pager
             {page}
@@ -635,15 +662,23 @@
     background: var(--surface);
     user-select: none;
   }
+  /* A way into Shop from the wants it shops for; the toolbar has the page itself. */
   .shop-link {
-    padding: 8px 12px;
-    color: var(--fg-accent);
+    margin-top: 8px;
+    padding: 14px 12px 0;
+    border-top: 1px solid var(--rule-soft);
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+    text-underline-offset: 3px;
+    transition: color var(--ease);
+  }
+  .shop-link:hover {
+    color: var(--fg);
   }
   .shop-link span {
     display: block;
-    margin-top: 4px;
-    color: var(--fg-muted);
-    font-size: var(--text-sm);
+    margin-top: 2px;
+    color: var(--fg-faint);
   }
   .sidebar h1 {
     padding-inline: 12px;
@@ -699,15 +734,31 @@
     min-width: 0;
     min-height: 0;
   }
+  /* The filter and the order, then what acts on every record they leave. */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 28px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--rule);
+    font-size: var(--text-sm);
+  }
   .tools {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 12px 28px;
-    padding: 12px 24px;
-    border-bottom: 1px solid var(--rule);
-    font-size: var(--text-sm);
     color: var(--fg-muted);
+  }
+  .bulk {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .bulk button {
+    padding-block: 3px;
   }
   .filter {
     display: inline-flex;
@@ -760,11 +811,37 @@
     box-shadow: inset 0 -2px 0 var(--accent-mark);
     color: var(--fg);
   }
+  .shelf-area {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .toast {
+    position: absolute;
+    right: 24px;
+    bottom: 12px;
+    z-index: 2;
+    max-width: calc(100% - 48px);
+    pointer-events: none;
+  }
+  .toast :global(.flash:not(:empty)) {
+    padding: 8px 12px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--control);
+    box-shadow: var(--shadow);
+  }
   /* The notices and the records scroll between the tools and the keys. */
   .shelf {
+    display: flex;
+    flex-direction: column;
     min-height: 0;
     padding: 0 24px 24px;
     overflow-y: auto;
+  }
+  .shelf > :global(*) {
+    flex: none;
   }
   /* Column widths count characters of the rows' text; the headers' own text is smaller. */
   th.catno {
@@ -836,9 +913,10 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px 28px;
-    padding: 12px 16px;
+    padding: 8px 12px 8px 16px;
     margin-block: 16px 4px;
-    border: 1px dashed var(--rule);
+    background: var(--surface);
+    box-shadow: inset 3px 0 0 var(--accent-mark);
     color: var(--fg-muted);
     font-size: var(--text-sm);
   }
@@ -851,18 +929,6 @@
   }
   .handoff b {
     color: var(--fg);
-  }
-  .check {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    border: 0;
-    background: none;
-    color: var(--fg);
-    padding: 0;
-  }
-  .check:disabled {
-    color: var(--fg-muted);
   }
   .note-input {
     width: 100%;
@@ -886,19 +952,23 @@
   .quiet {
     color: var(--fg-muted);
   }
-  .empty {
+  /* Centred in the pane: there is nothing else in it to line up with. */
+  .shelf > .empty {
     display: grid;
-    justify-items: start;
+    justify-items: center;
     gap: 20px;
+    max-width: 60ch;
+    margin: auto;
     padding: 40px 0;
     color: var(--fg-muted);
-    max-width: 60ch;
+    text-align: center;
   }
   .foot {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 20px;
+    min-height: 51px;
     padding: 12px 24px 14px;
     border-top: 1px solid var(--rule);
     background: var(--surface);
@@ -908,11 +978,15 @@
     display: flex;
     align-items: center;
     gap: 28px;
+    margin-left: auto;
+  }
+  .hints[hidden] {
+    display: none;
   }
   .hints {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 20px;
+    gap: 8px 16px;
     color: var(--fg-muted);
     font-size: var(--text-sm);
   }
@@ -920,6 +994,12 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+  }
+  /* A narrow window keeps the keys on one line: the rest are in the Keys dialog. */
+  @media (max-width: 1180px) {
+    .hints .extra {
+      display: none;
+    }
   }
   @media (max-width: 1100px) {
     th.catno {
