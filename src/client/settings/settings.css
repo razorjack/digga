@@ -28,7 +28,7 @@
   gap: 6px;
 }
 .settings section > header p {
-  max-width: 80ch;
+  max-width: 70ch;
   color: var(--fg-muted);
   font-size: var(--text-sm);
 }
@@ -44,7 +44,9 @@
 .settings .quiet {
   color: var(--fg-muted);
 }
+/* A hint is read as prose, so its lines stop where a paragraph's would. */
 .settings .hint {
+  max-width: 70ch;
   color: var(--fg-faint);
   font-size: var(--text-sm);
 }
@@ -57,7 +59,7 @@
 
 /* Explanations a tab keeps out of the way until asked for. */
 .settings details {
-  max-width: 80ch;
+  max-width: 70ch;
   color: var(--fg-muted);
   font-size: var(--text-sm);
 }
@@ -132,11 +134,11 @@
 .settings input[type="radio"] {
   accent-color: var(--accent-mark);
 }
+/* A choice is content, so it reads in paper; the field's name beside it stays faded. */
 .settings .check {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--fg-muted);
 }
 
 .settings button.link {

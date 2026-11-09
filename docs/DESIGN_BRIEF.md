@@ -142,8 +142,10 @@ Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (
   selected shelf, and the tab's sections beside them, which scroll on their own. Digging, Library
   and Discogs each render the part of the settings form they hold. A save bar appears below the
   sections only with a problem, a message or unsaved changes, and saves all of them from any
-  tab; a tab with unsaved fields carries a small flyer dot. Esc goes back to the page Settings
-  was opened from.
+  tab; a tab with unsaved fields carries a small flyer dot. A field's name is faded, a choice
+  beside a checkbox is paper, and a hint is dust in lines no longer than a paragraph's (70ch). A
+  tab's main action, such as "Update the catalogue", is its one primary button. Esc goes back to
+  the page Settings was opened from.
 - **The setup** is a split view too: the mole and the four steps in a sidebar, numbered as
   tracks (A1 and A2 on side A, B1 and B2 on side B), the current one marked like a selected shelf;
   the step fills the pane, with its actions in a bar at the pane's foot (docs/FIRST_RUN.md).

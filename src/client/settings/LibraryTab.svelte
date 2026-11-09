@@ -285,7 +285,7 @@
       <div class="inline wrap">
         <button
           type="button"
-          class="button"
+          class="button primary"
           disabled={unsaved || dumpJobRunning}
           aria-describedby={unsaved ? `${id}-job-settings` : undefined}
           onclick={() => startJob(() => api.startDumpUpdate())}
