@@ -1,6 +1,7 @@
 import { queueItem } from "./helpers/catalog.ts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { type Api, ApiRequestError } from "../src/client/api.ts";
+import { noteProblem } from "../src/client/triage/note-status.ts";
 import { TriageSession } from "../src/client/triage/session.svelte.ts";
 import { stats } from "../src/client/stores.svelte.ts";
 import type {
@@ -977,7 +978,7 @@ describe("notes in Triage", () => {
   it("refreshes saved notes and clears local note overrides when a replay starts", async () => {
     const { session, releaseNotes } = await started([1]);
     session.setNote(session.current!, "written in Triage");
-    await until(() => session.noteStatus === "Note saved.");
+    await until(() => session.noteStatus?.kind === "saved");
     releaseNotes.set(1, "edited in Twelves");
     session.startRound([snoozed(1, "2026-01-01T00:00:00.000Z")]);
     await until(() => session.currentDetail !== null);
@@ -1035,7 +1036,7 @@ describe("notes in Triage", () => {
     const session = new TriageSession(server.app);
     await session.start(50);
     session.setNote(session.current!, "new note");
-    await until(() => session.noteStatus?.includes("disk full") ?? false);
+    await until(() => noteProblem(session.noteStatus, "r:1")?.includes("disk full") ?? false);
     expect(session.noteFor(session.current!)).toBeNull();
     expect(server.calls).toEqual([]);
     session.destroy();
@@ -1203,7 +1204,7 @@ it.each([true, false])(
     await until(() => save.mock.calls.length === 1);
     if (firstFails) first.reject(new Error("offline"));
     else first.resolve({ notes: "first note" });
-    await until(() => session.noteStatus?.includes("offline") ?? false);
+    await until(() => noteProblem(session.noteStatus, "r:1")?.includes("offline") ?? false);
     expect(session.noteFor(session.current!)).toBe(firstFails ? null : "first note");
     session.destroy();
   },

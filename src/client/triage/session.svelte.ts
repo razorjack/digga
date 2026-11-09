@@ -20,6 +20,7 @@ import type { VideosChange } from "../player/triage-player.svelte.ts";
 import { errorMessage, settings, stats } from "../stores.svelte.ts";
 import { TimedMessage } from "../timed-message.svelte.ts";
 import { DetailCache } from "./detail-cache.svelte.ts";
+import type { NoteStatus } from "./note-status.ts";
 import { countVerdict } from "./optimistic-stats.ts";
 import { type QueueRead, QueueReads } from "./queue-reads.ts";
 import { WantlistSync } from "./wantlist-sync.ts";
@@ -111,8 +112,8 @@ export class TriageSession {
   scope = $state.raw<QueueScope | null>(null);
   /** Notes written in Triage, by triage key; each is saved as its release's note. */
   notes = $state.raw<ReadonlyMap<string, string | null>>(new Map());
-  /** How the last note write went, for the page's status line. */
-  noteStatus = $state<string | null>(null);
+  /** How the last note write went, which the page announces; a failure it also shows. */
+  noteStatus = $state.raw<NoteStatus | null>(null);
   /** Releases whose market data P asked Discogs for, until the answer comes. */
   pricing = $state.raw<ReadonlySet<number>>(new Set());
 
@@ -438,7 +439,7 @@ export class TriageSession {
     const write = this.#noteWrites.begin(key, this.noteFor(item));
     const note = normalizeNote(text);
     this.notes = new Map(this.notes).set(key, note);
-    this.noteStatus = "Saving note…";
+    this.noteStatus = { kind: "saving" };
 
     const isLatest = () => !this.#ended && write.isLatest();
     void this.#writes.run(async () => {
@@ -446,11 +447,11 @@ export class TriageSession {
         await this.#api.putReleaseNote(item.id, note);
         write.markSaved(note);
         if (!isLatest()) return;
-        this.noteStatus = "Note saved.";
+        this.noteStatus = { kind: "saved" };
       } catch (error) {
         if (!isLatest()) return;
         this.notes = new Map(this.notes).set(key, write.saved());
-        this.noteStatus = `Note not saved: ${errorMessage(error)}`;
+        this.noteStatus = { kind: "failed", triageKey: key, reason: errorMessage(error) };
       }
     });
   }

@@ -5,6 +5,7 @@
   let {
     note,
     pressingNote,
+    problem,
     editing,
     draft = $bindable(),
     onsave,
@@ -13,6 +14,8 @@
     note: string | null;
     /** A note written on another pressing, shown with its catalogue number when this one has none. */
     pressingNote: PressingNote | null;
+    /** Why the last note written on this record was not saved. */
+    problem: string | null;
     editing: boolean;
     draft: string;
     onsave: (text: string) => void;
@@ -52,6 +55,7 @@
       <span class="on">on {pressingNote.catno ?? "another pressing"}</span>
     </p>
   {/if}
+  {#if problem && !editing}<p class="problem">{problem}</p>{/if}
 </div>
 
 <style>
@@ -88,6 +92,10 @@
   }
   .pressing {
     color: var(--fg-muted);
+  }
+  .problem {
+    color: var(--fg-error);
+    font-size: var(--text-sm);
   }
   .note .on {
     flex: none;

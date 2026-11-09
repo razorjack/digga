@@ -40,6 +40,7 @@
   import Slip from "../triage/Slip.svelte";
   import Tracklist from "../triage/Tracklist.svelte";
   import NoteLine from "../triage/NoteLine.svelte";
+  import { noteProblem, noteStatusText } from "../triage/note-status.ts";
   import VerdictBar from "../triage/VerdictBar.svelte";
 
   let { active }: { active: boolean } = $props();
@@ -163,6 +164,7 @@
   const note = $derived(session.current ? session.noteFor(session.current) : null);
   /** The newest note written on another pressing of the record, shown when this one has none. */
   const pressingNote = $derived(session.currentDetail?.pressingNotes[0] ?? null);
+  const noteFailure = $derived(noteProblem(session.noteStatus, session.current?.triageKey ?? null));
 
   // P replaces the item with fresh market data without closing its note editor.
   const currentKey = $derived(session.current?.triageKey ?? null);
@@ -424,7 +426,10 @@
       </p>
     {/if}
   </div>
-  <p class="quiet" role="status" aria-label="Note save status">{session.noteStatus ?? ""}</p>
+  <!-- Announced only: the note line shows the saved note, and a failed save beside it. -->
+  <p class="visually-hidden" role="status" aria-label="Note save status">
+    {noteStatusText(session.noteStatus)}
+  </p>
   <div class="desk">
     <div class="record">
       {#if screen.kind === "record"}
@@ -435,10 +440,11 @@
             pricing={session.pricing.has(screen.item.id)}
             onprice={() => void session.price()}
           />
-          {#if note || pressingNote || editingNote}
+          {#if note || pressingNote || editingNote || noteFailure}
             <NoteLine
               {note}
               {pressingNote}
+              problem={noteFailure}
               bind:draft={noteDraft}
               editing={editingNote}
               onsave={saveNote}
