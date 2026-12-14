@@ -1,40 +1,49 @@
 <script lang="ts">
   import { formatDay, formatTime } from "../../shared/display.ts";
+  import { keys } from "../commands.ts";
+  import Key from "../components/Key.svelte";
   import type { SessionCheckpoint } from "./checkpoint.svelte.ts";
 
   let { checkpoint }: { checkpoint: SessionCheckpoint } = $props();
+  const primary = $derived(checkpoint.readFailed ? keys.retrySession : keys.resume);
   const savedAt = $derived.by(() => {
     const updatedAt = checkpoint.pending?.updatedAt;
     return updatedAt ? `${formatDay(updatedAt)}, ${formatTime(updatedAt)}` : "";
   });
 </script>
 
-{#if checkpoint.pending}
+{#if checkpoint.pending || checkpoint.readFailed}
   <section class="resume" aria-label="Resume digging session" aria-busy={checkpoint.restoring}>
     <div class="copy">
       <p class="title">
-        Continue your session from <time datetime={checkpoint.pending.updatedAt}>{savedAt}</time>?
+        {#if checkpoint.pending}
+          Continue your session from <time datetime={checkpoint.pending.updatedAt}>{savedAt}</time>?
+        {:else}
+          Couldn’t check your last session.
+        {/if}
       </p>
-      <p class="detail">
-        Pick up where you left off with the same filters, queue and playback position.
-      </p>
+      <p class="detail">Position saving is paused until you choose. Verdicts are still saved.</p>
     </div>
     <div class="actions">
       <button
         type="button"
         class="button primary"
         disabled={checkpoint.restoring}
-        onclick={() => void checkpoint.resume()}
+        aria-keyshortcuts={primary.key}
+        onclick={() => void checkpoint.continueSession()}
       >
-        Resume session
+        <span aria-hidden="true"><Key label={primary.key} /></span>
+        {primary.label}
       </button>
       <button
         type="button"
         class="button"
         disabled={checkpoint.restoring}
+        aria-keyshortcuts={keys.fresh.key}
         onclick={() => checkpoint.startFresh()}
       >
-        Start fresh
+        <span aria-hidden="true"><Key label={keys.fresh.key} /></span>
+        {keys.fresh.label}
       </button>
     </div>
   </section>

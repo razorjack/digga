@@ -34,6 +34,9 @@ The desktop app also has `Cmd+1`, `Cmd+2` and `Cmd+3` for views, `Cmd+,` for Set
 | `U` | Unplayable                           | Move to No audio                           |                                               |
 | `Z` | Undo a verdict, skip or hidden label | Undo the last shelf change                 | Undo the last shopping decision               |
 
+When Triage offers a saved session, `C` resumes it and `N` starts fresh at the current position.
+If the lookup failed, `C` retries it. Until you choose, Digga saves verdicts but pauses position saving.
+
 Triage advances after a decision. A skip leaves the record in the queue. At the end,
 `S` revisits passed records and `Enter` starts a round of snoozed records when offered.
 During a round, `S` preserves the saved verdict. `Esc` ends the round.

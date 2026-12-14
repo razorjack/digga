@@ -345,6 +345,17 @@
     session.showFlash(reason);
   }
 
+  function sessionCommands(): CommandGroup {
+    const resume = checkpoint.readFailed ? keys.retrySession : keys.resume;
+    return {
+      title: "Session",
+      commands: [
+        action(resume, () => void checkpoint.continueSession(), !checkpoint.restoring),
+        action(keys.fresh, () => checkpoint.startFresh(), !checkpoint.restoring),
+      ],
+    };
+  }
+
   export function shortcuts(): CommandGroup[] {
     const item = session.current;
     const record = item !== null;
@@ -368,6 +379,7 @@
         ],
       },
     ];
+    if (checkpoint.pending || checkpoint.readFailed) groups.push(sessionCommands());
     if (item) {
       groups.push(playerCommands(player, seekStep), {
         title: "Release",

@@ -138,3 +138,21 @@ it("checkpoints changed settings even when the cursor and playback stay still", 
   await test.checkpoint.save();
   expect(test.putSession).toHaveBeenCalledTimes(2);
 });
+
+it("can retry a failed lookup or start a fresh session without discarding decisions", async () => {
+  for (const retry of [true, false]) {
+    const test = checkpoint();
+    test.getLatestSession.mockRejectedValueOnce(new Error("offline"));
+    await test.checkpoint.open();
+    await test.checkpoint.save();
+    expect(test.putSession).not.toHaveBeenCalled();
+    expect(test.checkpoint.readFailed).toBe(true);
+    if (retry) await test.checkpoint.continueSession();
+    else test.checkpoint.startFresh();
+    expect(test.getLatestSession).toHaveBeenCalledTimes(retry ? 2 : 1);
+    expect(test.checkpoint.readFailed).toBe(false);
+    await test.checkpoint.save();
+    expect(test.putSession).toHaveBeenCalledOnce();
+    test.checkpoint.destroy();
+  }
+});

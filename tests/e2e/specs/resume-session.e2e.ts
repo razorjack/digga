@@ -63,3 +63,29 @@ test(
     await expect(triage.record).toHaveAttribute("data-release-id", String(FIRST_RECORD.id));
   },
 );
+
+test(
+  "PER-15 retry a failed session lookup and start fresh by keyboard",
+  { tag: ["@PER-15", "@P1"] },
+  async ({ app }) => {
+    const triage = new TriagePage(app);
+    app.expectProblems({
+      aborted: [/^GET \/api\/sessions\/latest$/],
+      consoleErrors: [/^Failed to load resource: net::ERR_FAILED/],
+    });
+    await app.abortRequests({ method: "GET", path: "/api/sessions/latest" });
+    await app.open();
+    await expect(triage.resumeSession).toContainText("Position saving is paused");
+    await app.clock.pause();
+    await app.page.keyboard.press(keys.retrySession.key);
+    await expect(triage.resumeSession).toBeHidden();
+    await triage.checkpointSession();
+    const saved = await app.api.get<SavedSession>("/api/sessions/latest");
+    await app.page.reload();
+    await expect(triage.resumeSession).toContainText("Position saving is paused");
+    await app.page.keyboard.press(keys.fresh.key);
+    await expect(triage.resumeSession).toBeHidden();
+    await triage.checkpointSession();
+    expect((await app.api.get<SavedSession>("/api/sessions/latest")).id).not.toBe(saved.id);
+  },
+);

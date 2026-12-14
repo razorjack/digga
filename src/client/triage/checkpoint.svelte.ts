@@ -37,6 +37,7 @@ export class SessionCheckpoint {
   /** The saved session the page offers to resume, until the listener chooses. */
   pending = $state.raw<SavedSession | null>(null);
   restoring = $state(false);
+  readFailed = $state(false);
   /** Errors stay visible until the operation succeeds or the session changes. */
   message = $state("");
   readonly resumeNotice = new TimedMessage(5000);
@@ -86,7 +87,8 @@ export class SessionCheckpoint {
    * after a settings change starts a new session.
    */
   async open(): Promise<void> {
-    const restarted = this.#opened;
+    const restarted = this.#opened && !this.readFailed;
+    this.readFailed = false;
     this.#opened = true;
     const isCurrent = this.#reset();
     if (restarted) {
@@ -100,11 +102,20 @@ export class SessionCheckpoint {
       this.pending = saved;
       if (!saved) this.startFresh();
     } catch (error) {
-      if (isCurrent()) this.#showMessage(`Could not read the last session: ${errorMessage(error)}`);
+      if (!isCurrent()) return;
+      this.readFailed = true;
+      this.#showMessage(`Could not read the last session: ${errorMessage(error)}`);
     }
   }
 
+  /** The same key retries a failed lookup and accepts an offer. */
+  async continueSession(): Promise<void> {
+    if (this.readFailed) await this.open();
+    else await this.resume();
+  }
+
   startFresh(): void {
+    this.readFailed = false;
     this.#sessions.invalidate();
     this.#continueSession({ id: crypto.randomUUID(), startedAt: new Date().toISOString() });
     this.#showMessage("");

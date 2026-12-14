@@ -127,3 +127,10 @@ After five seconds the confirmation clears and playback is still paused.
 
 Priority **P1**, web only. Two tabs show the same undecided record. After one snoozes it, the
 other tab's rejection receives HTTP 409. The export keeps the snooze.
+
+## PER-15
+
+Priority: **P1**.
+
+Fail the initial session lookup. The offer explains that position saving is paused.
+Retry with C, save a checkpoint, reload and press N. The next checkpoint has a new session ID.
