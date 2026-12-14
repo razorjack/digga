@@ -1282,3 +1282,44 @@ it("keeps a bounded window when returning to Triage without digging", async () =
   expect(session.upcoming).toHaveLength(11);
   session.destroy();
 });
+
+it("refills when the listener passes the entire result of an in-flight reorder", async () => {
+  const { app, http } = fakeServer([1, 2, 3]);
+  const session = new TriageSession(app);
+  await session.start(1);
+  await session.rereadQueue();
+  expect(session.upcoming.map((item) => item.id)).toEqual([1, 2]);
+  const held = Promise.withResolvers<void>();
+  const getQueue = http.getQueue.bind(http);
+  vi.spyOn(http, "getQueue").mockImplementationOnce(async (query) => {
+    const response = await getQueue(query);
+    await held.promise;
+    return response;
+  });
+  const reordering = session.rereadQueue();
+  session.pass();
+  session.pass();
+  held.resolve();
+  await reordering;
+  await until(() => session.current?.id === 3);
+  expect(session.passed.map((item) => item.id)).toEqual([1, 2]);
+  session.destroy();
+});
+
+it("undo during a refused verdict never changes Discogs or deletes another session's decision", async () => {
+  const { session, http } = await started([1, 2]);
+  const pending = Promise.withResolvers<Verdict>();
+  vi.spyOn(http, "postVerdict").mockReturnValueOnce(pending.promise);
+  const remove = vi.spyOn(http, "removeFromWantlist");
+  const add = vi.spyOn(http, "pushToWantlist");
+  const forget = vi.spyOn(http, "deleteVerdict");
+  session.judge("accepted");
+  session.undo();
+  pending.reject(new ApiRequestError(409, "The verdict changed"));
+  await until(() => !session.slipBusy);
+  expect(forget).not.toHaveBeenCalled();
+  expect(remove).not.toHaveBeenCalled();
+  expect(add).not.toHaveBeenCalled();
+  expect(session.history).toHaveLength(0);
+  session.destroy();
+});

@@ -685,7 +685,7 @@ export class TriageSession {
       this.#recoverUndo(entry, error);
       return;
     }
-    if (!this.#ended) {
+    if (!this.#ended && entry.saved) {
       // Syncs the wantlist with the restored verdict, whichever way the undo moved it.
       if (isWantlistVerdict(entry.status) || replacedWant(entry))
         void this.#wantlist.takeOff(entry.item);
@@ -893,7 +893,14 @@ export class TriageSession {
   }
 
   /** Reads another batch of the queue, or waits for the read already out. */
-  #readMore(): Promise<void> {
+  async #readMore(): Promise<void> {
+    const reading = this.#reads.inFlight;
+    if (reading) {
+      const isCurrent = this.#queueStarts.current();
+      await reading;
+      // The listener can pass or judge every record a reorder returned while it was in flight.
+      if (!isCurrent() || this.round || this.exhausted || this.upcoming.length > 0) return;
+    }
     return this.#reads.inFlight ?? this.#reads.run(() => this.#appendFresh());
   }
 
