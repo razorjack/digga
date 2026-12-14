@@ -122,3 +122,8 @@ Priority: **P1**.
 Given: `small` with the clock. Checkpoint the session, hide the first record's label, and checkpoint
 again. Reload and resume. The label remains hidden in Settings and its record stays out of the queue.
 After five seconds the confirmation clears and playback is still paused.
+
+## PER-14
+
+Priority **P1**, web only. Two tabs show the same undecided record. After one snoozes it, the
+other tab's rejection receives HTTP 409. The export keeps the snooze.

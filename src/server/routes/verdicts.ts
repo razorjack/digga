@@ -9,6 +9,7 @@ import {
   TrackVerdictInputSchema,
   VerdictInputSchema,
 } from "../../shared/api.ts";
+import { writeTransaction } from "../db/db.ts";
 import { saveReleaseNote } from "../db/notes.ts";
 import { getRelease } from "../db/releases.ts";
 import {
@@ -40,14 +41,16 @@ async function saveVerdict(c: Context, context: AppContext) {
   const body = await parseJson(c, VerdictInputSchema);
   if (!body.ok) return body.response;
   const { expected, ...input } = body.data;
-  // A page that read the queue before a dump load may send the key the release had then.
-  const key = recordKeyOf(db, input);
-  if (expected && !isVerdictStill(db, key, expected)) return c.json(VERDICT_CHANGED, 409);
+  const saved = writeTransaction(db, () => {
+    // A dump load may have moved the release since this page read the queue.
+    const key = recordKeyOf(db, input);
+    if (expected !== undefined && !isVerdictStill(db, key, expected)) return null;
 
-  const verdict = upsertVerdict(db, { ...input, key });
-  // A later video that was not there now sends the record back to the queue.
-  if (verdict.status === "no_audio") recordNoAudioVideos(db, verdict);
-  return c.json(verdict);
+    const verdict = upsertVerdict(db, { ...input, key });
+    if (verdict.status === "no_audio") recordNoAudioVideos(db, verdict);
+    return verdict;
+  });
+  return saved ? c.json(saved) : c.json(VERDICT_CHANGED, 409);
 }
 
 function removeVerdict(c: Context, context: AppContext) {
@@ -55,10 +58,12 @@ function removeVerdict(c: Context, context: AppContext) {
   const expected = parseQuery(c, ExpectedVerdictSchema);
   if (!expected.ok) return expected.response;
   const key = c.req.param("key") ?? "";
-  if (!isVerdictStill(db, key, expected.data)) return c.json(VERDICT_CHANGED, 409);
-
-  const previous = deleteVerdict(db, key);
-  const body: DeleteVerdictResponse = { deleted: previous !== null, previous };
+  const previous = writeTransaction(db, () => {
+    if (!isVerdictStill(db, key, expected.data)) return null;
+    return deleteVerdict(db, key);
+  });
+  if (!previous) return c.json(VERDICT_CHANGED, 409);
+  const body: DeleteVerdictResponse = { deleted: true, previous };
   return c.json(body);
 }
 

@@ -657,3 +657,19 @@ test.describe("with a Discogs account and shopkeeper's shop read", () => {
     },
   );
 });
+
+test.describe("the smallest queue batch", () => {
+  test.use({ diggaOptions: { template: "small", config: { queue: { limit: 1 } } } });
+  test(
+    "TRI-52 a verdict refills a one-record batch",
+    { tag: ["@TRI-52", "@P1"] },
+    async ({ app }) => {
+      const triage = new TriagePage(app);
+      const queue = await queueAhead(app);
+      await app.open();
+      expect(await triage.currentKey()).toBe(queue[0]!.triageKey);
+      await triage.judge("rejected");
+      await expect(triage.record).toHaveAttribute("data-triage-key", queue[1]!.triageKey);
+    },
+  );
+});

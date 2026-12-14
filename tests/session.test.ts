@@ -724,7 +724,12 @@ describe("reading the queue again", () => {
     answer.resolve();
     await reading;
     expect(queries).toHaveLength(3);
-    expect(ids(session)).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(ids(session)).toEqual([4, 5, 6, 7, 8, 9]);
+    await session.rereadQueue();
+    expect(ids(session)).toEqual([4, 5, 6, 7, 8, 9]);
+    session.judge("rejected");
+    await until(() => session.exhausted);
+    expect(ids(session)).toEqual([5, 6, 7, 8, 9, 10, 11, 12]);
   });
 
   it("drops a restarted session's read", async () => {
@@ -1252,5 +1257,28 @@ it("leaves a label out of the queue read that was out when it was hidden", async
   await Promise.resolve();
 
   expect(session.upcoming).toEqual([]);
+  session.destroy();
+});
+
+it("excludes the verdict that triggered a one-record refill", async () => {
+  const { app, queries } = fakeServer([1, 2, 3]);
+  const session = new TriageSession(app);
+  await session.start(1);
+  session.judge("rejected");
+  await until(() => !session.slipBusy);
+  expect(queries[1]?.exclude).toEqual(["r:1"]);
+  expect(session.current?.id).toBe(2);
+  session.destroy();
+});
+
+it("keeps a bounded window when returning to Triage without digging", async () => {
+  const { app, queries } = fakeServer(Array.from({ length: 100 }, (_, index) => index + 1));
+  const session = new TriageSession(app);
+  await session.start(10);
+  const current = session.current;
+  for (let index = 0; index < 3; index++) await session.rereadQueue();
+  expect(queries.map((query) => query.limit)).toEqual([10, 10, 10, 10]);
+  expect(session.current).toBe(current);
+  expect(session.upcoming).toHaveLength(11);
   session.destroy();
 });

@@ -190,8 +190,8 @@ export const VerdictInputSchema = z.object({
   releaseId: z.number().int().positive().nullable().optional(),
   /** Restores a verdict's original date (undo); omitted, the verdict is dated now. */
   decidedAt: z.iso.datetime({ offset: true }).optional(),
-  /** Omitted, the verdict replaces whatever the record has. */
-  expected: ExpectedVerdictSchema.optional(),
+  /** Null requires an undecided record. Omission allows an unconditional write. */
+  expected: ExpectedVerdictSchema.nullable().optional(),
 });
 export type VerdictInput = z.input<typeof VerdictInputSchema>;
 export type VerdictResponse = Verdict;

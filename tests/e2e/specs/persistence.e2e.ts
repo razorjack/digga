@@ -334,6 +334,32 @@ test.describe("two pages of the app", () => {
   const CHANGED = "This record's verdict changed in another tab or during a load. Reload to see it";
 
   test(
+    "PER-14 two tabs cannot both decide an unjudged record",
+    { tag: ["@PER-14", "@P1", "@web"] },
+    async ({ app }) => {
+      app.expectProblems({ apiErrors: [/^POST \/api\/verdicts answered 409$/] });
+      const triage = new TriagePage(app);
+      await app.open();
+      await expect(triage.tracklist).toBeVisible();
+      const key = await triage.currentKey();
+      const other = await app.openPage();
+      await other.open();
+      const second = new TriagePage(other);
+      expect(await second.currentKey()).toBe(key);
+      await second.judge("snoozed");
+
+      const refused = app.page.waitForResponse((response) =>
+        isRequest(response, "POST", "/api/verdicts"),
+      );
+      await app.page.keyboard.press(verdictKey("rejected"));
+      expect((await refused).status()).toBe(409);
+      await expect(triage.messages).toContainText(CHANGED);
+      await expect(triage.record).not.toHaveAttribute("data-triage-key", key);
+      expect(await exportedStatus(app, key)).toBe("snoozed");
+    },
+  );
+
+  test(
     "PER-10 an undo in one page is refused once another page has re-judged the record",
     { tag: ["@PER-10", "@P2", "@web"] },
     async ({ app }) => {

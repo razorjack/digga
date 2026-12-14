@@ -111,9 +111,10 @@ export function upsertVerdict(db: Db, verdict: VerdictWrite): Verdict {
 export function isVerdictStill(
   db: Db,
   key: string,
-  expected: Pick<Verdict, "status" | "decidedAt">,
+  expected: Pick<Verdict, "status" | "decidedAt"> | null,
 ): boolean {
   const current = getVerdict(db, key);
+  if (expected === null) return current === null;
   return (
     current !== null &&
     current.status === expected.status &&

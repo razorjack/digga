@@ -493,3 +493,7 @@ imported. Settings initially leaves automatic alternatives off. Enable white lab
 and save. Want the first record in Triage: its retail release and matching promo are added;
 its different-mix promo is not. Undo removes the retail and new promo entries while preserving
 the manual white label and its note.
+
+## TRI-52
+
+Priority **P1**. With the batch size set to one, rejecting a record shows the next record in order.

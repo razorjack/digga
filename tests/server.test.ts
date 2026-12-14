@@ -285,6 +285,14 @@ describe("HTTP API", () => {
       },
     };
 
+    expect(
+      await send("POST", "/api/verdicts", {
+        key: "r:1001",
+        releaseId: 1001,
+        status: "rejected",
+        expected: null,
+      }),
+    ).toEqual(changed);
     expect(await send("DELETE", undoUrl(want.body))).toEqual(changed);
     const rejudged = { key: "m:501", releaseId: 1001, status: "maybe" };
     expect(

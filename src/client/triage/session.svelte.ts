@@ -353,8 +353,8 @@ export class TriageSession {
     this.#savingSlip = id;
     stats.session += 1;
     this.#countVerdict(entry, 1);
-    this.#afterQueueChange();
     const answered = this.#reads.startWrite(item.triageKey);
+    this.#afterQueueChange();
     void this.#writes.run(() => this.#saveVerdict(entry, id).finally(answered));
   }
 
@@ -365,7 +365,7 @@ export class TriageSession {
         key: item.triageKey,
         status,
         releaseId: item.id,
-        expected: entry.previous ? expectedVerdict(entry.previous) : undefined,
+        expected: entry.previous ? expectedVerdict(entry.previous) : null,
       });
     } catch (error) {
       this.#settleSlip(slipId);
@@ -392,8 +392,13 @@ export class TriageSession {
     stats.refreshSoon(0);
     if (!this.history.includes(entry)) return;
     this.history = this.history.filter((item) => item !== entry);
-    this.#returnToQueue(entry.item);
-    if (isConflict(error)) this.retryDetail(entry.item.id);
+    if (isConflict(error) && !this.round) {
+      this.#details.forget([entry.item.id]);
+      void this.rereadQueue();
+    } else {
+      this.#returnToQueue(entry.item);
+      if (isConflict(error)) this.retryDetail(entry.item.id);
+    }
     stats.session -= 1;
     this.slip = null;
   }
@@ -909,11 +914,7 @@ export class TriageSession {
   async #rebuildAfterCurrent(): Promise<void> {
     const isCurrent = this.#queueStarts.current();
     const current = this.upcoming.slice(0, 1);
-    const read = await this.#readQueue(
-      this.#batch + this.upcoming.length,
-      [...current, ...this.passed],
-      isCurrent,
-    );
+    const read = await this.#readQueue(this.#batch, [...current, ...this.passed], isCurrent);
     if (!isCurrent() || this.round) return;
     this.#forgetVerdictsGone(read);
     const upcoming = this.#inQueueOrder(read);
