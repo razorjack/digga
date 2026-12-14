@@ -272,6 +272,7 @@ export type AttachVideoInput = z.infer<typeof AttachVideoInputSchema>;
 
 // GET /api/twelves?status=snoozed
 export const TwelvesQuerySchema = z.object({
+  key: z.string().min(1).optional(),
   /** Only records with one of these verdicts; omitted, every record the shelves show. */
   status: z
     .string()

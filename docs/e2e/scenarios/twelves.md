@@ -311,3 +311,11 @@ Priority: **P1**.
 
 Open Twelves directly with a Want. The header asks for stats once. Triage waits to
 read its session until replay starts and waits to read the queue until the round ends.
+
+## TWL-37
+
+Priority: **P1**.
+
+With `small-account`, hold the first of two Add all pushes. Save a note and a Want on a third
+record before releasing Discogs. Both changes persist immediately. Once the pushes finish,
+undo restores the Snooze and leaves the note intact.

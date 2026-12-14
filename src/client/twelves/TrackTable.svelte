@@ -38,8 +38,7 @@
     table?.querySelector('tr[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
   });
 
-  // E starts the draft from the saved note. The shelf reloads after every save, so the draft
-  // follows the key being edited, not the track objects, and a reload leaves the typing alone.
+  // A background refresh must not replace the draft while the user is typing.
   $effect(() => {
     const key = editingKey;
     if (key === null) return;

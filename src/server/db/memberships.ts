@@ -62,14 +62,15 @@ export function forgetMembership(db: Db, kind: MembershipKind, releaseId: number
  * The records the account holds items of, by triage key, with what it holds; also those it held a
  * want of until an import found it gone, which Twelves no longer shows as wants.
  */
-export function heldRecords(db: Db): Map<string, HeldRecord> {
+export function heldRecords(db: Db, key?: string): Map<string, HeldRecord> {
   const rows = db
     .prepare(
       `SELECT r.triage_key AS key, m.kind, m.release_id AS releaseId,
          COALESCE(m.date_added, m.added_at) AS since, m.removed_at IS NOT NULL AS removed
-       FROM memberships m JOIN releases r ON r.id = m.release_id`,
+       FROM memberships m JOIN releases r ON r.id = m.release_id
+       ${key === undefined ? "" : "WHERE r.triage_key = ?"}`,
     )
-    .all() as HeldItem[];
+    .all(...(key === undefined ? [] : [key])) as HeldItem[];
   const held = new Map<string, HeldRecord>();
   for (const [key, items] of Map.groupBy(rows, (row) => row.key))
     held.set(key, { ...membershipOf(items), ...newestItem(items) });

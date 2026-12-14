@@ -105,7 +105,9 @@ async function twelves(c: Context, context: AppContext) {
   if (!query.ok) return query.response;
   const config = context.getConfig();
   const filters = query.data.applyFilters ? config.filters : null;
-  const body: TwelvesResponse = { items: await context.reader.twelves(query.data.status, filters) };
+  const body: TwelvesResponse = {
+    items: await context.reader.twelves(query.data.status, filters, query.data.key),
+  };
   return c.json(body);
 }
 

@@ -20,7 +20,11 @@ import { queryTwelves } from "./twelves.ts";
 export interface QueueReader {
   queue(query: QueueParams): Promise<QueuePage>;
   stats(config: Config, scope: ScopeRef | null): Promise<Stats>;
-  twelves(statuses: VerdictStatus[] | null, filters: Filters | null): Promise<TwelvesItem[]>;
+  twelves(
+    statuses: VerdictStatus[] | null,
+    filters: Filters | null,
+    key?: string,
+  ): Promise<TwelvesItem[]>;
   resume(session: SavedSession): Promise<SessionResolution>;
   scopes(text: string): Promise<ScopeMatch[]>;
   trackMarks(): Promise<MarkedTrack[]>;
@@ -36,7 +40,7 @@ export interface QueuePage {
 export type ReaderRequest =
   | { kind: "queue"; query: QueueParams }
   | { kind: "stats"; config: Config; scope: ScopeRef | null }
-  | { kind: "twelves"; statuses: VerdictStatus[] | null; filters: Filters | null }
+  | { kind: "twelves"; statuses: VerdictStatus[] | null; filters: Filters | null; key?: string }
   | { kind: "resume"; session: SavedSession }
   | { kind: "scopes"; text: string }
   | { kind: "trackMarks" };
@@ -73,7 +77,9 @@ export function answerReaderRequest(db: Db, request: ReaderRequest): ReaderResul
     case "stats":
       return computeStats(db, request.config, request.scope);
     case "twelves":
-      return db.transaction(() => queryTwelves(db, request.statuses, request.filters))();
+      return db.transaction(() =>
+        queryTwelves(db, request.statuses, request.filters, request.key),
+      )();
     case "resume":
       return db.transaction(() => resolveSession(db, request.session))();
     case "scopes":
@@ -89,8 +95,8 @@ export function inlineQueueReader(db: Db): QueueReader {
     queue: async (query) => answerReaderRequest(db, { kind: "queue", query }) as QueuePage,
     stats: async (config, scope) =>
       answerReaderRequest(db, { kind: "stats", config, scope }) as Stats,
-    twelves: async (statuses, filters) =>
-      answerReaderRequest(db, { kind: "twelves", statuses, filters }) as TwelvesItem[],
+    twelves: async (statuses, filters, key) =>
+      answerReaderRequest(db, { kind: "twelves", statuses, filters, key }) as TwelvesItem[],
     resume: async (session) =>
       answerReaderRequest(db, { kind: "resume", session }) as SessionResolution,
     scopes: async (text) => searchScopes(db, text),
@@ -115,8 +121,8 @@ export function workerQueueReader(dbFile: string, version: () => string): QueueR
     // The worker answers a request with what answerReaderRequest() returns for its kind.
     queue: (query) => ask({ kind: "queue", query }) as Promise<QueuePage>,
     stats: (config, scope) => ask({ kind: "stats", config, scope }) as Promise<Stats>,
-    twelves: (statuses, filters) =>
-      ask({ kind: "twelves", statuses, filters }) as Promise<TwelvesItem[]>,
+    twelves: (statuses, filters, key) =>
+      ask({ kind: "twelves", statuses, filters, key }) as Promise<TwelvesItem[]>,
     resume: (session) => ask({ kind: "resume", session }) as Promise<SessionResolution>,
     scopes: (text) => ask({ kind: "scopes", text }) as Promise<ScopeMatch[]>,
     trackMarks: () => ask({ kind: "trackMarks" }) as Promise<MarkedTrack[]>,

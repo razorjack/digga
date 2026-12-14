@@ -87,6 +87,7 @@ export interface Api {
   postTrackVerdict(input: TrackVerdictInput): Promise<TrackVerdictResponse>;
   postListenLog(input: ListenLogInput): Promise<ListenLogResponse>;
   getTwelves(query?: {
+    key?: string;
     status?: VerdictStatus[];
     applyFilters?: boolean;
   }): Promise<TwelvesResponse>;
@@ -224,7 +225,7 @@ export function createHttpApi(baseUrl = "/api", timeouts: Timeouts = DEFAULT_TIM
     getTwelves: (query = {}) =>
       call(
         "GET",
-        `/twelves${queryString({ status: query.status?.join(","), applyFilters: query.applyFilters })}`,
+        `/twelves${queryString({ key: query.key, status: query.status?.join(","), applyFilters: query.applyFilters })}`,
       ),
     getTrackMarks: () => call("GET", "/track-marks"),
     getStats: ({ filters, scope } = {}) =>

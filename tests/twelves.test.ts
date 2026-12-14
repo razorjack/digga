@@ -70,6 +70,10 @@ async function setup() {
   let item = record(1);
   const calls: string[] = [];
   const http = {
+    putReleaseNote: vi.fn(async (_id: number, notes: string | null) => {
+      item = { ...item, note: notes };
+      return { notes };
+    }),
     getTwelves: vi.fn(async () => ({ items: [item] })),
     getTrackMarks: vi.fn(async () => ({ items: [] })),
     postVerdict: vi.fn(async (input: VerdictInput): Promise<Verdict> => {
@@ -121,7 +125,7 @@ describe("Twelves changes", () => {
     expect(shelf.items[1]!.verdict?.status).toBe("accepted");
     expect(shelf.activity).toBe("Verdict saved. Updating your Discogs wantlist…");
     expect(shelf.items[1]!.membership.onWantlist).toBe(false);
-    expect(shelf.undoStack).toHaveLength(0);
+    expect(shelf.undoStack).toHaveLength(1);
     pushed.resolve();
     await shelf.settled();
     expect(shelf.activity).toBeNull();
@@ -598,4 +602,35 @@ it("undo restores both pressings after a partial removal and retry", async () =>
   expect(http.removeFromWantlist.mock.calls).toEqual([[2], [1], [1]]);
   await shelf.undo();
   expect(http.pushToWantlist.mock.calls).toEqual([[1], [2], [1]]);
+});
+
+it("saves and undoes a note during a pending push without a shelf or track reload", async () => {
+  const { shelf, http } = await setup();
+  const pushed = Promise.withResolvers<void>();
+  http.pushToWantlist.mockReturnValueOnce(pushed.promise);
+  shelf.rejudge(shelf.items[0]!, "accepted");
+  await vi.waitFor(() => expect(http.pushToWantlist).toHaveBeenCalledOnce());
+  shelf.saveNote(shelf.items[0]!, "radio");
+  await vi.waitFor(() => expect(shelf.items[0]?.note).toBe("radio"));
+  await shelf.undo();
+  expect(shelf.items[0]?.note).toBeNull();
+  expect(http.getTwelves).toHaveBeenCalledOnce();
+  expect(http.getTrackMarks).toHaveBeenCalledOnce();
+  pushed.resolve();
+  await shelf.settled();
+  expect(http.getTwelves).toHaveBeenLastCalledWith({ key: "r:1" });
+  expect(http.getTrackMarks).toHaveBeenCalledOnce();
+  expect(shelf.undoStack).toHaveLength(1);
+});
+
+it("does not roll back a local note when an older refresh finishes", async () => {
+  const { shelf, http } = await setup();
+  const old = Promise.withResolvers<{ items: ReturnType<typeof record>[] }>();
+  http.getTwelves.mockReturnValueOnce(old.promise);
+  const reading = shelf.load();
+  shelf.saveNote(shelf.items[0]!, "radio");
+  await shelf.settled();
+  old.resolve({ items: [record(1)] });
+  await reading;
+  expect(shelf.items[0]?.note).toBe("radio");
 });

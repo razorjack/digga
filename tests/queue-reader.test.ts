@@ -62,6 +62,8 @@ describe("the queue reader's worker", () => {
     saveReleaseNote(db, 1002, "Changed note");
     upsertVerdict(db, { key: "m:501", status: "snoozed", source: "triage", releaseId: 1001 });
     expect(await reader.twelves(["accepted"], null)).toEqual([]);
+    expect(await reader.twelves(null, null, "m:501")).toEqual(queryTwelves(db, null, null));
+    expect(await reader.twelves(null, null, "r:999999")).toEqual([]);
     expect(await reader.twelves(null, null)).toEqual(queryTwelves(db, null, null));
     expect((await reader.trackMarks())[0]?.verdict?.status).toBe("snoozed");
   });

@@ -22,8 +22,9 @@ export function queryTwelves(
   db: Db,
   statuses: VerdictStatus[] | null,
   filters: Filters | null,
+  key?: string,
 ): TwelvesItem[] {
-  const records = shelfRecords(db, statuses);
+  const records = shelfRecords(db, statuses, key);
   const releases = shelfReleases(db, records);
   const notes = notesForReleases(db, [...releases.values()]);
   const passes = filterTest(db, filters);
@@ -44,10 +45,10 @@ export function queryTwelves(
   return items.toSorted((left, right) => right.since.localeCompare(left.since));
 }
 
-function shelfRecords(db: Db, statuses: VerdictStatus[] | null): ShelfRecord[] {
-  const held = heldRecords(db);
+function shelfRecords(db: Db, statuses: VerdictStatus[] | null, onlyKey?: string): ShelfRecord[] {
+  const held = heldRecords(db, onlyKey);
   const records: ShelfRecord[] = [];
-  for (const verdict of listVerdicts(db, statuses ?? TWELVES_STATUSES)) {
+  for (const verdict of listVerdicts(db, statuses ?? TWELVES_STATUSES, onlyKey)) {
     records.push({ key: verdict.key, verdict, held: held.get(verdict.key) ?? null });
     held.delete(verdict.key);
   }

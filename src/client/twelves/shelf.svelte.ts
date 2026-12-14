@@ -3,7 +3,7 @@ import type {
   AlternativeAdditions,
 } from "../../shared/alternative-pressings.ts";
 import { expectedVerdict, type MarkedTrack, type TwelvesItem } from "../../shared/api.ts";
-import type { Verdict, VerdictStatus } from "../../shared/types.ts";
+import type { Verdict } from "../../shared/types.ts";
 import { api as appApi, type Api, isConflict } from "../api.ts";
 import { keys } from "../commands.ts";
 import { Generation, SerialQueue } from "../async.ts";
@@ -30,6 +30,7 @@ import {
   visibleItems,
   visibleTracks,
 } from "./model.ts";
+import { ShelfWantlist, type WantlistChange } from "./wantlist.ts";
 
 type UndoEntry =
   | { kind: "alternatives"; operationIds: string[] }
@@ -39,19 +40,9 @@ type UndoEntry =
       previous: Verdict;
       /** What the change saved; undo expects the record to still have it. */
       saved: Verdict;
-      wantlist: { releaseIds: number[]; change: "added" | "removed" } | null;
+      wantlist: WantlistChange;
     }
   | { kind: "note"; title: string; key: string; releaseId: number; previous: string | null };
-
-type WantlistChange = Extract<UndoEntry, { kind: "verdict" }>["wantlist"];
-
-/** What a re-judgement did to the Discogs wantlist, and the sentence that tells the user. */
-interface WantlistOutcome {
-  entry: WantlistChange;
-  note: string;
-}
-
-const NO_WANTLIST_CHANGE: WantlistOutcome = { entry: null, note: "" };
 
 export class TwelvesShelf {
   items = $state.raw<TwelvesItem[]>([]);
@@ -70,7 +61,9 @@ export class TwelvesShelf {
   /** Records are being added to the Discogs wantlist. */
   pushing = $state(false);
   /** Work acknowledged immediately, and held until it finishes. */
-  activity = $state<string | null>(null);
+  #localActivity = $state<string | null>(null);
+  #syncActivity = $state<string | null>(null);
+  activity = $derived(this.#localActivity ?? this.#syncActivity);
   pendingChanges = $state(0);
 
   /** How many maybes are not on the Discogs Maybe list. */
@@ -95,22 +88,28 @@ export class TwelvesShelf {
   trackPage = $derived(pageAround(this.visibleTracks, this.selectedTrackIndex));
 
   #client: Api;
+  #wantlist: ShelfWantlist;
   /** Aborted by destroy(); also stops a list check waiting for its import. */
   #closed = new AbortController();
   #loads = new Generation();
-  /** Changes run one at a time, so an undo never overtakes the change it undoes. */
+  /** Local saves establish undo order. Discogs follows independently, in the same order. */
   #changes = new SerialQueue();
+  #syncs = new SerialQueue();
+  #syncing = new Map<string, Promise<void>>();
+  #revision = 0;
   #flash = new TimedMessage(5000);
 
   constructor(api: Api = appApi) {
     this.#client = api;
+    this.#wantlist = new ShelfWantlist(api);
   }
 
   destroy(): void {
     this.#closed.abort();
     this.#loads.end();
     this.#flash.destroy();
-    this.activity = null;
+    this.#localActivity = null;
+    this.#syncActivity = null;
   }
 
   /** A short message about what just happened, which clears itself. */
@@ -125,13 +124,15 @@ export class TwelvesShelf {
 
   async load(): Promise<void> {
     const isCurrent = this.#loads.next();
-    if (this.activity !== null) this.activity = "Refreshing Twelves…";
+    const revision = this.#revision;
     try {
       const [response, marks] = await Promise.all([
         this.#client.getTwelves(),
         this.#client.getTrackMarks(),
       ]);
       if (!isCurrent()) return;
+      // A local edit may have landed while the worker was reading the shelf.
+      if (revision !== this.#revision) return await this.load();
       this.items = response.items;
       this.tracks = marks.items;
       this.error = null;
@@ -142,9 +143,31 @@ export class TwelvesShelf {
     }
   }
 
+  /** A verdict or wantlist change affects one record and the tracks of all its pressings. */
+  async #refreshRecord(key: string): Promise<void> {
+    const revision = this.#revision;
+    try {
+      const response = await this.#client.getTwelves({ key });
+      if (this.#closed.signal.aborted) return;
+      if (revision !== this.#revision) return await this.load();
+      const saved = response.items.find((item) => item.key === key);
+      this.#revision += 1;
+      const others = this.items.filter((item) => item.key !== key);
+      this.items = saved ? [saved, ...others] : others;
+      this.error = null;
+      const wantlistReleaseIds = saved?.membership.wantlistReleaseIds ?? [];
+      this.tracks = this.tracks.map((track) =>
+        track.release?.triageKey === key ? { ...track, wantlistReleaseIds } : track,
+      );
+    } catch (error) {
+      if (!this.#closed.signal.aborted) this.error = errorMessage(error);
+    }
+  }
+
   /** Settles once every change queued so far has. */
-  settled(): Promise<void> {
-    return this.#changes.idle();
+  async settled(): Promise<void> {
+    await this.#changes.idle();
+    await this.#syncs.idle();
   }
 
   showFlash(message: string): void {
@@ -155,18 +178,39 @@ export class TwelvesShelf {
   #queueChange(message: string, change: () => Promise<void>): Promise<void> {
     if (this.#closed.signal.aborted) return Promise.resolve();
     this.pendingChanges += 1;
-    this.activity ??= message;
+    this.#flash.clear();
+    if (!this.activity) this.#localActivity = message;
     return this.#changes.run(async () => {
-      this.activity = message;
+      this.#localActivity = message;
       try {
         await change();
       } catch (error) {
         this.showFlash(errorMessage(error));
       } finally {
         this.pendingChanges -= 1;
-        this.activity = null;
+        this.#localActivity = null;
       }
     });
+  }
+
+  /** Later verdicts for these records need the memberships returned by this sync. */
+  #queueWantlist(keys: string[], message: string, change: () => Promise<void>): void {
+    this.pendingChanges += 1;
+    const sync = this.#syncs.run(async () => {
+      this.#syncActivity = message;
+      try {
+        await change();
+      } catch (error) {
+        this.showFlash(errorMessage(error));
+      } finally {
+        for (const key of keys) {
+          if (this.#syncing.get(key) === sync) this.#syncing.delete(key);
+        }
+        this.pendingChanges -= 1;
+        this.#syncActivity = null;
+      }
+    });
+    for (const key of keys) this.#syncing.set(key, sync);
   }
 
   /** Queues a change to a record, which reads the record as it is when the change runs. */
@@ -174,80 +218,13 @@ export class TwelvesShelf {
     key: string,
     message: string,
     change: (item: TwelvesItem) => Promise<void>,
+    options: { needsMembership?: boolean } = {},
   ): void {
     void this.#queueChange(message, async () => {
+      if (options.needsMembership) await this.#syncing.get(key);
       const item = this.items.find((candidate) => candidate.key === key);
       if (item) await change(item);
     });
-  }
-
-  /** Returns Discogs' refusal, or null when the release is on the wantlist. */
-  async #pushToWantlist(releaseId: number): Promise<string | null> {
-    try {
-      await this.#client.pushToWantlist(releaseId);
-      return null;
-    } catch (error) {
-      return errorMessage(error);
-    }
-  }
-
-  /** Returns Discogs' refusal, or null when the release is off the wantlist. */
-  async #removeFromWantlist(releaseId: number): Promise<string | null> {
-    try {
-      await this.#client.removeFromWantlist(releaseId);
-      return null;
-    } catch (error) {
-      return errorMessage(error);
-    }
-  }
-
-  /** Puts a record re-judged as a want or grail on the wantlist, or takes a former want off. */
-  async #syncWantlist(item: TwelvesItem, status: VerdictStatus): Promise<WantlistOutcome> {
-    const releaseId = releaseIdOf(item);
-    const from = item.verdict?.status ?? null;
-    if (releaseId === null || status === from) return NO_WANTLIST_CHANGE;
-    // A want that becomes a grail, or the reverse, stays on the wantlist.
-    if (isWantlistVerdict(status)) {
-      if (item.membership.onWantlist) return NO_WANTLIST_CHANGE;
-      return this.#addRejudgedWant(releaseId);
-    }
-    if (from !== null && isWantlistVerdict(from))
-      return this.#removeWantedPressings(item, releaseId);
-    return NO_WANTLIST_CHANGE;
-  }
-
-  async #addRejudgedWant(releaseId: number): Promise<WantlistOutcome> {
-    const error = await this.#pushToWantlist(releaseId);
-    if (error)
-      return {
-        entry: null,
-        note: ` Discogs did not add it: ${error}. Press the same key to try again.`,
-      };
-    return {
-      entry: { releaseIds: [releaseId], change: "added" },
-      note: " Added to your Discogs wantlist.",
-    };
-  }
-
-  async #removeWantedPressings(item: TwelvesItem, releaseId: number): Promise<WantlistOutcome> {
-    // A push from Triage may have landed since the shelf loaded, even without a known membership.
-    const known = item.membership.wantlistReleaseIds;
-    const releaseIds = known.length > 0 ? known : [releaseId];
-    const removed: number[] = [];
-    let error: string | null = null;
-    for (const id of releaseIds) {
-      error = await this.#removeFromWantlist(id);
-      if (error) break;
-      if (known.includes(id)) removed.push(id);
-    }
-    const entry: WantlistChange =
-      removed.length > 0 ? { releaseIds: removed, change: "removed" } : null;
-    if (error)
-      return {
-        entry,
-        note: ` Discogs did not remove it: ${error}. Press the same key to try again.`,
-      };
-    return { entry, note: entry ? " Removed from your Discogs wantlist." : "" };
   }
 
   /** Re-judges a record decided in Digga, keeping the Discogs wantlist in step. */
@@ -272,27 +249,34 @@ export class TwelvesShelf {
       this.showFlash(`Not saved: ${errorMessage(error)}`);
       return;
     }
-    this.activity = "Verdict saved. Updating your Discogs wantlist…";
-    const wantlist = await this.#syncWantlist(item, status);
     const entry: UndoEntry = {
       kind: "verdict",
       title: nameOf(item),
       previous,
       saved,
-      wantlist: wantlist.entry,
+      wantlist: null,
     };
     this.undoStack = [...this.undoStack, entry];
-    await this.load();
-    this.showFlash(
-      `${rejudgedSentence(nameOf(item), status)}${wantlist.note} ${keys.undo.key} undoes it.`,
-    );
-    if (!this.visible.some((visible) => visible.key === this.selectedKey))
-      this.selectedKey = neighbour;
-    void stats.refresh();
+    stats.refreshSoon();
+    this.#queueWantlist([item.key], "Verdict saved. Updating your Discogs wantlist…", async () => {
+      const wantlist = await this.#wantlist.syncVerdict(item, status);
+      entry.wantlist = wantlist.entry;
+      await this.#refreshRecord(item.key);
+      this.showFlash(
+        `${rejudgedSentence(nameOf(item), status)}${wantlist.note} ${keys.undo.key} undoes it.`,
+      );
+      if (this.selectedKey === item.key && this.selectedIndex === -1) this.selectedKey = neighbour;
+    });
   }
 
   #replaceVerdict(key: string, verdict: Verdict): void {
-    this.items = this.items.map((item) => (item.key === key ? { ...item, verdict } : item));
+    this.#revision += 1;
+    this.items = this.items.map((item) =>
+      item.key === key ? { ...item, verdict, since: verdict.decidedAt } : item,
+    );
+    this.tracks = this.tracks.map((track) =>
+      track.release?.triageKey === key ? { ...track, verdict } : track,
+    );
   }
 
   /** Saves the note on the record's shown release; an empty note removes it. */
@@ -304,7 +288,7 @@ export class TwelvesShelf {
         return;
       }
       try {
-        await this.#client.putReleaseNote(releaseId, note);
+        await this.#writeNote(releaseId, note);
       } catch (error) {
         this.showFlash(`Not saved: ${errorMessage(error)}`);
         return;
@@ -313,9 +297,16 @@ export class TwelvesShelf {
         ...this.undoStack,
         { kind: "note", title: nameOf(item), key: item.key, releaseId, previous: item.note },
       ];
-      await this.load();
       this.showFlash(`${note ? "Note saved." : "Note removed."} ${keys.undo.key} undoes it.`);
     });
+  }
+
+  async #writeNote(releaseId: number, note: string | null): Promise<void> {
+    const { notes } = await this.#client.putReleaseNote(releaseId, note);
+    this.#revision += 1;
+    this.items = this.items.map((item) =>
+      item.release?.id === releaseId ? { ...item, note: notes } : item,
+    );
   }
 
   /** Z: undoes the last change once the changes before it have run. */
@@ -324,6 +315,7 @@ export class TwelvesShelf {
   }
 
   async #undoLast(): Promise<void> {
+    if (this.undoStack.at(-1)?.kind !== "note") await this.#syncs.idle();
     const entry = this.undoStack.at(-1);
     if (!entry) {
       this.showFlash("Nothing to undo.");
@@ -334,7 +326,7 @@ export class TwelvesShelf {
       return;
     }
     try {
-      if (entry.kind === "note") await this.#client.putReleaseNote(entry.releaseId, entry.previous);
+      if (entry.kind === "note") await this.#writeNote(entry.releaseId, entry.previous);
       else
         await this.#client.postVerdict({
           ...entry.previous,
@@ -350,32 +342,20 @@ export class TwelvesShelf {
       return;
     }
     this.undoStack = this.undoStack.slice(0, -1);
-    this.activity = "Restoring your Discogs wantlist…";
-    const error = entry.kind === "verdict" ? await this.#undoWantlistChange(entry) : null;
-    this.selectedKey = entry.kind === "note" ? entry.key : entry.previous.key;
-    await this.load();
+    if (entry.kind === "note") {
+      this.selectedKey = entry.key;
+      this.showFlash("Undone.");
+      return;
+    }
+    this.#localActivity = "Restoring your Discogs wantlist…";
+    this.#replaceVerdict(entry.previous.key, entry.previous);
+    const error = await this.#wantlist.undo(entry.wantlist);
+    await this.#refreshRecord(entry.previous.key);
+    this.selectedKey = entry.previous.key;
     this.showFlash(
       error ? `Undone in Digga, but your Discogs wantlist did not change: ${error}` : "Undone.",
     );
     void stats.refresh();
-  }
-
-  /** Restores the verdict's record and takes back what the re-judgement did to the wantlist. */
-  async #undoWantlistChange(
-    entry: Extract<UndoEntry, { kind: "verdict" }>,
-  ): Promise<string | null> {
-    this.#replaceVerdict(entry.previous.key, entry.previous);
-    const { wantlist } = entry;
-    if (!wantlist) return null;
-    const errors: string[] = [];
-    for (const releaseId of wantlist.releaseIds) {
-      const error =
-        wantlist.change === "removed"
-          ? await this.#pushToWantlist(releaseId)
-          : await this.#removeFromWantlist(releaseId);
-      if (error) errors.push(error);
-    }
-    return errors.length > 0 ? errors.join("; ") : null;
   }
 
   async addAlternatives(batch: AddAlternativesBatch): Promise<AlternativeAdditions[]> {
@@ -438,20 +418,29 @@ export class TwelvesShelf {
     const pending = this.wantsPending;
     if (pending.length === 0) return;
     this.pushing = true;
-    void this.#queueChange("Adding to your Discogs wantlist…", async () => {
-      try {
-        // Earlier queued changes may have added or removed some of these wants.
-        const byKey = new Map(this.items.map((item) => [item.key, item]));
-        const current: TwelvesItem[] = [];
-        for (const wanted of pending) {
-          const item = byKey.get(wanted.key);
-          if (item && notOnWantlist(item)) current.push(item);
-        }
-        await this.#addToWantlist(current);
-      } finally {
-        this.pushing = false;
-      }
+    const message = "Adding to your Discogs wantlist…";
+    void this.#queueChange(message, async () => {
+      this.#queueWantlist(
+        pending.map((item) => item.key),
+        message,
+        () => this.#pushPending(pending),
+      );
     });
+  }
+
+  async #pushPending(pending: TwelvesItem[]): Promise<void> {
+    try {
+      // Earlier queued changes may have added or removed some of these wants.
+      const byKey = new Map(this.items.map((item) => [item.key, item]));
+      const current: TwelvesItem[] = [];
+      for (const wanted of pending) {
+        const item = byKey.get(wanted.key);
+        if (item && notOnWantlist(item)) current.push(item);
+      }
+      await this.#addToWantlist(current);
+    } finally {
+      this.pushing = false;
+    }
   }
 
   async #addToWantlist(list: TwelvesItem[]): Promise<void> {
@@ -461,8 +450,8 @@ export class TwelvesShelf {
     for (const item of list) {
       const releaseId = releaseIdOf(item);
       if (releaseId === null) continue;
-      this.activity = `Adding to your Discogs wantlist: ${added + 1} of ${list.length}…`;
-      error = await this.#pushToWantlist(releaseId);
+      this.#syncActivity = `Adding to your Discogs wantlist: ${added + 1} of ${list.length}…`;
+      error = await this.#wantlist.add(releaseId);
       if (error) break;
       if (item.verdict)
         this.#rememberRetry(
@@ -472,7 +461,8 @@ export class TwelvesShelf {
         );
       added += 1;
     }
-    await this.load();
+    if (list.length === 1) await this.#refreshRecord(list[0]!.key);
+    else await this.load();
     if (error)
       this.showFlash(
         added > 0
@@ -488,32 +478,40 @@ export class TwelvesShelf {
   }
 
   rejudge(selectedItem: TwelvesItem, status: TriageStatus): void {
-    this.#queueRecordChange(selectedItem.key, "Saving verdict…", async (item) => {
-      const { verdict } = item;
-      if (verdict === null || !isTriageStatus(verdict.status)) {
-        this.showFlash(
-          "This record comes from your Discogs wantlist or collection. Change it on Discogs, or judge it when Triage plays it.",
-        );
-        return;
-      }
-      if (verdict.status === status) {
-        if (notOnWantlist(item)) await this.#addToWantlist([item]);
-        else if (!isWantlistVerdict(status) && item.membership.onWantlist)
-          await this.#retryWantlistRemoval(item, verdict);
-        else this.showFlash(unchangedSentence(item, status));
-        return;
-      }
-      await this.#writeVerdict(item, verdict, status);
-    });
+    this.#queueRecordChange(
+      selectedItem.key,
+      "Saving verdict…",
+      async (item) => {
+        const { verdict } = item;
+        if (verdict === null || !isTriageStatus(verdict.status)) {
+          this.showFlash(
+            "This record comes from your Discogs wantlist or collection. Change it on Discogs, or judge it when Triage plays it.",
+          );
+          return;
+        }
+        if (verdict.status === status) {
+          if (notOnWantlist(item))
+            this.#queueWantlist([item.key], "Adding to your Discogs wantlist…", () =>
+              this.#addToWantlist([item]),
+            );
+          else if (!isWantlistVerdict(status) && item.membership.onWantlist)
+            await this.#retryWantlistRemoval(item, verdict);
+          else this.showFlash(unchangedSentence(item, status));
+          return;
+        }
+        await this.#writeVerdict(item, verdict, status);
+      },
+      { needsMembership: true },
+    );
   }
 
   async #retryWantlistRemoval(item: TwelvesItem, verdict: Verdict): Promise<void> {
     const releaseId = releaseIdOf(item);
     if (releaseId === null) return;
-    this.activity = "Updating your Discogs wantlist…";
-    const removal = await this.#removeWantedPressings(item, releaseId);
+    this.#localActivity = "Updating your Discogs wantlist…";
+    const removal = await this.#wantlist.removePressings(item, releaseId);
     if (removal.entry) this.#rememberRetry(verdict, removal.entry, nameOf(item));
-    await this.load();
+    await this.#refreshRecord(item.key);
     this.showFlash(`${nameOf(item)}.${removal.note} ${keys.undo.key} undoes it.`);
     void stats.refresh();
   }
@@ -576,12 +574,23 @@ export class TwelvesShelf {
         title: track.track?.title ?? "",
       };
       try {
-        await this.#client.postTrackVerdict({ releaseId, position, tune, mark, notes: note });
+        const saved = await this.#client.postTrackVerdict({
+          releaseId,
+          position,
+          tune,
+          mark,
+          notes: note,
+        });
+        if (!saved) throw new Error("The track mark is missing.");
+        this.#revision += 1;
+        const key = trackKey(track);
+        this.tracks = this.tracks.map((row) =>
+          trackKey(row) === key ? { ...row, mark: saved } : row,
+        );
       } catch (error) {
         this.showFlash(`Not saved: ${errorMessage(error)}`);
         return;
       }
-      await this.load();
       this.showFlash(note ? "Note saved." : "Note removed.");
     });
   }

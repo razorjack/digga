@@ -63,14 +63,13 @@ database and 5 min for requests that wait on a Discogs call. The exported `api` 
   the load starts the toolbar holds only its title and the page keys stay quiet. While a load
   runs, the triage session's `readNewArrivals()` asks the server again at the end of the queue every
   10 seconds, and once more when the load ends.
-- Twelves loads every shelf in one request and filters, sorts and counts in the browser
-  (`twelves/model.ts`), so counts, "Add all" and rounds of snoozed records cover the whole shelf.
-  It renders the 160 records around the selection (`pageAround`); `J` and `K` cross pages and
-  `←` / `→` turn them.
-  Changes show a persistent activity message as soon as they are queued, including the number
-  waiting behind the current change. A saved verdict updates the shelf and selection before
-  waiting on Discogs; membership changes remain unconfirmed until Discogs answers. Completion
-  messages start their display time after the shelf reload, so a slow reload cannot consume it.
+- Twelves loads records and marked tracks together. It filters, sorts and counts in the browser
+  (`twelves/model.ts`), so counts, Add all and replay cover the whole shelf. It renders a page
+  of up to 160 rows around the selection. `J` and `K` cross pages. Page Up and Page Down turn them.
+  Local writes establish undo order. Discogs writes run separately, so a pending push leaves
+  note edits and other records' verdicts available. A subsequent verdict for the same record
+  waits for its membership update. Note saves use the returned note or mark. Single-record
+  changes refresh only the affected record via `GET /api/twelves?key=…`.
 
 ## The universe and the queue
 

@@ -142,7 +142,11 @@ export function countVerdictsByStatus(db: Db): Record<VerdictStatus, number> {
   return counts;
 }
 
-export function listVerdicts(db: Db, statuses: VerdictStatus[]): Verdict[] {
+export function listVerdicts(db: Db, statuses: VerdictStatus[], key?: string): Verdict[] {
+  if (key !== undefined) {
+    const verdict = getVerdict(db, key);
+    return verdict && statuses.includes(verdict.status) ? [verdict] : [];
+  }
   if (statuses.length === 0) return [];
   const placeholders = statuses.map(() => "?").join(", ");
   const rows = db

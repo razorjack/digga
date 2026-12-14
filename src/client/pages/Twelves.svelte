@@ -640,7 +640,7 @@
       </div>
       <!-- Messages float over the shelf's corner, so the keys below never move for them. -->
       <div class="toast">
-        <Flash message={twelves.progress ?? twelves.flash} align="end" />
+        <Flash message={twelves.flash ?? twelves.progress} align="end" />
       </div>
     </div>
 

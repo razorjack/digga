@@ -51,3 +51,41 @@ test(
     });
   },
 );
+
+test(
+  "TWL-37 Add all leaves notes and other verdicts responsive",
+  { tag: ["@TWL-37", "@P1"] },
+  async ({ app, fakes }) => {
+    const twelves = new TwelvesPage(app);
+    const key = triageKeyOf(THIRD_RECORD);
+    await app.given.verdicts(
+      datedVerdicts([
+        { release: FIRST_RECORD, status: "accepted" },
+        { release: SECOND_RECORD, status: "accepted" },
+        { release: THIRD_RECORD, status: "snoozed" },
+      ]),
+    );
+    await twelves.open();
+    const push = fakes.hold("PUT /users/:user/wants/:id");
+    try {
+      await twelves.addAllButton.click();
+      await push.received;
+      await twelves.showShelf("snoozed");
+      await twelves.select(key);
+      await twelves.writeNote("heard on radio");
+      await expect(twelves.record(key)).toContainText("heard on radio");
+      await app.page.keyboard.press(judgeKey("accepted"));
+      await expect(twelves.record(key)).toHaveCount(0);
+      const saved = await app.api.get<TwelvesResponse>("/api/twelves");
+      expect(saved.items.find((item) => item.key === key)).toMatchObject({
+        note: "heard on radio",
+        verdict: { status: "accepted" },
+      });
+    } finally {
+      push.release();
+    }
+    await expect(twelves.messages).toContainText("Z undoes it.", { timeout: 15000 });
+    await twelves.undo();
+    await expect(twelves.record(key)).toContainText("heard on radio");
+  },
+);
