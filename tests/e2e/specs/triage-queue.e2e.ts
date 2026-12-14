@@ -495,12 +495,8 @@ test.describe("digging Echo Chamber", () => {
     async ({ app }) => {
       const triage = new TriagePage(app);
       await app.given.verdicts(datedVerdicts([{ release: WITHOUT_VIDEOS, status: "no_audio" }]));
-      // Triage reads its queue when the app opens, also on another page.
-      const queueRead = app.page.waitForResponse((response) =>
-        isRequest(response, "POST", "/api/queue"),
-      );
       await new TwelvesPage(app).open();
-      await (await queueRead).finished();
+      expect(app.apiRequests()).not.toContain("POST /api/queue");
 
       await attachLinkOnNoAudioShelf(app);
       await triage.showAgain();

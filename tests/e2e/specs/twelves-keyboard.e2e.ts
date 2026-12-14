@@ -1,5 +1,6 @@
 import type { ReleaseDetail } from "../../../src/shared/api.ts";
 import { FIRST_RECORD, SECOND_RECORD, triageKeyOf } from "../fixtures/catalogue.ts";
+import { isRequest } from "../pages/triage.ts";
 import { TwelvesPage, judgeKey } from "../pages/twelves.ts";
 import { test, expect } from "../support/test.ts";
 
@@ -21,8 +22,11 @@ test(
     await expect(twelves.records).toHaveCount(2);
     await app.clock.pause();
     const key = judgeKey("rejected");
-    const reloaded = app.page.waitForResponse((response) =>
-      response.url().endsWith("/api/twelves"),
+    const selected = await twelves.selectedKey();
+    const reloaded = app.page.waitForResponse(
+      (response) =>
+        isRequest(response, "GET", "/api/twelves") &&
+        new URL(response.url()).searchParams.get("key") === selected,
     );
     await app.page.keyboard.down(key);
     await (await reloaded).finished();

@@ -392,8 +392,8 @@ Given: `labels: Echo Chamber`.
 
 A record judged `U` in Triage, then given a link on Twelves' No audio shelf; `V` then `1`: the record on
 screen stays, "Up next" names the record, and the next verdict shows it, with the pasted video on
-its track. Again with the `U` given before the app opened on Twelves, after Triage has read its
-queue: `V` then `1` reads it again (decision 112)
+its track. With the `U` given before the app opens on Twelves, the first queue request waits
+until `V` then `1` and includes the record with its newly attached video.
 
 ## TRI-45
 
