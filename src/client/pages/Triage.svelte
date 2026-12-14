@@ -84,7 +84,8 @@
   /** Bumped by each queue restart; only the latest one opens the session checkpoint. */
   let restartGeneration = 0;
   let firstReplay: ReplayRequest | null = null;
-  let started = $state(false);
+  let started = false;
+  let visited = $state(false);
   const settingsLoaded = $derived(settings.value !== null);
   /** The queue starts from the settings, so without them there is nothing to dig. */
   const settingsFailed = $derived(settings.value === null && settings.error !== null);
@@ -92,7 +93,9 @@
   // The queue starts once the settings have loaded, and follows each save that changes it: a round
   // or the session carries on through a save of the player's or the account's settings.
   $effect(() => {
-    if (!active || !settingsLoaded || started) return;
+    if (!active) return;
+    visited = true;
+    if (!settingsLoaded || started) return;
     started = true;
     wasHidden = false;
     untrack(() => {
@@ -525,7 +528,7 @@
     </div>
 
     <aside class="side">
-      {#if active || started}
+      {#if active || visited}
         <PlayerPanel
           {player}
           item={session.current}

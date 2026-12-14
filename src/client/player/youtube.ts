@@ -48,6 +48,7 @@ declare global {
   }
 }
 
+export const PLAYER_START_TIMEOUT_MS = 12_000;
 let loading: Promise<YTNamespace> | null = null;
 
 /** Loads https://www.youtube.com/iframe_api once. It needs an http(s) origin, which the local server is. */
@@ -55,18 +56,31 @@ export function loadYouTubeApi(): Promise<YTNamespace> {
   if (window.YT?.Player) return Promise.resolve(window.YT);
   loading ??= new Promise<YTNamespace>((resolve, reject) => {
     const previous = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      previous?.();
-      resolve(window.YT!);
-    };
     const script = document.createElement("script");
-    script.src = "https://www.youtube.com/iframe_api";
-    script.async = true;
-    script.onerror = () => {
+    const timer = setTimeout(fail, PLAYER_START_TIMEOUT_MS);
+
+    function cleanup(): void {
+      clearTimeout(timer);
+      script.onerror = null;
+      window.onYouTubeIframeAPIReady = previous;
       loading = null;
+    }
+
+    function fail(): void {
+      cleanup();
       script.remove();
       reject(new Error("The YouTube player did not load. Check the network connection."));
+    }
+
+    window.onYouTubeIframeAPIReady = () => {
+      if (!window.YT?.Player) return fail();
+      cleanup();
+      resolve(window.YT);
+      previous?.();
     };
+    script.src = "https://www.youtube.com/iframe_api";
+    script.async = true;
+    script.onerror = fail;
     document.head.append(script);
   });
   return loading;

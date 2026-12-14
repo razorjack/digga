@@ -35,8 +35,12 @@
   let hostB = $state<HTMLDivElement | null>(null);
   let hostC = $state<HTMLDivElement | null>(null);
 
-  onMount(() => {
+  function startPlayer(): void {
     if (hostA && hostB && hostC) void player.mount([hostA, hostB, hostC]);
+  }
+
+  onMount(() => {
+    startPlayer();
     return () => player.destroy();
   });
 
@@ -121,6 +125,9 @@
         {:else}
           <p class="title">{overlay.title}</p>
           {#if overlay.body}<p class="small">{overlay.body}</p>{/if}
+          {#if player.status === "unavailable"}
+            <button type="button" class="button" onclick={startPlayer}>Retry player</button>
+          {/if}
         {/if}
       </div>
     {/if}

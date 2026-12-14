@@ -17,7 +17,12 @@ import { ListenLog } from "./listen-log.ts";
 import { Deck, type DeckListener } from "./deck.ts";
 import type { PlayerStatus } from "./status.ts";
 import { TimedMessage } from "../timed-message.svelte.ts";
-import { embedErrorReason, loadYouTubeApi, PlayerState } from "./youtube.ts";
+import {
+  embedErrorReason,
+  loadYouTubeApi,
+  PLAYER_START_TIMEOUT_MS,
+  PlayerState,
+} from "./youtube.ts";
 
 /** Why the open release's videos changed: a link pasted on it, or videos `P` found on Discogs. */
 export type VideosChange = "attached" | "found";
@@ -92,6 +97,7 @@ export class TriagePlayer {
   #listens: ListenLog;
   /** A saved moment to play once its release opens, from Twelves or a resumed session. */
   #pendingPlayback: PlaybackPosition | null = null;
+  #readyBy = 0;
   #timer: ReturnType<typeof setInterval> | null = null;
   #lastTick = 0;
   #loadingSince = 0;
@@ -135,6 +141,9 @@ export class TriagePlayer {
   }
 
   async mount(hosts: [HTMLElement, HTMLElement, HTMLElement]): Promise<void> {
+    if (this.#destroyed) return;
+    this.status = "starting";
+    this.#notice.clear();
     try {
       const yt = await loadYouTubeApi();
       if (this.#destroyed) return;
@@ -142,22 +151,37 @@ export class TriagePlayer {
         onState: (deck, state) => this.#onState(deck, state),
         onError: (deck, code, videoId) => this.#onError(deck, code, videoId),
       };
-      this.#decks = hosts.map((host, index) => new Deck(index, host, yt, listener));
+      for (const [index, host] of hosts.entries())
+        this.#decks.push(new Deck(index, host, yt, listener));
+      this.#readyBy = performance.now() + PLAYER_START_TIMEOUT_MS;
       this.#lastTick = performance.now();
       this.#timer = setInterval(() => this.#tick(), TICK_MS);
       this.#sync();
     } catch (error) {
       if (this.#destroyed) return;
-      this.status = "unavailable";
-      this.#notice.hold(error instanceof Error ? error.message : String(error));
+      this.#unavailable(error instanceof Error ? error.message : String(error));
     }
   }
 
   destroy(): void {
     this.#destroyed = true;
     this.#flushListen();
-    if (this.#timer) clearInterval(this.#timer);
     this.#notice.destroy();
+    this.#closeDecks();
+  }
+
+  #unavailable(message: string): void {
+    this.#pendingPlayback ??= this.playbackPosition();
+    this.#closeDecks();
+    this.#openReleaseId = undefined;
+    this.nextReady = false;
+    this.status = "unavailable";
+    this.#notice.hold(message);
+  }
+
+  #closeDecks(): void {
+    if (this.#timer) clearInterval(this.#timer);
+    this.#timer = null;
     for (const deck of this.#decks) deck.destroy();
     this.#decks = [];
   }
@@ -167,6 +191,8 @@ export class TriagePlayer {
    * changed. Safe to call on every change.
    */
   show(detail: ReleaseDetail | null, next: ReleaseDetail | null, change: VideosChange): void {
+    if (this.status === "unavailable" && this.#pendingPlayback?.releaseId !== detail?.release.id)
+      this.#pendingPlayback = null;
     this.#shown = { detail, next, change };
     this.#sync();
   }
@@ -594,7 +620,11 @@ export class TriagePlayer {
     const elapsedSeconds = Math.min(1, (now - this.#lastTick) / 1000);
     this.#lastTick = now;
     const deck = this.#visibleDeck();
-    if (!deck?.ready || !deck.videoId || !this.#holdsOpenRelease(deck)) return;
+    if (!deck?.ready) {
+      if (now >= this.#readyBy) this.#unavailable("YouTube did not respond.");
+      return;
+    }
+    if (!deck.videoId || !this.#holdsOpenRelease(deck)) return;
     if (this.status === "playing" || this.status === "paused") {
       this.time = this.#reportedTime(deck, now);
       const duration = deck.duration();

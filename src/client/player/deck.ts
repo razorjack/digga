@@ -26,6 +26,7 @@ export class Deck {
   ready = false;
 
   #player: YTPlayer;
+  #destroyed = false;
   #readiness = Promise.withResolvers<void>();
   #listener: DeckListener;
   #mode: DeckMode = "cue";
@@ -55,11 +56,16 @@ export class Deck {
       },
       events: {
         onReady: () => {
+          if (this.#destroyed) return;
           this.ready = true;
           this.#readiness.resolve();
         },
-        onStateChange: (e) => this.#onState(e.data),
-        onError: (e) => this.#listener.onError(this, e.data, this.#erroredVideo()),
+        onStateChange: (e) => {
+          if (!this.#destroyed) this.#onState(e.data);
+        },
+        onError: (e) => {
+          if (!this.#destroyed) this.#listener.onError(this, e.data, this.#erroredVideo());
+        },
       },
     });
   }
@@ -140,6 +146,9 @@ export class Deck {
   }
 
   destroy(): void {
+    this.#destroyed = true;
+    this.videoId = null;
+    this.#readiness.resolve();
     this.#player.destroy();
   }
 

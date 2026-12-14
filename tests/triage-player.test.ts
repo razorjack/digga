@@ -380,3 +380,16 @@ describe("refreshing the playing release", () => {
     },
   );
 });
+
+it("retries an unresponsive player on the current record and closes the old decks", async () => {
+  vi.useFakeTimers();
+  const player = await setup();
+  fake.decks[0]!.ready = false;
+  await vi.advanceTimersByTimeAsync(13000);
+  expect(player.status).toBe("unavailable");
+  for (const deck of fake.decks) expect(deck.destroy).toHaveBeenCalledOnce();
+  player.show(detail(3), null, "found");
+  await player.mount([{}, {}, {}] as Parameters<TriagePlayer["mount"]>[0]);
+  expect(fake.decks[3]?.videoId).toBe("video-3");
+  expect(player.status).not.toBe("unavailable");
+});
