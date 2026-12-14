@@ -37,7 +37,7 @@
   import { noteProblem, noteStatusText } from "../triage/note-status.ts";
   import VerdictBar from "../triage/VerdictBar.svelte";
 
-  let { active }: { active: boolean } = $props();
+  let { active, preload }: { active: boolean; preload: boolean } = $props();
 
   /** How long a button in the verdict bar looks pressed after its key. */
   const PRESSED_KEY_MS = 140;
@@ -90,10 +90,10 @@
   /** The queue starts from the settings, so without them there is nothing to dig. */
   const settingsFailed = $derived(settings.value === null && settings.error !== null);
 
-  // The queue starts once the settings have loaded, and follows each save that changes it: a round
-  // or the session carries on through a save of the player's or the account's settings.
+  // Settings previews the start position on a cued record once its counters are ready.
+  // Twelves and Shop can run without starting a Triage session.
   $effect(() => {
-    if (!active) return;
+    if (!active && !preload) return;
     visited = true;
     if (!settingsLoaded || started) return;
     started = true;
@@ -113,7 +113,7 @@
     if (before && before.player.startAtFraction !== config.player.startAtFraction)
       player.moveStartPoint();
     // A resume saves the session's settings and reloads the queue itself.
-    if (!started || checkpoint.restoring) return;
+    if (checkpoint.restoring) return;
     followQueueSettings(before ? queueSettingsChange(before, config) : { kind: "restart" }, config);
   }
 
@@ -128,6 +128,7 @@
   }
 
   function startQueue(config: Config): void {
+    started = true;
     const generation = ++restartGeneration;
     void session.start(config.queue.limit).then(() => {
       if (generation === restartGeneration) void checkpoint.open();

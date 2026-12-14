@@ -273,7 +273,11 @@
 
   <main>
     <div class="page" hidden={route !== "triage"}>
-      <Triage bind:this={triage} active={route === "triage"} />
+      <Triage
+        bind:this={triage}
+        active={route === "triage"}
+        preload={route === "settings" && stats.value !== null}
+      />
     </div>
     {#if route === "twelves"}
       <div class="page"><Twelves bind:this={twelves} /></div>
