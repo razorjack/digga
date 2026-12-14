@@ -25,6 +25,12 @@ export interface ShoppingItem {
   savedCurrency: string | null;
 }
 
+export interface ShoppingDecisionResponse {
+  /** A copy that disappeared from the wants leaves the queue when its decision is undone. */
+  item: ShoppingItem | null;
+  shortlisted: number;
+}
+
 export interface ShoppingResponse {
   seller: ShoppingSeller;
   items: ShoppingItem[];

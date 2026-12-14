@@ -75,14 +75,21 @@ describe("shopping queue", () => {
     shop([copy(1, 1001), copy(2, 1001, 20)]);
     saveShoppingDecision(db, 6, 1, "shortlisted");
     const result = saveShoppingDecision(db, 6, 2, "skipped")!;
-    expect(result.items.map((item) => item.state)).toEqual(["shortlisted", "skipped"]);
+    expect(result).toMatchObject({
+      item: { state: "skipped", listing: { id: 2 } },
+      shortlisted: 1,
+    });
+    expect(shoppingQueue(db, 6)!.items.map((item) => item.state)).toEqual([
+      "shortlisted",
+      "skipped",
+    ]);
     expect(db.prepare("SELECT COUNT(*) FROM verdicts").pluck().get()).toBe(0);
     expect(
       db.prepare("SELECT COUNT(*) FROM memberships WHERE removed_at IS NULL").pluck().get(),
     ).toBe(1);
     expect(saveShoppingDecision(db, 7, 1, "skipped")).toBeNull();
     expect(saveShoppingDecision(db, 6, 999, "shortlisted")).toBeNull();
-    expect(saveShoppingDecision(db, 6, 1, "pending")?.items[0]?.state).toBe("pending");
+    expect(saveShoppingDecision(db, 6, 1, "pending")?.item?.state).toBe("pending");
   });
 
   it("keeps sold selections, flags price changes, and recognizes a returning copy", () => {

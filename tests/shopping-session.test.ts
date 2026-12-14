@@ -7,7 +7,11 @@ import { saveSellerShop } from "../src/server/db/sellers.ts";
 import { buildReleaseDetail } from "../src/server/queue/detail.ts";
 import { saveShoppingDecision, shoppingQueue } from "../src/server/queue/shopping.ts";
 import type { ReleaseDetail } from "../src/shared/api.ts";
-import type { ShoppingResponse, ShoppingState } from "../src/shared/shopping.ts";
+import type {
+  ShoppingDecisionResponse,
+  ShoppingResponse,
+  ShoppingState,
+} from "../src/shared/shopping.ts";
 import { fixtureDb } from "./helpers.ts";
 
 let db: Db;
@@ -57,6 +61,32 @@ function client() {
 }
 
 describe("shopping session", () => {
+  it("keeps the playing detail across copies and primes the next pressing", async () => {
+    const api = client();
+    const shop = shoppingQueue(db, 6)!;
+    const first = shop.items[0]!;
+    const next = {
+      ...first,
+      release: { ...first.release, id: 1006 },
+      listing: { ...first.listing, id: 3 },
+    };
+    api.getShopping.mockResolvedValue({ ...shop, items: [...shop.items, next] });
+    api.getRelease
+      .mockResolvedValueOnce(buildReleaseDetail(db, 1001)!)
+      .mockResolvedValueOnce(buildReleaseDetail(db, 1006)!);
+    session = new ShoppingSession(api);
+    await session.open(6);
+    await vi.waitFor(() => expect(session.nextDetail?.release.id).toBe(1006));
+    const playing = session.detail;
+    await session.decide("shortlisted");
+    expect(session.detail).toBe(playing);
+    expect(session.shop?.seller.shortlisted).toBe(1);
+    await session.decide("skipped");
+    expect(session.detail?.release.id).toBe(1006);
+    expect(api.getRelease).toHaveBeenCalledTimes(2);
+    expect(api.enrichRelease).not.toHaveBeenCalled();
+  });
+
   it("refreshes audio without changing the selected copy or its shopping decision", async () => {
     const api = client();
     const refreshed = buildReleaseDetail(db, 1001)!;
@@ -133,7 +163,7 @@ describe("shopping session", () => {
 
   it("ignores repeated decisions and selection changes while a write is pending", async () => {
     const api = client();
-    const pending = Promise.withResolvers<ShoppingResponse>();
+    const pending = Promise.withResolvers<ShoppingDecisionResponse>();
     api.putShoppingDecision.mockReturnValueOnce(pending.promise);
     session = new ShoppingSession(api);
     await session.open(6);

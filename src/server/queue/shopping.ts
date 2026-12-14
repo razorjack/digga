@@ -1,5 +1,6 @@
 import type { QueueItem, ShopListing } from "../../shared/api.ts";
 import type {
+  ShoppingDecisionResponse,
   ShoppingItem,
   ShoppingResponse,
   ShoppingSeller,
@@ -9,6 +10,8 @@ import { type Db, nowIso, writeTransaction } from "../db/db.ts";
 import type { ReleaseRow } from "../db/releases.ts";
 import { shopListingsOf } from "../db/sellers.ts";
 import { rowToQueueItem } from "./query.ts";
+
+type Shop = Pick<ShoppingSeller, "id" | "username" | "listings" | "listingsRead">;
 
 interface SavedDecision {
   listingId: number;
@@ -60,7 +63,7 @@ export function shoppingQueue(db: Db, sellerId: number): ShoppingResponse | null
 /** A restored selection can still be for sale before its release is loaded into the catalogue. */
 function savedShoppingItem(
   db: Db,
-  seller: ShoppingSeller,
+  seller: Shop,
   snapshot: ShoppingSnapshot,
   decision: SavedDecision,
 ): ShoppingItem {
@@ -73,18 +76,36 @@ function savedShoppingItem(
   return item;
 }
 
+/** Validate one copy with the same live and restored listing rules as the full shop. */
+function decisionCopy(db: Db, seller: Shop, listingId: number): ShoppingItem | null {
+  const live = shoppingListings(db, seller, listingId)[0];
+  if (live) return shoppingItem(live);
+  const decision = db
+    .prepare(`SELECT listing_id AS listingId, state, snapshot_json AS snapshot
+    FROM shopping_decisions WHERE seller_id = ? AND listing_id = ? AND state <> 'pending'`)
+    .get(seller.id, listingId) as SavedDecision | undefined;
+  if (!decision) return null;
+  const saved = JSON.parse(decision.snapshot) as ShoppingSnapshot;
+  return savedShoppingItem(db, seller, saved, decision);
+}
+
 /** The server captures the copy and price; clients cannot supply a different seller or release. */
 export function saveShoppingDecision(
   db: Db,
   sellerId: number,
   listingId: number,
   state: ShoppingState,
-): ShoppingResponse | null {
+): ShoppingDecisionResponse | null {
   return writeTransaction(db, () => {
-    const queue = shoppingQueue(db, sellerId);
-    const item = queue?.items.find((candidate) => candidate.listing.id === listingId);
-    if (!item) return null;
-    const snapshot: ShoppingSnapshot = { listing: item.listing, release: item.release };
+    const seller = db
+      .prepare(
+        "SELECT id, username, listings, listings_read AS listingsRead FROM sellers WHERE id = ?",
+      )
+      .get(sellerId) as Shop | undefined;
+    if (!seller) return null;
+    const copy = decisionCopy(db, seller, listingId);
+    if (!copy) return null;
+    const snapshot = { listing: copy.listing, release: copy.release };
     db.prepare(`INSERT INTO shopping_decisions
       (listing_id, seller_id, state, snapshot_json, updated_at)
       VALUES (@listingId, @sellerId, @state, @snapshot, @now)
@@ -96,7 +117,16 @@ export function saveShoppingDecision(
       snapshot: JSON.stringify(snapshot),
       now: nowIso(),
     });
-    return shoppingQueue(db, sellerId);
+    const shortlisted = db
+      .prepare(
+        "SELECT COUNT(*) FROM shopping_decisions WHERE seller_id = ? AND state = 'shortlisted'",
+      )
+      .pluck()
+      .get(sellerId) as number;
+    if (state === "pending" && !shoppingListings(db, seller, listingId).length)
+      return { item: null, shortlisted };
+    const item = { ...shoppingItem(snapshot), state, availability: copy.availability };
+    return { item, shortlisted };
   });
 }
 
@@ -111,17 +141,18 @@ interface ListingRow extends ReleaseRow {
   posted_at: string | null;
 }
 
-function shoppingListings(db: Db, seller: ShoppingSeller): ShoppingSnapshot[] {
+function shoppingListings(db: Db, seller: Shop, listingId?: number): ShoppingSnapshot[] {
+  const copy = listingId === undefined ? "" : "AND l.id = ?";
   const rows = db
     .prepare(`SELECT r.*, l.id AS listing_id, l.media_condition, l.sleeve_condition,
     l.price, l.currency AS listing_currency, l.comments, l.posted_at,
     (SELECT COUNT(*) FROM videos v WHERE v.release_id = r.id) AS video_count
     FROM seller_listings l JOIN releases r ON r.id = l.release_id
-    WHERE l.seller_id = ? AND (${ACTIVE_WANT} OR EXISTS
+    WHERE l.seller_id = ? ${copy} AND (${ACTIVE_WANT} OR EXISTS
       (SELECT 1 FROM shopping_decisions d WHERE d.listing_id = l.id AND d.seller_id = l.seller_id
        AND d.state <> 'pending'))
     ORDER BY r.artist_display COLLATE NOCASE, r.title COLLATE NOCASE, r.id, l.price IS NULL, l.price, l.id`)
-    .all(seller.id) as ListingRow[];
+    .all(seller.id, ...(listingId === undefined ? [] : [listingId])) as ListingRow[];
   return rows.map((row) => ({
     release: rowToQueueItem(row),
     listing: {

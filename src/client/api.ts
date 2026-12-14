@@ -38,7 +38,12 @@ import {
   type VerdictInput,
   type WantlistPushResponse,
 } from "../shared/api.ts";
-import type { ShoppingResponse, ShoppingSeller, ShoppingState } from "../shared/shopping.ts";
+import type {
+  ShoppingDecisionResponse,
+  ShoppingResponse,
+  ShoppingSeller,
+  ShoppingState,
+} from "../shared/shopping.ts";
 import type { Config } from "../shared/config.ts";
 import type { SavedSession, SessionInput, SessionResolution } from "../shared/digging-session.ts";
 import { formatWait } from "../shared/display.ts";
@@ -58,7 +63,7 @@ export interface Api {
     sellerId: number,
     listingId: number,
     state: ShoppingState,
-  ): Promise<ShoppingResponse>;
+  ): Promise<ShoppingDecisionResponse>;
   /** The digging session saved last, to offer resuming it; null when there is none. */
   getLatestSession(): Promise<SavedSession | null>;
   /** Saves where the digging session is. */

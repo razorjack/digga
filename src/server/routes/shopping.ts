@@ -24,7 +24,7 @@ async function decide(c: Context, context: AppContext) {
   if (sellerId === null || listingId === null) return badRequest(c, "Invalid seller or listing id");
   const body = await parseJson(c, ShoppingDecisionSchema);
   if (!body.ok) return body.response;
-  const queue = saveShoppingDecision(context.db, sellerId, listingId, body.data.state);
-  if (!queue) return c.json({ error: "This copy is not in the seller's shopping queue" }, 404);
-  return c.json(queue);
+  const saved = saveShoppingDecision(context.db, sellerId, listingId, body.data.state);
+  if (!saved) return c.json({ error: "This copy is not in the seller's shopping queue" }, 404);
+  return c.json(saved);
 }

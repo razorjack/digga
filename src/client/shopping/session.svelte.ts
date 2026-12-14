@@ -19,6 +19,8 @@ export class ShoppingSession {
   selectedId = $state<number | null>(null);
   visited = $state.raw<Set<number>>(new Set());
   detail = $state.raw<ReleaseDetail | null>(null);
+  nextDetail = $state.raw<ReleaseDetail | null>(null);
+  #preload: { id: number; read: Promise<ReleaseDetail | null> } | null = null;
   detailError = $state<string | null>(null);
   error = $state<string | null>(null);
   message = $state("");
@@ -77,12 +79,38 @@ export class ShoppingSession {
   select(listingId: number | null): void {
     if (this.busy) return;
     this.selectedId = listingId;
-    this.detail = null;
     this.detailError = null;
     this.refreshingAudio = false;
     const isCurrent = this.#details.next();
     const item = this.shop?.items.find((copy) => copy.listing.id === listingId);
-    if (item) void this.#readDetail(item, isCurrent);
+    const id = item?.release.id;
+    if (id !== this.detail?.release.id) {
+      this.detail = id === this.nextDetail?.release.id ? this.nextDetail : null;
+      if (item && !this.detail) void this.#readDetail(item, isCurrent);
+    }
+    this.#preloadNext(item);
+  }
+
+  /** Local reads only. Enrich stubs from Discogs when they become the current copy. */
+  #preloadNext(current: ShoppingItem | undefined): void {
+    this.nextDetail = null;
+    const next =
+      current &&
+      this.items.find(
+        (item) => item.release.id !== current.release.id && !this.visited.has(item.listing.id),
+      );
+    if (!next) {
+      this.#preload = null;
+      return;
+    }
+    const id = next.release.id;
+    if (this.#preload?.id !== id) {
+      this.#preload = { id, read: this.#api.getRelease(id).catch(() => null) };
+    }
+    const preload = this.#preload;
+    void preload.read.then((detail) => {
+      if (this.#preload === preload && detail?.tracks.length) this.nextDetail = detail;
+    });
   }
 
   async decide(state: ShoppingState): Promise<void> {
@@ -117,9 +145,17 @@ export class ShoppingSession {
     this.busy = true;
     this.error = null;
     try {
-      const shop = await this.#api.putShoppingDecision(this.shop.seller.id, listingId, state);
+      const { item, shortlisted } = await this.#api.putShoppingDecision(
+        this.shop.seller.id,
+        listingId,
+        state,
+      );
       if (!isCurrent()) return false;
-      this.shop = shop;
+      const copies = this.shop.items;
+      const items = item
+        ? copies.map((copy) => (copy.listing.id === listingId ? item : copy))
+        : copies.filter((copy) => copy.listing.id !== listingId);
+      this.shop = { seller: { ...this.shop.seller, shortlisted }, items };
       return true;
     } catch (error) {
       if (isCurrent()) this.error = `Not saved: ${errorMessage(error)}`;
@@ -131,7 +167,11 @@ export class ShoppingSession {
 
   async #readDetail(item: ShoppingItem, isCurrent: CurrentCheck): Promise<void> {
     try {
-      let detail = await this.#api.getRelease(item.release.id);
+      const id = item.release.id;
+      const preload = this.#preload;
+      const cached = preload?.id === id ? await preload.read : null;
+      if (!isCurrent()) return;
+      let detail = cached ?? (await this.#api.getRelease(id));
       if (!isCurrent()) return;
       // Wantlist stubs have no tracks until they are read from Discogs or a dump.
       if (!item.release.enrichedAt && detail.tracks.length === 0)
@@ -163,6 +203,7 @@ export class ShoppingSession {
   }
 
   destroy(): void {
+    this.#preload = null;
     this.#shops.end();
     this.#details.end();
   }

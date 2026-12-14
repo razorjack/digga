@@ -17,7 +17,7 @@ import {
 } from "../src/shared/api.ts";
 import { recordMembership } from "../src/server/db/memberships.ts";
 import { saveSellerShop } from "../src/server/db/sellers.ts";
-import type { ShoppingResponse } from "../src/shared/shopping.ts";
+import type { ShoppingDecisionResponse, ShoppingResponse } from "../src/shared/shopping.ts";
 import type { Job, TrackVerdict, Verdict } from "../src/shared/types.ts";
 import { FIXTURE_GZ, fixtureDb, silentLogger, testSecrets, tuneAt } from "./helpers.ts";
 
@@ -626,9 +626,12 @@ it("validates shopping decisions and persists only copies in the selected seller
   expect((await send("PUT", "/api/shopping/6/12", { state: "accepted" })).status).toBe(400);
   expect((await send("PUT", "/api/shopping/7/12", { state: "shortlisted" })).status).toBe(404);
   expect((await send("PUT", "/api/shopping/6/13", { state: "shortlisted" })).status).toBe(404);
-  const saved = await send<ShoppingResponse>("PUT", "/api/shopping/6/12", { state: "shortlisted" });
+  const saved = await send<ShoppingDecisionResponse>("PUT", "/api/shopping/6/12", {
+    state: "shortlisted",
+  });
   expect(saved.status).toBe(200);
-  expect(saved.body.items[0]).toMatchObject({ state: "shortlisted", listing: { price: 2.99 } });
+  expect(saved.body.shortlisted).toBe(1);
+  expect(saved.body.item).toMatchObject({ state: "shortlisted", listing: { price: 2.99 } });
   expect((await get<ShoppingResponse>("/api/shopping/6")).body.items[0]?.state).toBe("shortlisted");
   expect((await get<ReleaseDetail>("/api/releases/1001")).body.verdict).toBeNull();
 });

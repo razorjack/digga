@@ -93,8 +93,8 @@
   });
 
   $effect(() => {
-    const detail = session.detail;
-    untrack(() => player.show(detail, null, "found"));
+    const { detail, nextDetail } = session;
+    untrack(() => player.show(detail, nextDetail, "found"));
   });
 
   async function readShop(event: SubmitEvent): Promise<void> {
