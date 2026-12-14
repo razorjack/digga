@@ -1,9 +1,9 @@
+# Digga
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/digga-mole-dark.png">
   <img align="right" src="docs/assets/digga-mole-light.png" alt="Digga’s mole in headphones, holding a record" width="120">
 </picture>
-
-# Digga
 
 **Dig through Discogs by ear.** Pick a style and a few years. Digga lines up the records, plays
 the YouTube videos linked on Discogs and remembers where you left off. It runs on your desktop
