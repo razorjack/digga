@@ -21,6 +21,7 @@ export interface QueueParams {
   seed?: number | null;
   /** One label's, artist's or seller's records only. */
   scope?: ScopeRef | null;
+  includeRemaining?: boolean;
   /** Keep releases that already have a verdict (used for universe counts). */
   includeDecided?: boolean;
   /** Triage keys left out of the answer, which the reader holds already. */
@@ -402,6 +403,21 @@ function filteredReleases(db: Db, filters: Filters): FilteredRelease[] {
       .prepare(`SELECT r.triage_key, r.added_by_load FROM releases r WHERE ${where.sql}`)
       .all(...where.params) as FilteredRelease[];
   });
+}
+
+/** The counters share a single pass over the same catalogue and decisions. */
+export function filteredCounts(db: Db, filters: Filters, loadId: number | undefined) {
+  const decided = decidedKeys(db, filters);
+  const keys = new Set<string>();
+  const added = new Set<string>();
+  let remaining = 0;
+  for (const { triage_key: key, added_by_load: load } of filteredReleases(db, filters)) {
+    const undecided = !decided.has(key);
+    if (undecided && load === loadId) added.add(key);
+    if (undecided && !keys.has(key)) remaining += 1;
+    keys.add(key);
+  }
+  return { filteredKeys: keys.size, remaining, toDig: added.size };
 }
 
 /** Triage keys in the filtered universe, or in a scope of it, that still have no verdict. */

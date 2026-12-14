@@ -129,9 +129,12 @@ describe("HTTP API", () => {
     expect(first.body.items.map((i) => i.id)).toEqual([1006]);
     const next = await send<QueueResponse>("POST", "/api/queue", {
       limit: 1,
+      includeRemaining: false,
       exclude: [first.body.items[0]!.triageKey],
       scope: undefined,
     });
+    expect(first.body.remaining).toBe(2);
+    expect(next.body.remaining).toBeNull();
     expect(next.body.items.map((i) => i.id)).toEqual([1001]);
     expect((await send("POST", "/api/queue", { exclude: "m:501" })).status).toBe(400);
   });

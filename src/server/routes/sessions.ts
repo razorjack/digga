@@ -1,7 +1,6 @@
 import type { Context, Hono } from "hono";
 import { SessionInputSchema } from "../../shared/digging-session.ts";
 import { getSession, latestSession, saveSession } from "../db/digging-sessions.ts";
-import { resolveSession } from "../queue/resume.ts";
 import type { AppContext } from "../context.ts";
 import { parseJson } from "./request.ts";
 
@@ -19,8 +18,8 @@ async function saveCurrentSession(c: Context, context: AppContext) {
   return c.json({ saved: true });
 }
 
-function resumeSession(c: Context, context: AppContext) {
+async function resumeSession(c: Context, context: AppContext) {
   const session = getSession(context.db, c.req.param("id") ?? "");
   if (!session) return c.json({ error: "Session not found" }, 404);
-  return c.json(resolveSession(context.db, session));
+  return c.json(await context.reader.resume(session));
 }

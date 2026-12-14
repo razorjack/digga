@@ -3,6 +3,7 @@ import { expect, it } from "vite-plus/test";
 import { DEFAULT_CONFIG } from "../src/shared/config.ts";
 import type { SessionInput } from "../src/shared/digging-session.ts";
 import { saveSession, latestSession } from "../src/server/db/digging-sessions.ts";
+import { recordMembership } from "../src/server/db/memberships.ts";
 import { resolveSession } from "../src/server/queue/resume.ts";
 import { readBackedUpData, restoreBackedUpData } from "../src/server/db/user-data.ts";
 import { upsertVerdict } from "../src/server/db/verdicts.ts";
@@ -57,13 +58,21 @@ it("updates session settings, restores checkpoints, and ignores records decided 
 it("resolves replay records separately from the undecided queue underneath them", async () => {
   const db = await fixtureDb();
   upsertVerdict(db, { key: "m:501", releaseId: 1001, status: "snoozed", source: "triage" });
+  recordMembership(db, {
+    kind: "wantlist",
+    releaseId: 1001,
+    masterId: 501,
+    dateAdded: null,
+    rating: null,
+    notes: null,
+  });
   saveSession(
     db,
     {
       ...checkpoint,
       state: {
         ...checkpoint.state,
-        roundIds: [1001],
+        roundIds: [1001, 999999, 1006, 1001],
         passedIds: [],
         queueBeforeRound: { currentId: 1006, passedIds: [] },
       },
@@ -73,7 +82,9 @@ it("resolves replay records separately from the undecided queue underneath them"
   const resolved = resolveSession(db, latestSession(db)!);
   expect(resolved.current?.id).toBe(1006);
   expect(resolved.round?.[0]?.verdict?.status).toBe("snoozed");
-  expect(resolved.unavailable).toBe(0);
+  expect(resolved.round?.map((record) => record.release?.id)).toEqual([1001, 1006, 1001]);
+  expect(resolved.round?.map((record) => record.wantlistReleaseIds)).toEqual([[1001], [], [1001]]);
+  expect(resolved.unavailable).toBe(1);
   db.close();
 });
 

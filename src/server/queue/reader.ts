@@ -1,11 +1,13 @@
 import { Worker } from "node:worker_threads";
 import type { MarkedTrack, QueueItem, ScopeMatch, Stats, TwelvesItem } from "../../shared/api.ts";
 import type { Config, Filters } from "../../shared/config.ts";
+import type { SavedSession, SessionResolution } from "../../shared/digging-session.ts";
 import type { ScopeRef } from "../../shared/scope.ts";
 import type { VerdictStatus } from "../../shared/types.ts";
 import type { Db } from "../db/db.ts";
 import { computeStats } from "../stats.ts";
 import { countRemaining, type QueueParams, queryQueue } from "./query.ts";
+import { resolveSession } from "./resume.ts";
 import { searchScopes } from "./scopes.ts";
 import { listMarkedTracks } from "./track-marks.ts";
 import { queryTwelves } from "./twelves.ts";
@@ -19,6 +21,7 @@ export interface QueueReader {
   queue(query: QueueParams): Promise<QueuePage>;
   stats(config: Config, scope: ScopeRef | null): Promise<Stats>;
   twelves(statuses: VerdictStatus[] | null, filters: Filters | null): Promise<TwelvesItem[]>;
+  resume(session: SavedSession): Promise<SessionResolution>;
   scopes(text: string): Promise<ScopeMatch[]>;
   trackMarks(): Promise<MarkedTrack[]>;
   close(): Promise<void>;
@@ -27,17 +30,24 @@ export interface QueueReader {
 export interface QueuePage {
   items: QueueItem[];
   /** The records left in the query's filters and scope. */
-  remaining: number;
+  remaining: number | null;
 }
 
 export type ReaderRequest =
   | { kind: "queue"; query: QueueParams }
   | { kind: "stats"; config: Config; scope: ScopeRef | null }
   | { kind: "twelves"; statuses: VerdictStatus[] | null; filters: Filters | null }
+  | { kind: "resume"; session: SavedSession }
   | { kind: "scopes"; text: string }
   | { kind: "trackMarks" };
 
-type ReaderResult = QueuePage | Stats | ScopeMatch[] | TwelvesItem[] | MarkedTrack[];
+type ReaderResult =
+  | QueuePage
+  | SessionResolution
+  | Stats
+  | ScopeMatch[]
+  | TwelvesItem[]
+  | MarkedTrack[];
 
 /** A request with the catalogue's version, which the worker keeps its results under. */
 export interface ReaderMessage {
@@ -55,12 +65,17 @@ export function answerReaderRequest(db: Db, request: ReaderRequest): ReaderResul
     case "queue":
       return {
         items: queryQueue(db, request.query),
-        remaining: countRemaining(db, request.query.filters, request.query.scope ?? null),
+        remaining:
+          request.query.includeRemaining === false
+            ? null
+            : countRemaining(db, request.query.filters, request.query.scope ?? null),
       };
     case "stats":
       return computeStats(db, request.config, request.scope);
     case "twelves":
       return db.transaction(() => queryTwelves(db, request.statuses, request.filters))();
+    case "resume":
+      return db.transaction(() => resolveSession(db, request.session))();
     case "scopes":
       return searchScopes(db, request.text);
     case "trackMarks":
@@ -76,6 +91,8 @@ export function inlineQueueReader(db: Db): QueueReader {
       answerReaderRequest(db, { kind: "stats", config, scope }) as Stats,
     twelves: async (statuses, filters) =>
       answerReaderRequest(db, { kind: "twelves", statuses, filters }) as TwelvesItem[],
+    resume: async (session) =>
+      answerReaderRequest(db, { kind: "resume", session }) as SessionResolution,
     scopes: async (text) => searchScopes(db, text),
     trackMarks: async () => answerReaderRequest(db, { kind: "trackMarks" }) as MarkedTrack[],
     close: async () => {},
@@ -100,6 +117,7 @@ export function workerQueueReader(dbFile: string, version: () => string): QueueR
     stats: (config, scope) => ask({ kind: "stats", config, scope }) as Promise<Stats>,
     twelves: (statuses, filters) =>
       ask({ kind: "twelves", statuses, filters }) as Promise<TwelvesItem[]>,
+    resume: (session) => ask({ kind: "resume", session }) as Promise<SessionResolution>,
     scopes: (text) => ask({ kind: "scopes", text }) as Promise<ScopeMatch[]>,
     trackMarks: () => ask({ kind: "trackMarks" }) as Promise<MarkedTrack[]>,
     async close() {

@@ -76,6 +76,23 @@ export function heldRecords(db: Db): Map<string, HeldRecord> {
   return held;
 }
 
+/** Active wants for the records in a replay, including their other pressings. */
+export function wantedPressings(db: Db, keys: string[]): Map<string, number[]> {
+  const rows = db
+    .prepare(`SELECT r.triage_key AS key, m.release_id AS id
+    FROM releases r JOIN memberships m ON m.release_id = r.id
+    WHERE r.triage_key IN (SELECT value FROM json_each(?))
+      AND m.kind = 'wantlist' AND m.removed_at IS NULL`)
+    .all(JSON.stringify(keys)) as { key: string; id: number }[];
+  const wanted = new Map<string, number[]>();
+  for (const [key, items] of Map.groupBy(rows, (row) => row.key))
+    wanted.set(
+      key,
+      items.map((item) => item.id),
+    );
+  return wanted;
+}
+
 /** What the account holds of one record. */
 export function recordMembershipOf(db: Db, key: string): RecordMembership {
   const items = db

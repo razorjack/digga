@@ -73,6 +73,7 @@ export const QueueReadInputSchema = z.object({
   seed: z.number().int().optional(),
   filters: FiltersSchema.optional(),
   scope: ScopeParamSchema.optional(),
+  includeRemaining: z.boolean().optional(),
   /** Triage keys the reader holds; the answer leaves them out, so `limit` counts new records. */
   exclude: z.array(z.string().min(1)).default([]),
 });
@@ -98,8 +99,8 @@ export interface QueueItem extends ReleaseSnapshot {
 
 export interface QueueResponse {
   items: QueueItem[];
-  /** Triage keys left in the filtered universe without a verdict. */
-  remaining: number;
+  /** Undecided keys in the filtered universe, or null when the reader skipped the count. */
+  remaining: number | null;
   strategy: QueueStrategy;
   seed: number | null;
   filters: Filters;

@@ -90,6 +90,7 @@ export class QueueReads {
     try {
       const response = await this.#api.getQueue({
         limit,
+        includeRemaining: false,
         exclude: [...unsettled, ...request.held],
         scope: request.scope ?? undefined,
         seed: this.seed ?? undefined,

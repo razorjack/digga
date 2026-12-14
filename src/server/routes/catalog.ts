@@ -50,7 +50,7 @@ async function queueFromBody(c: Context, context: AppContext) {
 
 async function readQueue(
   context: AppContext,
-  read: QueueQuery & { exclude?: string[] },
+  read: QueueQuery & { exclude?: string[]; includeRemaining?: boolean },
 ): Promise<QueueResponse> {
   const config = context.getConfig();
   const strategy = read.strategy ?? config.queue.strategy;
@@ -65,6 +65,7 @@ async function readQueue(
     seed,
     scope,
     exclude: read.exclude,
+    includeRemaining: read.includeRemaining,
   });
   return { ...page, strategy, seed, filters };
 }
