@@ -63,6 +63,9 @@ Add the record to the list on Discogs, then choose **Check the list again** in T
 | `P`                    | Check price, statistics and videos in Triage or refresh audio links in Shop.     |
 | `Enter`                | Retry a failed load when offered.                                                |
 
+After a pointer seek, `←` and `→` adjust the position by one second. `↑` and `↓` still change tracks.
+Tab to the slider to adjust its value with all four arrows.
+
 In Triage, hold Shift to highlight the track controls. `Shift+A` marks **Keep**, `Shift+R`
 marks **Meh** and `Shift+G` marks **Grail**. Press the same shortcut again to clear the mark.
 A mark saves the playing upload and time without advancing or changing the record verdict.

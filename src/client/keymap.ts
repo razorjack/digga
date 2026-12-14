@@ -158,10 +158,14 @@ export function isControlKey(event: KeyboardEvent): boolean {
   const control = event.target.closest("input, button, a[href], summary");
   if (!control) return false;
   if (control instanceof HTMLInputElement) {
-    if (control.type === "range")
+    if (control.type === "range") {
+      // A pointer seek keeps fine horizontal adjustments. Tab focus keeps all native arrows.
+      if (control.hasAttribute("data-pointer-seek") && ["ArrowUp", "ArrowDown"].includes(event.key))
+        return false;
       return (
         event.key.startsWith("Arrow") || ["Home", "End", "PageUp", "PageDown"].includes(event.key)
       );
+    }
     if (control.type === "checkbox") return event.key === " ";
     if (control.type === "radio" && event.key.startsWith("Arrow")) return true;
     return event.key === " " || event.key === "Enter";
