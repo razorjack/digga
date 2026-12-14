@@ -284,3 +284,17 @@ only the missing promo is written. While that write is held, the dialog's status
 count one of the two pressings. Twelves shows one record with three wanted pressings. Close
 and undo: the added promo disappears, while both manual wants and their notes remain. The public
 Twelves API confirms the remaining release IDs.
+
+## TWL-33
+
+Priority: **P1**.
+
+With `small-account`, reject a Want whose Discogs removal fails. Select the same record on the
+wantlist shelf and press R again. The retry removes it and undo restores the want.
+
+## TWL-34
+
+Priority: **P1**.
+
+With `small-account`, change a Snooze to a Want whose first push fails. Retry with A. Undo
+restores the Snooze and removes the pressing from Discogs.

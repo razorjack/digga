@@ -42,6 +42,52 @@ test.describe("with a Discogs account", () => {
   test.use({ diggaOptions: ACCOUNT });
 
   test(
+    "TWL-33 a rejected want can retry a failed removal",
+    { tag: ["@TWL-33", "@P1"] },
+    async ({ app, fakes }) => {
+      const twelves = new TwelvesPage(app);
+      const key = triageKeyOf(ON_WANTLIST);
+      await app.given.verdicts(datedVerdicts([{ release: ON_WANTLIST, status: "accepted" }]));
+      await twelves.open();
+      await twelves.showShelf("accepted");
+      app.expectProblems({ apiErrors: [/^DELETE \/api\/discogs\/wantlist\/\d+ answered 502$/] });
+      fakes.fail("DELETE /users/:user/wants/:id", { status: 500, times: 1 });
+      await twelves.rejudge("rejected");
+      await expect(twelves.messages).toContainText("Press the same key");
+      await twelves.showShelf("wantlist");
+      await twelves.select(key);
+      await app.page.keyboard.press(judgeKey("rejected"));
+      await expect(twelves.messages).toContainText("Removed from your Discogs wantlist.");
+      await expect(twelves.record(key)).toHaveCount(0);
+      expect(onWantlist(fakes)).not.toContain(ON_WANTLIST.id);
+      await twelves.undo();
+      expect(onWantlist(fakes)).toContain(ON_WANTLIST.id);
+    },
+  );
+
+  test(
+    "TWL-34 undo includes a retried want",
+    { tag: ["@TWL-34", "@P1"] },
+    async ({ app, fakes }) => {
+      const twelves = new TwelvesPage(app);
+      await app.given.verdicts(datedVerdicts([{ release: FIRST_RECORD, status: "snoozed" }]));
+      await twelves.open();
+      await twelves.showShelf("snoozed");
+      app.expectProblems({ apiErrors: [/^POST \/api\/discogs\/wantlist\/\d+ answered 502$/] });
+      fakes.fail("PUT /users/:user/wants/:id", { status: 500, times: 1 });
+      await twelves.rejudge("accepted");
+      await expect(twelves.messages).toContainText("Press the same key");
+      await twelves.showShelf("accepted");
+      await twelves.retryPush("accepted");
+      expect(onWantlist(fakes)).toContain(FIRST_RECORD.id);
+      await twelves.undo();
+      expect(onWantlist(fakes)).not.toContain(FIRST_RECORD.id);
+      await twelves.showShelf("snoozed");
+      expect(await twelves.selectedKey()).toBe(triageKeyOf(FIRST_RECORD));
+    },
+  );
+
+  test(
     "TWL-07 a want on the Discogs wantlist re-judged a grail stays on it",
     { tag: ["@TWL-07", "@P1"] },
     async ({ app, fakes }) => {

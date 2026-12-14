@@ -4,7 +4,7 @@ import type { RecordMembership, Verdict, VerdictStatus } from "../../shared/type
 import type { Db } from "../db/db.ts";
 import { type HeldRecord, heldRecords, NOT_HELD } from "../db/memberships.ts";
 import { notesForReleases } from "../db/notes.ts";
-import { listVerdicts } from "../db/verdicts.ts";
+import { getVerdicts, listVerdicts } from "../db/verdicts.ts";
 import { buildFilterWhere, queueItems, representativesForKeys } from "./query.ts";
 
 interface ShelfRecord {
@@ -51,10 +51,15 @@ function shelfRecords(db: Db, statuses: VerdictStatus[] | null): ShelfRecord[] {
     records.push({ key: verdict.key, verdict, held: held.get(verdict.key) ?? null });
     held.delete(verdict.key);
   }
-  if (statuses === null)
-    for (const [key, record] of held)
-      if (record.owned || record.onWantlist || record.onList)
-        records.push({ key, verdict: null, held: record });
+  if (statuses !== null) return records;
+  // A rejected record stays on the wantlist until all its pressings have been removed.
+  const wanted = [...held].filter(([, record]) => record.onWantlist).map(([key]) => key);
+  const remaining = getVerdicts(db, wanted);
+  for (const [key, record] of held) {
+    if (!record.owned && !record.onWantlist && !record.onList) continue;
+    const saved = remaining.get(key);
+    records.push({ key, verdict: saved?.status === "rejected" ? saved : null, held: record });
+  }
   return records;
 }
 

@@ -464,6 +464,12 @@ export class TwelvesShelf {
       this.activity = `Adding to your Discogs wantlist: ${added + 1} of ${list.length}…`;
       error = await this.#pushToWantlist(releaseId);
       if (error) break;
+      if (item.verdict)
+        this.#rememberRetry(
+          item.verdict,
+          { change: "added", releaseIds: [releaseId] },
+          nameOf(item),
+        );
       added += 1;
     }
     await this.load();
@@ -506,17 +512,13 @@ export class TwelvesShelf {
     if (releaseId === null) return;
     this.activity = "Updating your Discogs wantlist…";
     const removal = await this.#removeWantedPressings(item, releaseId);
-    if (removal.entry) this.#rememberRetriedRemoval(verdict, removal.entry, nameOf(item));
+    if (removal.entry) this.#rememberRetry(verdict, removal.entry, nameOf(item));
     await this.load();
     this.showFlash(`${nameOf(item)}.${removal.note} ${keys.undo.key} undoes it.`);
     void stats.refresh();
   }
 
-  #rememberRetriedRemoval(
-    verdict: Verdict,
-    removal: NonNullable<WantlistChange>,
-    title: string,
-  ): void {
+  #rememberRetry(verdict: Verdict, retry: NonNullable<WantlistChange>, title: string): void {
     const previous = this.undoStack.findLast(
       (entry) =>
         entry.kind === "verdict" &&
@@ -526,16 +528,19 @@ export class TwelvesShelf {
     );
     if (previous?.kind === "verdict") {
       const releaseIds = [
-        ...new Set([...(previous.wantlist?.releaseIds ?? []), ...removal.releaseIds]),
+        ...new Set([...(previous.wantlist?.releaseIds ?? []), ...retry.releaseIds]),
       ];
       this.undoStack = this.undoStack.map((entry) =>
-        entry === previous ? { ...previous, wantlist: { releaseIds, change: "removed" } } : entry,
+        entry === previous
+          ? { ...previous, wantlist: { releaseIds, change: retry.change } }
+          : entry,
       );
       return;
     }
+    if (retry.change === "added") return;
     this.undoStack = [
       ...this.undoStack,
-      { kind: "verdict", title, previous: verdict, saved: verdict, wantlist: removal },
+      { kind: "verdict", title, previous: verdict, saved: verdict, wantlist: retry },
     ];
   }
 

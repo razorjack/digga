@@ -561,3 +561,41 @@ describe("the shelf's release columns", () => {
     expect(lowestPriceText(queueItem(1))).toBe("none for sale");
   });
 });
+
+it("undo removes a want added on the successful retry", async () => {
+  const { shelf, http } = await setup();
+  http.pushToWantlist.mockRejectedValueOnce(new Error("offline"));
+  shelf.rejudge(shelf.items[0]!, "accepted");
+  await shelf.settled();
+  shelf.rejudge(shelf.items[0]!, "accepted");
+  await shelf.settled();
+  expect(shelf.undoStack).toHaveLength(1);
+  await shelf.undo();
+  expect(http.removeFromWantlist).toHaveBeenCalledWith(1);
+  expect(shelf.items[0]?.verdict?.status).toBe("maybe");
+});
+
+it("undo restores both pressings after a partial removal and retry", async () => {
+  const { shelf, http } = await setup();
+  shelf.rejudge(shelf.items[0]!, "accepted");
+  await shelf.settled();
+  const wanted = shelf.items[0]!;
+  wanted.membership.wantlistReleaseIds = [2, 1];
+  http.removeFromWantlist.mockResolvedValueOnce().mockRejectedValueOnce(new Error("offline"));
+  http.getTwelves.mockResolvedValueOnce({
+    items: [
+      {
+        ...record(1),
+        verdict: { ...wanted.verdict!, status: "rejected" },
+        membership: { ...wanted.membership, wantlistReleaseIds: [1] },
+      },
+    ],
+  });
+  shelf.rejudge(wanted, "rejected");
+  await shelf.settled();
+  shelf.rejudge(shelf.items[0]!, "rejected");
+  await shelf.settled();
+  expect(http.removeFromWantlist.mock.calls).toEqual([[2], [1], [1]]);
+  await shelf.undo();
+  expect(http.pushToWantlist.mock.calls).toEqual([[1], [2], [1]]);
+});
