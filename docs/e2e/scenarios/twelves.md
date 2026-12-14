@@ -27,29 +27,29 @@ the same
 Priority: **P1**.
 
 Paging [`bulk`, 1,200 verdicts restored with `digga restore` before the server starts]: 500 rows a
-page; `→` and `←` turn; `K` on page 2's first row goes back to page 1's last, and `J` crosses into
+page; `Page Down` and `Page Up` turn; `K` on page 2's first row goes back to page 1's last, and `J` crosses into
 the next page; "Shelf pages" says "501–1,000 of 1,200 records"; the last page holds 200
 
 ## TWL-04
 
 Priority: **P1**.
 
-`S` changes the sort: three records judged in the reverse of their labels' order go from newest
+`S` advances the selection without sorting. After clicking Label, three records judged in the reverse of their labels' order go from newest
 first to label order
 
 ## TWL-05
 
 Priority: **P1**.
 
-`/` focuses the filter; typing a label's name filters to its records; Enter leaves it with the text
-kept; more text says "Nothing matches “…”."; Esc clears it
+Filter by label, press Enter to keep the filter, select a row and replay it.
+Esc restores the filter and selection. Esc outside or inside the field clears the filter.
 
 ## TWL-06
 
 Priority: **P1**.
 
-`E` edits a note; Enter saves ("Note saved. Z undoes it."); `E` on a record with a note shows it,
-Esc cancels; an empty note removes it ("Note removed. Z undoes it."); both survive a reload
+Enter and Tab save a record note. Esc cancels a changed draft. An empty note removes it.
+Verify both records after a reload and in the decisions export.
 
 ## TWL-07
 
@@ -79,7 +79,7 @@ Priority: **P1**.
 Given: `small-account` with a saved token.
 
 Wants and grails missing from the wantlist carry the marker and the banner count; `A` retries a want
-and `C` a grail; `A` again on the want now on the wantlist reads "Already on your Discogs wantlist."
+and `G` a grail; `A` again on the want now on the wantlist reads "Already on your Discogs wantlist."
 and sends no write; with two or more on the shelf, "Add all N" pushes each, in order, and the banner
 says everything is on the wantlist
 
@@ -89,9 +89,8 @@ Priority: **P1**.
 
 Given: `small-account`.
 
-Maybe hand-off: without a list, the hint, and `I` only flashes; with list 9001 and a saved token, "N
-maybes are not on your Discogs Maybe list yet"; `I` reads the list (the fake holds two of them) and
-their markers go
+Without a configured list, `M` explains how to enable Maybe. With list 9001 and a saved token,
+**Check the list again** reads the list and clears the markers for maybes found on Discogs.
 
 ## TWL-11
 
@@ -106,10 +105,8 @@ fake gets `DELETE` after the `PUT`
 
 Priority: **P1**.
 
-Enter on a record of the Everything shelf replays it alone ("1 of 1 left."); Shift+Enter replays it
-and the records after it on the shelf ("4 of 4 left."); Esc returns to the queue each time. Enter on
-a snoozed record starts a round in Triage from it, with the snoozed records after it on the shelf
-(decision 189).
+Enter replays only the selected record on Everything and Snoozed. Shift+Enter replays from
+that record through the end of the shelf. Esc returns to the previous shelf and selection.
 
 ## TWL-13
 
@@ -150,7 +147,7 @@ Priority: **P2**.
 
 Given: `small-account` with a saved token, and a snooze.
 
-`A` then `R` pressed at once end as a skip, off the wantlist (decision 62): the page sends the
+`A` then `R` pressed at once end as a rejection, off the wantlist (decision 62): the page sends the
 want's verdict and push, then the skip's verdict and the wantlist removal, in that order; the fake
 gets the `DELETE` after the `PUT` has answered, the export says skip, and the flash says the record
 was taken off the wantlist
@@ -173,9 +170,9 @@ Retired: the shelf no longer has a sandbox mode to switch (decision 150 in `docs
   answered and the flash reads "Note saved. Z undoes it." or "Note removed. Z undoes it.";
   a track note ends once `POST /api/track-verdicts` has answered and the flash reads
   "Note saved." or "Note removed."; `A`
-  or `C` on a want already judged so (a retry) once `POST /api/discogs/wantlist/:id` and the reload
+  or `G` on a want already judged so (a retry) once `POST /api/discogs/wantlist/:id` and the reload
   after it have answered and the flash says it was added; "Add all" once the flash counts what
-  was added, after the last push and the reload; `I` once its `POST /api/jobs/import/list` has
+  was added, after the last push and the reload; **Check the list again** once its `POST /api/jobs/import/list` has
   answered and the flash says what the list holds, after the job has ended and the shelf has
   loaded; `Z` once the restored verdict and the reload have answered and the flash says "Undone";
   a paste once `POST /api/releases/:id/videos` and the reload have answered and the flash says the

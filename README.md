@@ -10,7 +10,7 @@ the YouTube videos linked on Discogs and remembers where you left off. It runs o
 or in your browser.
 
 Maybe you’re after a tune you heard on the radio in 2001. You remember the bassline and you’re
-pretty sure it was on Moving Shadow. Press `F`, pick the label and listen through its back catalogue.
+pretty sure it was on Moving Shadow. Press `/`, pick the label and listen through its back catalogue.
 
 [Desktop releases](https://github.com/razorjack/digga/releases) · [Get started](#get-started) · [Run from source](#run-from-source) · [Keyboard shortcuts](docs/KEYMAP.md)
 
@@ -22,34 +22,35 @@ _The screenshots show real records and videos. The accounts, listings, prices an
 
 ## Listen in Triage
 
-Press `Space` to start. By default, you’ll come in halfway through the track. Press `J` to try the
-next one or `K` to go back. The number keys jump around the track. For example, `7` takes you
+Press `Space` to start. By default, you’ll come in halfway through the track. Press `↓` to try the
+next one or `↑` to go back. The number keys jump around the track. For example, `7` takes you
 70% of the way through. Digga gets the next record ready while you listen.
 
-| Key | Action | What happens                                                                            |
-| --- | ------ | --------------------------------------------------------------------------------------- |
-| `A` | Want   | Save the record in Twelves.                                                             |
-| `C` | Grail  | Flag a want you’ve been hunting for.                                                    |
-| `M` | Maybe  | Save it locally after you [choose a Maybe list](docs/GUIDE.md#what-changes-on-discogs). |
-| `R` | Skip   | Take the record out of the queue.                                                       |
-| `N` | Next   | Move on and leave this record in the queue.                                             |
-| `L` | Snooze | Set it aside on the Snoozed shelf in Twelves.                                           |
-| `Z` | Undo   | Go back one choice at a time.                                                           |
+| Key | Action       | What happens                                                                            |
+| --- | ------------ | --------------------------------------------------------------------------------------- |
+| `A` | Want         | Save the record in Twelves.                                                             |
+| `G` | Grail        | Flag a want you’ve been hunting for.                                                    |
+| `M` | Maybe        | Save it locally after you [choose a Maybe list](docs/GUIDE.md#what-changes-on-discogs). |
+| `R` | Reject       | Take the record out of the queue.                                                       |
+| `S` | Skip once    | Move on and leave this record in the queue.                                             |
+| `L` | Listen later | Set it aside on the Snoozed shelf in Twelves.                                           |
+| `U` | Unplayable   | Save it on the No audio shelf.                                                          |
+| `Z` | Undo         | Go back one choice at a time.                                                           |
 
 With a Discogs token, **Want** and **Grail** also add the pressing to your Discogs wantlist.
 Digga includes your record note and the positions of tracks you marked Keep or Grail.
 Press `Z` to take it back off the list.
 
-**Missing audio?** Press `P` to check Discogs for newer videos and prices. Or press `S` to search
+**Missing audio?** Press `P` to check Discogs for newer videos and prices. Or press `Y` to search
 YouTube, copy a video link and paste it into Digga to play it. Press `?` on any page to see its keys.
 
 ## Find that B-side again
 
-**Twelves** (`W`) puts your finds alongside your imported Discogs collection and wantlist.
+**Twelves** (`V` then `2`) puts your finds alongside your imported Discogs collection and wantlist.
 Press `/` to filter by artist, title, label or catalogue number. Select a record and press
 `Enter` to hear it again, or `E` to jot down where you first heard it.
 
-If it’s the B-side you’re after, press `Shift+K` while it plays in Triage. Digga remembers the
+If it’s the B-side you’re after, press `Shift+A` while it plays in Triage. Digga remembers the
 moment you marked. Select the track on the **Tracks** shelf and press `Enter` to go straight back
 to it.
 
@@ -57,12 +58,12 @@ to it.
 
 ## See what one seller has
 
-Found a record you want to buy? Once you’ve imported your Discogs wantlist, open **Shop** (`H`)
+Found a record you want to buy? Once you’ve imported your Discogs wantlist, open **Shop** (`V` then `3`)
 and enter the seller’s username to see what else they have on your list. Digga matches exact
 pressings and shows each copy’s price, grading and seller comments. The audio comes from videos
 of the release.
 
-In Shop, `A` adds a copy to your shortlist and `R` skips it. Neither changes your wantlist.
+In Shop, `A` adds a copy to your shortlist and `R` rejects it. Press `S` to browse without deciding. Neither changes your wantlist.
 Check the subtotal, then open the listings on Discogs for shipping, taxes and checkout.
 
 ![Shop showing a copy of Dylan’s Voodoo Doll / Bitch, its price and condition, and three shortlisted records totalling £56](docs/assets/screenshots/shop.webp)
@@ -104,7 +105,7 @@ You can listen in catalogue order, shuffle the queue daily, or skip tunes you’
 on other releases. Save your filters to update the queue straight away.
 
 To add a style or load more years, open **Settings → Library**. You can reuse the catalogue file
-you downloaded. When you update to a new monthly catalogue, press `F` in Triage and choose
+you downloaded. When you update to a new monthly catalogue, press `/` in Triage and choose
 **New in the last load** to hear just the additions.
 
 <details>

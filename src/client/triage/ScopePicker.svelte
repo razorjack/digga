@@ -8,12 +8,16 @@
 
   let {
     open,
+    label,
+    onhide,
     recordScopes,
     newRecords,
     onpick,
     onclose,
   }: {
     open: boolean;
+    label: string | null;
+    onhide: () => void;
     /** The labels and artists of the record on screen, offered until something is typed. */
     recordScopes: QueueScope[];
     /** The records the last dump load added that are still to dig, offered after the record's. */
@@ -24,12 +28,13 @@
 
   const id = $props.id();
   const search = new ScopeSearch(api);
+  let confirming = $state<string | null>(null);
   let dialog = $state<HTMLDialogElement>();
 
   /** The options in the order the arrows move through them. */
   const options: (QueueScope | ScopeMatch)[] = $derived.by(() => {
     if (search.active) return search.matches;
-    // Last, so F then Enter still digs the first label of the record on screen.
+    // Last, so / then Enter still digs the first label of the record on screen.
     return newRecords ? [...recordScopes, newRecords] : recordScopes;
   });
   const listed: (QueueScope | ScopeMatch)[] = $derived(
@@ -65,7 +70,7 @@
 
   /**
    * Chromium fires the close event with the next frame, which a window behind others may not draw
-   * for a while. The picker's own ways out tell the page at once, so an F pressed before the event
+   * for a while. The picker's own ways out tell the page at once, so a slash pressed before the event
    * opens the picker again.
    */
   function closePicker(element: HTMLDialogElement): void {
@@ -83,13 +88,14 @@
   function reset(element: HTMLDialogElement): void {
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && element.contains(focused)) focused.blur();
+    confirming = null;
     search.clear();
     chosenKey = null;
     onclose();
   }
 
   function pick(event: SubmitEvent): void {
-    if (!checked) {
+    if (confirming || !checked) {
       event.preventDefault();
       return;
     }
@@ -127,6 +133,10 @@
     if (event.target === event.currentTarget) closePicker(event.currentTarget);
   }
 
+  function focusCancel(button: HTMLButtonElement): void {
+    button.focus();
+  }
+
   function cancel(): void {
     if (dialog) closePicker(dialog);
   }
@@ -147,58 +157,82 @@
 >
   <form method="dialog" class="panel" onsubmit={pick}>
     <h2 id="{id}-title">Dig one label, artist or seller</h2>
-    <label class="search">
-      <span class="visually-hidden">Label, artist or seller</span>
-      <input
-        type="search"
-        autocomplete="off"
-        spellcheck="false"
-        placeholder="Label, artist or seller"
-        aria-describedby="{id}-status"
-        value={search.text}
-        oninput={(event) => search.update(event.currentTarget.value)}
-        onkeydown={focusOptions}
-      />
-    </label>
-
-    {#snippet choice(option: QueueScope | ScopeMatch)}
-      <label class="option">
+    {#if confirming}
+      <p>
+        Hide <b>{confirming}</b> from this queue and future queues? This saves a filter for every record
+        on the label.
+      </p>
+      <div class="actions">
+        <button type="button" class="button" {@attach focusCancel} onclick={cancel}>Cancel</button>
+        <button
+          type="button"
+          class="button primary"
+          disabled={label !== confirming}
+          onclick={() => {
+            cancel();
+            onhide();
+          }}>Confirm hide label</button
+        >
+      </div>
+    {:else}
+      <label class="search">
+        <span class="visually-hidden">Label, artist or seller</span>
         <input
-          type="radio"
-          name="scope"
-          value={scopeKey(option)}
-          checked={option === checked}
-          onchange={() => (chosenKey = scopeKey(option))}
-          onkeydown={submitOnEnter}
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Label, artist or seller"
+          aria-describedby="{id}-status"
+          value={search.text}
+          oninput={(event) => search.update(event.currentTarget.value)}
+          onkeydown={focusOptions}
         />
-        <span class="name">{option.name}</span>
-        <span class="note">{optionNote(option)}</span>
       </label>
-    {/snippet}
 
-    <fieldset class="options" hidden={listed.length === 0}>
-      <legend>{search.active ? "Matches" : "On this record"}</legend>
-      {#each listed as option (scopeKey(option))}
-        {@render choice(option)}
-      {/each}
-    </fieldset>
-    {#if newRecords && !search.active}
-      <fieldset class="options">
-        <legend>New in the last load</legend>
-        {@render choice(newRecords)}
+      {#snippet choice(option: QueueScope | ScopeMatch)}
+        <label class="option">
+          <input
+            type="radio"
+            name="scope"
+            value={scopeKey(option)}
+            checked={option === checked}
+            onchange={() => (chosenKey = scopeKey(option))}
+            onkeydown={submitOnEnter}
+          />
+          <span class="name">{option.name}</span>
+          <span class="note">{optionNote(option)}</span>
+        </label>
+      {/snippet}
+
+      <fieldset class="options" hidden={listed.length === 0}>
+        <legend>{search.active ? "Matches" : "On this record"}</legend>
+        {#each listed as option (scopeKey(option))}
+          {@render choice(option)}
+        {/each}
       </fieldset>
+      {#if newRecords && !search.active}
+        <fieldset class="options">
+          <legend>New in the last load</legend>
+          {@render choice(newRecords)}
+        </fieldset>
+      {/if}
+
+      <p class="status" id="{id}-status" role="status">{status}</p>
+
+      <div class="actions">
+        <button type="submit" class="button primary" disabled={!checked} aria-keyshortcuts="Enter">
+          <Key label="Enter" aria-hidden="true" /> Dig
+        </button>
+        {#if label && !search.active}
+          <button type="button" class="button" onclick={() => (confirming = label)}
+            >Hide label…</button
+          >
+        {/if}
+        <button type="button" class="button" aria-keyshortcuts="Escape" onclick={cancel}>
+          <Key label="Esc" aria-hidden="true" /> Cancel
+        </button>
+      </div>
     {/if}
-
-    <p class="status" id="{id}-status" role="status">{status}</p>
-
-    <div class="actions">
-      <button type="submit" class="button primary" disabled={!checked} aria-keyshortcuts="Enter">
-        <Key label="Enter" aria-hidden="true" /> Dig
-      </button>
-      <button type="button" class="button" aria-keyshortcuts="Escape" onclick={cancel}>
-        <Key label="Esc" aria-hidden="true" /> Cancel
-      </button>
-    </div>
   </form>
 </dialog>
 

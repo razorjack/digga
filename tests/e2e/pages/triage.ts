@@ -1,3 +1,4 @@
+import { keys as bindings } from "../../../src/client/commands.ts";
 import { expect, type Locator, type Page, type Response } from "@playwright/test";
 import { TRACK_MARK_KEYS, type TriageStatus, VERDICT_KEYS } from "../../../src/client/keymap.ts";
 import { PLAYER_STATUS_COPY, type PlayerStatus } from "../../../src/client/player/status.ts";
@@ -126,7 +127,7 @@ export class TriagePage {
     return this.root.getByText(/^(Digging|Hearing snoozed records again|Replaying from Twelves)/);
   }
 
-  /** F's dialog: the record's labels and artists, the last load's records, and a search. */
+  /** The filter dialog: the record's labels and artists, the last load's records, and a search. */
   get scopePicker(): Locator {
     return this.app.page.getByRole("dialog", { name: "Dig one label, artist or seller" });
   }
@@ -183,7 +184,7 @@ export class TriagePage {
   }
 
   /**
-   * T from another page: returns once Triage is the page shown and has read its queue again. The
+   * V then 1 from another page: returns once Triage is the page shown and has read its queue again. The
    * records after the one on screen then follow the queue's order.
    */
   async showAgain(): Promise<void> {
@@ -209,14 +210,14 @@ export class TriagePage {
     await this.#pressSpace("paused", "playing");
   }
 
-  /** J; returns the position of the track it moved to, once that track plays. */
+  /** Down returns the position of the track it moved to, once that track plays. */
   async nextTrack(): Promise<string> {
-    return this.#changeTrack("j");
+    return this.#changeTrack(bindings.next.key);
   }
 
-  /** K; returns the position of the track it moved to, once that track plays. */
+  /** Up returns the position of the track it moved to, once that track plays. */
   async previousTrack(): Promise<string> {
-    return this.#changeTrack("k");
+    return this.#changeTrack(bindings.previous.key);
   }
 
   /**
@@ -278,7 +279,7 @@ export class TriagePage {
   }
 
   /**
-   * A or C with time flowing: returns once the server has answered the push, which it does after
+   * A or G with time flowing: returns once the server has answered the push, which it does after
    * its call to Discogs, and the slip shows how the push ended.
    */
   async judgeAndPush(status: "accepted" | "candidate"): Promise<Response> {
@@ -291,24 +292,27 @@ export class TriagePage {
     return response;
   }
 
-  /** N: the record stays undecided and the next one shows, or the end of the queue. */
+  /** S: the record stays undecided and the next one shows, or the end of the queue. */
   async pass(): Promise<void> {
     const key = await this.currentKey();
-    await this.app.page.keyboard.press("n");
+    await this.app.page.keyboard.press(bindings.pass.key.toLowerCase());
     await expect(this.root.locator(`header[data-triage-key="${key}"]`)).toBeHidden();
   }
 
-  /** N at the end of the queue: the records passed come round again. */
+  /** S at the end of the queue: the records passed come round again. */
   async goRound(): Promise<void> {
     await expect(this.goRoundButton).toBeVisible();
-    await this.app.page.keyboard.press("n");
+    await this.app.page.keyboard.press(bindings.pass.key.toLowerCase());
     await expect(this.record).toBeVisible();
   }
 
   /** The end of the queue's button: returns once the snoozed records have loaded as a round. */
   async hearSnoozed(): Promise<void> {
+    await expect(
+      this.root.getByRole("button", { name: /^Hear the [0-9,]+ snoozed records? again$/ }),
+    ).toBeEnabled();
     const loaded = this.#response("GET", "/api/twelves");
-    await this.root.getByRole("button", { name: /^Hear the \d+ snoozed records? again$/ }).click();
+    await this.app.page.keyboard.press(bindings.snoozed.key);
     await this.#completed(await loaded);
     await expect(this.banner).toContainText("Hearing snoozed records again");
   }
@@ -320,10 +324,10 @@ export class TriagePage {
     await expect(this.banner).toBeHidden();
   }
 
-  /** F: returns once the picker is open with its search field focused. */
+  /** /: returns once the picker is open with its search field focused. */
   async openScopePicker(): Promise<void> {
     await expect(this.record).toBeVisible();
-    await this.app.page.keyboard.press("f");
+    await this.app.page.keyboard.press(bindings.scope.key);
     await expect(this.scopeSearch).toBeFocused();
   }
 
@@ -380,10 +384,12 @@ export class TriagePage {
     return this.app.expectExternalOpen(() => this.app.page.keyboard.press("o"));
   }
 
-  /** S: returns the address the app opened, a YouTube search for the record. */
+  /** Y returns the address the app opened, a YouTube search for the record. */
   async searchYouTube(): Promise<string> {
     await expect(this.record).toBeVisible();
-    return this.app.expectExternalOpen(() => this.app.page.keyboard.press("s"));
+    return this.app.expectExternalOpen(() =>
+      this.app.page.keyboard.press(bindings.youtube.key.toLowerCase()),
+    );
   }
 
   /** Enter after the queue failed to load: returns once it has loaded and a record shows. */
@@ -456,11 +462,14 @@ export class TriagePage {
     return response.request().postDataJSON() as TrackVerdictInput;
   }
 
-  /** X: once the filters are saved and the label's records have left the queue on the page. */
+  /** Hide label: once the filters are saved and the label's records have left the queue on the page. */
   async hideLabel(): Promise<void> {
     await expect(this.record).toBeVisible();
     const saved = this.#response("PUT", "/api/settings");
-    await this.app.page.keyboard.press("x");
+    await this.openScopePicker();
+    const picker = this.app.page.getByRole("dialog");
+    await picker.getByRole("button", { name: "Hide label…" }).click();
+    await picker.getByRole("button", { name: "Confirm hide label" }).click();
     await (await saved).finished();
     await expect(this.lastAction).toContainText("label hidden");
   }
@@ -508,7 +517,7 @@ export class TriagePage {
    * The current row and the status change in the same update, so once another row is current,
    * "playing" is the new track's.
    */
-  async #changeTrack(key: "j" | "k"): Promise<string> {
+  async #changeTrack(key: string): Promise<string> {
     const before = await this.#currentPosition();
     await this.app.page.keyboard.press(key);
     await expect.poll(() => this.#currentPosition()).not.toBe(before);

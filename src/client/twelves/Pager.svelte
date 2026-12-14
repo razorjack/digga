@@ -1,5 +1,6 @@
 <script lang="ts">
   import { formatCount } from "../../shared/display.ts";
+  import { keys, keyCap } from "../commands.ts";
   import Key from "../components/Key.svelte";
   import type { Page } from "./model.ts";
 
@@ -22,26 +23,26 @@
   <button
     type="button"
     tabindex="-1"
-    aria-keyshortcuts="ArrowLeft"
+    aria-keyshortcuts={keys.pageUp.key}
     aria-label="Previous page"
     disabled={page.index === 0}
     onmousedown={keepFocus}
     onclick={() => onturn(-1)}
   >
-    <Key label="←" size="sm" aria-hidden="true" />
+    <Key label={keyCap(keys.pageUp.key)} size="sm" aria-hidden="true" />
   </button>
   <span>{formatCount(page.first)}–{formatCount(page.last)} of {formatCount(page.total)} {noun}</span
   >
   <button
     type="button"
     tabindex="-1"
-    aria-keyshortcuts="ArrowRight"
+    aria-keyshortcuts={keys.pageDown.key}
     aria-label="Next page"
     disabled={page.index === page.count - 1}
     onmousedown={keepFocus}
     onclick={() => onturn(1)}
   >
-    <Key label="→" size="sm" aria-hidden="true" />
+    <Key label={keyCap(keys.pageDown.key)} size="sm" aria-hidden="true" />
   </button>
 </nav>
 

@@ -16,5 +16,7 @@ test(
     await expect(twelves.sortOption("label")).toBeChecked();
     await app.page.keyboard.press("ArrowLeft");
     await expect(newest).toBeChecked();
+    await app.page.keyboard.press("Escape");
+    await expect(newest).not.toBeFocused();
   },
 );

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { keys } from "../commands.ts";
+
   import { onDestroy } from "svelte";
   import {
     type Config,
@@ -177,7 +179,8 @@
           placeholder="none"></textarea>
         <span class="hint" id="{id}-labels-hint">
           One label per line, spelled as on Discogs. “Not On Label” also hides self-releases. Press
-          <Key label="X" size="sm" /> in Triage to add the label on screen.
+          <Key label={keys.scope.key} size="sm" /> in Triage and choose “Hide label…” to exclude the label
+          on screen.
         </span>
       </div>
       <fieldset class="field">

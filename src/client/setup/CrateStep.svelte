@@ -7,7 +7,8 @@
   import { UNDATED_YEAR, type DumpLoadProgress, type KeptRelease } from "../../shared/types.ts";
   import Key from "../components/Key.svelte";
   import Stamp from "../components/Stamp.svelte";
-  import { hasCommandModifier, isTyping } from "../keymap.ts";
+  import { keys } from "../commands.ts";
+  import { verdictBinding } from "../keymap.ts";
   import { navigate } from "../router.svelte.ts";
   import { settings, stats } from "../stores.svelte.ts";
   import Action from "./Action.svelte";
@@ -87,17 +88,7 @@
   function startDigging(): void {
     if (flow.canDig) navigate("triage");
   }
-
-  function onkeydown(event: KeyboardEvent): void {
-    if (isTyping(event) || hasCommandModifier(event) || event.repeat) return;
-    if (event.key.toLowerCase() !== "t" && event.key !== "Enter") return;
-    if (event.key === "Enter" && event.target instanceof HTMLButtonElement) return;
-    event.preventDefault();
-    startDigging();
-  }
 </script>
-
-<svelte:window {onkeydown} />
 
 <section class="step" aria-labelledby="crate-title">
   {#if flow.cratePhase === "nothing-matches"}
@@ -231,20 +222,20 @@
   {#if flow.cratePhase !== "nothing-matches"}
     {#if flow.account?.tokenUsername}
       <p class="quiet">
-        <kbd>A</kbd> and <kbd>C</kbd> add the record to your Discogs wantlist. <kbd>Z</kbd> undoes the
-        last verdict.
+        <kbd>{verdictBinding("accepted").key}</kbd> and <kbd>{verdictBinding("candidate").key}</kbd>
+        add the record to your Discogs wantlist. <kbd>{keys.undo.key}</kbd> undoes the last verdict.
       </p>
     {/if}
 
     <div class="keys">
       <span class="quiet">Keys while you dig:</span>
-      <span><Key label="Space" size="sm" /> listen</span>
-      <span><Key label="R" size="sm" primary /> skip</span>
-      <span><Key label="A" size="sm" primary /> want</span>
-      <span><Key label="C" size="sm" primary /> grail</span>
-      <span><Key label="N" size="sm" /> next</span>
-      <span><Key label="Z" size="sm" /> undo</span>
-      <span><Key label="?" size="sm" /> all</span>
+      <span><Key label={keys.play.key} size="sm" /> listen</span>
+      <span><Key label={verdictBinding("rejected").key} size="sm" primary /> reject</span>
+      <span><Key label={verdictBinding("accepted").key} size="sm" primary /> want</span>
+      <span><Key label={verdictBinding("candidate").key} size="sm" primary /> grail</span>
+      <span><Key label={keys.pass.key} size="sm" /> skip once</span>
+      <span><Key label={keys.undo.key} size="sm" /> undo</span>
+      <span><Key label={keys.help.key} size="sm" /> all</span>
     </div>
   {/if}
 
@@ -277,7 +268,7 @@
     <p class="problem" role="alert">{flow.error ?? ""}</p>
     {#if flow.cratePhase !== "nothing-matches"}
       <div class="actions">
-        <Action primary keys="T" shortcuts="T Enter" onclick={startDigging} disabled={!flow.canDig}>
+        <Action primary advance onclick={startDigging} disabled={!flow.canDig}>
           Start digging
         </Action>
         {#if !flow.canDig && !flow.loadStopped}

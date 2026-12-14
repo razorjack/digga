@@ -3,20 +3,25 @@ import {
   commandKeys,
   commandModifier,
   commandShortcut,
-  GLOBAL_KEYS,
   isSelectAll,
   isTriageStatus,
   shortcutKey,
-  trackMarkForKey,
-  verdictForKey,
+  TRACK_MARK_KEYS,
 } from "../src/client/keymap.ts";
-import { ROUTES } from "../src/client/routes.ts";
+import { action, findCommand, helpFor, keys, verdictCommands } from "../src/client/commands.ts";
+import { PAGES } from "../src/client/routes.ts";
 
 describe("verdict keys", () => {
-  it("finds the verdict a lower-case key writes, snooze included", () => {
-    expect(verdictForKey("l")?.status).toBe("snoozed");
-    expect(verdictForKey("a")?.status).toBe("accepted");
-    expect(verdictForKey("n")).toBeUndefined();
+  it("dispatches the record decisions without any legacy keys", () => {
+    const written: string[] = [];
+    const groups = [
+      {
+        title: "Record",
+        commands: verdictCommands((status) => written.push(status), { hasMaybeList: true }),
+      },
+    ];
+    for (const key of ["A", "R", "G", "M", "L", "U"]) findCommand(groups, key)?.run(key);
+    expect(written).toEqual(["accepted", "rejected", "candidate", "maybe", "snoozed", "no_audio"]);
   });
 
   it("counts only the statuses a verdict key writes as triage verdicts", () => {
@@ -25,22 +30,51 @@ describe("verdict keys", () => {
   });
 });
 
-it("lists every page's key in the Keys dialog, then ?", () => {
-  const keys = GLOBAL_KEYS.keys.map((help) => help.keys[0]);
-  expect(keys).toEqual([...ROUTES.map((destination) => destination.key), "?"]);
+it("keeps view numbers behind the chooser and derives help from the enabled actions", () => {
+  const commands = [action(keys.views, () => {}), action(keys.undo, () => {}, false)];
+  const groups = [{ title: "Pages", commands }];
+  for (const page of PAGES) {
+    expect(findCommand(groups, page.key)).toBeUndefined();
+    expect(keys.views.label).toContain(page.key + " " + page.label);
+  }
+  expect(helpFor(groups)[0]?.keys).toEqual([{ keys: ["V"], label: keys.views.label }]);
 });
 
-describe("trackMarkForKey", () => {
-  it("reads the key Triage sees with Shift held, in lower case", () => {
-    expect(trackMarkForKey("k")).toBe("keep");
-    expect(trackMarkForKey("m")).toBe("meh");
-    expect(trackMarkForKey("c")).toBe("candidate");
-  });
+it("reserves missing Maybe for an explanation without advertising a verdict", () => {
+  const groups = [
+    { title: "Verdicts", commands: verdictCommands(() => {}, { hasMaybeList: false }) },
+  ];
+  expect(findCommand(groups, "M")?.reason).toContain("Maybe list");
+  expect(helpFor(groups)[0]?.keys.flatMap((row) => row.keys)).toEqual(["A", "R", "G", "L", "U"]);
+  for (const key of ["N", "X", "C", "D", "F"]) expect(findCommand(groups, key)).toBeUndefined();
+});
 
-  it("returns null for keys that mark nothing", () => {
-    expect(trackMarkForKey("K")).toBeNull();
-    expect(trackMarkForKey("a")).toBeNull();
-  });
+it("shares the aliases and repeat rules between dispatch and help", () => {
+  const calls: string[] = [];
+  const commands = [keys.next, keys.previous, keys.forward, keys.jump].map((binding) =>
+    action(binding, (key) => calls.push(key)),
+  );
+  const groups = [{ title: "Player", commands }];
+  expect(findCommand(groups, "J")).toBe(findCommand(groups, "ArrowDown"));
+  expect(findCommand(groups, "K")).toBe(findCommand(groups, "ArrowUp"));
+  expect(findCommand(groups, "J")?.repeat).toBeFalsy();
+  expect(findCommand(groups, "ArrowRight")?.repeat).toBe(true);
+  for (const key of ["0", "5", "9"]) findCommand(groups, key)?.run(key);
+  expect(calls).toEqual(["0", "5", "9"]);
+  expect(helpFor(groups)[0]?.keys.map((row) => row.keys)).toEqual([
+    ["↓", "J"],
+    ["↑", "K"],
+    ["→"],
+    ["0", "…", "9"],
+  ]);
+});
+
+it("pairs track marks with record verdicts", () => {
+  expect(TRACK_MARK_KEYS.map((binding) => [binding.shortcut, binding.mark])).toEqual([
+    ["Shift+A", "keep"],
+    ["Shift+R", "meh"],
+    ["Shift+G", "candidate"],
+  ]);
 });
 
 describe("isSelectAll", () => {
@@ -66,14 +100,14 @@ describe("isSelectAll", () => {
 });
 
 describe("shortcutKey", () => {
-  it("looks letters up in lower case, also with Caps Lock", () => {
-    expect(shortcutKey({ key: "a", shiftKey: false })).toBe("a");
-    expect(shortcutKey({ key: "A", shiftKey: false })).toBe("a");
+  it("looks letters up in upper case, also with Caps Lock", () => {
+    expect(shortcutKey({ key: "a", shiftKey: false })).toBe("A");
+    expect(shortcutKey({ key: "A", shiftKey: false })).toBe("A");
   });
 
-  it("runs no letter shortcut with Shift held", () => {
-    expect(shortcutKey({ key: "A", shiftKey: true })).toBeNull();
-    expect(shortcutKey({ key: "É", shiftKey: true })).toBeNull();
+  it("keeps shifted letters separate from record decisions", () => {
+    expect(shortcutKey({ key: "A", shiftKey: true })).toBe("Shift+A");
+    expect(shortcutKey({ key: "É", shiftKey: true })).toBe("Shift+É");
   });
 
   it("keeps keys that are not letters with Shift, which some layouts need to type them", () => {

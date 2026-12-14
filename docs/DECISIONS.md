@@ -1609,3 +1609,12 @@ Chronological. Each entry records a choice made without asking and why.
      record or copy across its row, and notices in Twelves leave the accent bar to the selection.
      Moving verdict explanations into tooltips and the Keys dialog gives the player more room
      in a short window. The last verdict and the next record line up above the controls.
+
+214. **Use one keyboard layout across the three views.** Skipping once (`S`) preserves a
+     decision. Rejecting (`R`) saves one. Shift applies `A`, `R` or `G` to the playing track.
+     `V` opens a numbered view chooser so an accidental page letter cannot interrupt playback.
+     `/` opens the relevant filter, including the explicit confirmation for hiding a label.
+     Enter plays one record even on Snoozed. Shift+Enter plays through the filtered shelf and
+     Esc returns to the previous selection. The active commands drive dispatch and help, and
+     controls share their bindings. This replaces earlier shortcut choices without changing
+     stored verdicts, backup formats or Discogs sync. See [Keymap](KEYMAP.md).

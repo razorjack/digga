@@ -66,6 +66,14 @@ export class ShoppingSession {
     this.select(this.shop?.items.find((item) => item.state === view)?.listing.id ?? null);
   }
 
+  browse(direction: 1 | -1): void {
+    if (this.busy || !this.current) return;
+    const index = this.items.indexOf(this.current);
+    const next = this.items[index + direction];
+    if (next) this.select(next.listing.id);
+    else this.message = direction === 1 ? "Last copy in this view." : "First copy in this view.";
+  }
+
   select(listingId: number | null): void {
     if (this.busy) return;
     this.selectedId = listingId;
@@ -86,7 +94,10 @@ export class ShoppingSession {
     this.history = [...this.history, undo];
     this.visited = new Set([...this.visited, item.listing.id]);
     this.select(this.items.find((copy) => !this.visited.has(copy.listing.id))?.listing.id ?? null);
-    this.message = state === "shortlisted" ? "Copy saved to your shortlist." : "Copy skipped.";
+    this.message =
+      state === "shortlisted"
+        ? "Copy saved to your shortlist."
+        : "Copy rejected. Find it in Skipped.";
   }
 
   async undo(): Promise<void> {

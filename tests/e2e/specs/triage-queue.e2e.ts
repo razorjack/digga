@@ -39,7 +39,7 @@ test.describe("digging a label of two records", () => {
   test.use({ diggaOptions: { labels: TWO_RECORDS } });
 
   test(
-    "TRI-09 N passes a record, which comes round again from the end of the queue",
+    "TRI-09 S passes a record, which comes round again from the end of the queue",
     { tag: ["@TRI-09", "@P1"] },
     async ({ app }) => {
       const triage = new TriagePage(app);
@@ -47,7 +47,7 @@ test.describe("digging a label of two records", () => {
 
       const passed = await triage.currentKey();
       await triage.pass();
-      await expect(triage.lastAction).toContainText("later");
+      await expect(triage.lastAction).toContainText("skipped once");
       await expect(triage.lastAction).toContainText("Still in the queue.");
       await triage.judge("rejected");
 
@@ -62,7 +62,7 @@ test.describe("digging a label of two records", () => {
   );
 
   test(
-    "TRI-30 the end of the queue starts a round of the snoozed records: a verdict replaces a snooze, N leaves it, Esc returns",
+    "TRI-30 the end of the queue starts a round of the snoozed records: a verdict replaces a snooze, S leaves it, Esc returns",
     { tag: ["@TRI-30", "@P1"] },
     async ({ app }) => {
       const triage = new TriagePage(app);
@@ -124,7 +124,7 @@ test.describe("digging a self-release label, then a compilation's label", () => 
   test.use({ diggaOptions: { labels: [SELF_RELEASED.name, ROLLERS_ARCHIVE.name] } });
 
   test(
-    "TRI-19 X hides the record's first label from the queue and Settings lists it; Z lets it back",
+    "TRI-19 confirming Hide label hides the record's first label from the queue and Settings lists it; Z lets it back",
     { tag: ["@TRI-19", "@P1"] },
     async ({ app }) => {
       const triage = new TriagePage(app);
@@ -133,6 +133,15 @@ test.describe("digging a self-release label, then a compilation's label", () => 
       await app.open();
       const hidden = await triage.currentKey();
       expect(hidden).toBe(triageKeyOf(SELF_RELEASE));
+      await triage.openScopePicker();
+      const picker = app.page.getByRole("dialog");
+      await picker.getByRole("button", { name: "Hide label…" }).click();
+      await expect(picker).toContainText(label);
+      await expect(picker.getByRole("button", { name: "Cancel" })).toBeFocused();
+      await app.page.keyboard.press("Escape");
+      await expect(picker).toBeHidden();
+      await expect(triage.record).toHaveAttribute("data-triage-key", hidden);
+      expect(app.apiRequests()).not.toContain("PUT /api/settings");
 
       await triage.hideLabel();
       await expect(triage.lastAction).toContainText("label hidden");
@@ -153,7 +162,7 @@ test.describe("digging a self-release label, then a compilation's label", () => 
     },
   );
   test(
-    "TRI-49 X in a round of snoozed records leaves the label's records out and the round goes on; Z brings the record back",
+    "TRI-49 hiding a label in a round of snoozed records leaves the label's records out and the round goes on; Z brings the record back",
     { tag: ["@TRI-49", "@P1"] },
     async ({ app }) => {
       const triage = new TriagePage(app);
@@ -198,7 +207,7 @@ test.describe("digging a compilation's label, then another", () => {
   test.use({ diggaOptions: { labels: [ROLLERS_ARCHIVE.name, TEMPEST_AUDIO.name] } });
 
   test(
-    "TRI-20 F offers the record's labels, its track artists and the last load's records; Enter digs the first label until Esc",
+    "TRI-20 / offers the record's labels, its track artists and the last load's records; Enter digs the first label until Esc",
     { tag: ["@TRI-20", "@P1"] },
     async ({ app }) => {
       const triage = new TriagePage(app);
@@ -272,7 +281,7 @@ test.describe("digging a compilation's label, then another", () => {
   );
 
   test(
-    "TRI-35 a save that changes the queue restarts it in the F scope; a seek step or color scheme change keeps the record on screen",
+    "TRI-35 a save that changes the queue restarts it in the same scope; a seek step or color scheme change keeps the record on screen",
     { tag: ["@TRI-35", "@P2"] },
     async ({ app }) => {
       const triage = new TriagePage(app);
@@ -462,7 +471,7 @@ test.describe("digging Echo Chamber", () => {
   const sentBackName = `${WITHOUT_VIDEOS.artists.join(", ")} – ${WITHOUT_VIDEOS.title}`;
 
   test(
-    "TRI-44 a record judged D in Triage and given a link in Twelves comes next when Triage is shown again",
+    "TRI-44 a record judged U in Triage and given a link in Twelves comes next when Triage is shown again",
     { tag: ["@TRI-44", "@P1"] },
     async ({ app }) => {
       const triage = new TriagePage(app);
@@ -481,7 +490,7 @@ test.describe("digging Echo Chamber", () => {
   );
 
   test(
-    "TRI-44 a record judged D before Triage opened and given a link in Twelves comes next when Triage is shown",
+    "TRI-44 a record judged U before Triage opened and given a link in Twelves comes next when Triage is shown",
     { tag: ["@TRI-44", "@P1"] },
     async ({ app }) => {
       const triage = new TriagePage(app);
@@ -501,7 +510,7 @@ test.describe("digging Echo Chamber", () => {
   );
 
   test(
-    "TRI-29 a link pasted on the No audio shelf deletes the D verdict, and Triage offers the record again without a reload",
+    "TRI-29 a link pasted on the No audio shelf deletes the U verdict, and Triage offers the record again without a reload",
     { tag: ["@TRI-29", "@P2"] },
     async ({ app }) => {
       const triage = new TriagePage(app);
@@ -582,7 +591,7 @@ test.describe("with a Discogs account and shopkeeper's shop read", () => {
   });
 
   test(
-    "TRI-21 F's search lists sellers first, then labels and artists with their records; no match says so",
+    "TRI-21 the filter search lists sellers first, then labels and artists with their records; no match says so",
     { tag: ["@TRI-21", "@P1"] },
     async ({ app }) => {
       const triage = new TriagePage(app);

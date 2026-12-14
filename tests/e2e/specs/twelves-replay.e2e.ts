@@ -34,6 +34,8 @@ test(
       .poll(() => app.youtube.loads())
       .toContainEqual(expect.objectContaining({ videoId: video.id, startSeconds: 37 }));
     await triage.leaveRound();
+    await expect(twelves.selected).toHaveAttribute("data-position", track.position);
+    await new HeaderPage(app).goTo("triage");
     await expect(triage.record).toHaveAttribute("data-release-id", String(SECOND_RECORD.id));
     expect(
       (await app.api.get<ReleaseDetail>(`/api/releases/${FIRST_RECORD.id}`)).verdict?.status,

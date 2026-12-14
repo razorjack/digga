@@ -17,7 +17,12 @@
 </script>
 
 <span class="job">
-  <a class="indicator" {href} title="{label} · View progress">
+  <a
+    class="indicator"
+    onmousedown={(event) => event.preventDefault()}
+    {href}
+    title="{label} · View progress"
+  >
     <span class="verb">{verb}</span>
     {#if percent !== null}<b>{percent}%</b>{/if}
   </a>

@@ -43,13 +43,13 @@ For example, if you picked 1998–2002 during setup, Digga normally loads 1995�
 listening to 1997 by changing the filter in Digging. To go back to 1990, extend the range in Library,
 save it and load the catalogue again.
 
-- **Hear one label or artist.** Press `F` in Triage and search by name. Press `Esc` to return to the
+- **Hear one label or artist.** Press `/` in Triage and search by name. Press `Esc` to return to the
   full queue. Your filters still apply while you’re listening to a single label or artist.
-- **Hide a label.** Press `X` to hide the current label. Press `Z` to undo, or remove it from
+- **Hide a label.** Press `/`, choose **Hide label…** and confirm the label. Press `Z` to undo, or remove it from
   **Hidden labels** in Digging.
 - **Catch a track you missed.** Press `K` for the previous track. Use `←` and `→` to jump ten
   seconds at a time. You can change the jump length and starting position in Digging.
-- **Set aside records with missing audio.** Press `D`. Later, open **No audio** in Twelves, press
+- **Set aside records with missing audio.** Press `U`. Later, open **No audio** in Twelves, press
   `Y` to search YouTube and paste a video link to put the record back in the queue.
 
 Discogs groups pressings of the same record under a master. Digga gives you one decision for the
@@ -80,14 +80,14 @@ private records or add wants from Digga, generate a
   promos or test pressings automatically. To review tracklists first, use **Add alternative
   pressings** in Twelves.
 - **Maybe** stays in Digga. Choose a Discogs list in Settings to enable `M`. To add a maybe to
-  the list, press `O` in Twelves, choose **Add to list** on Discogs, then press `I` back in Twelves
-  to refresh the list.
+  the list, press `O` in Twelves, choose **Add to list** on Discogs, then choose **Check the list again**
+  in Twelves.
 - **Shop** saves your shortlist locally. It doesn’t reserve a copy or add anything to a cart.
   Digga can load up to 10,000 listings per seller. For larger shops, you’ll see how many listings
   it checked. See [shopping from one seller](SHOPPING.md) for how prices and availability work.
 
 If a wantlist update fails, the verdict stays in Digga. Digga retries temporary failures. If a
-record is still missing, select it in Twelves and press its original key, `A` for Want or `C` for
+record is still missing, select it in Twelves and press its original key, `A` for Want or `G` for
 Grail. If Discogs refuses your token, check the account and token in Settings first.
 
 ### Requests and token storage
@@ -174,19 +174,19 @@ Run commands in the repository after `npm install`. Only one process can write t
 time. Quit Digga before importing or loading from the command line. You can run `stats` and
 `backup` while the app is open.
 
-| Command                                               | What it does                                             |
-| ----------------------------------------------------- | -------------------------------------------------------- |
-| `npm run digga -- help`                               | List all commands and options.                           |
-| `npm run digga -- stats`                              | Show how far you’ve got and how many records remain.     |
-| `npm run digga -- dump update`                        | Download and load the latest catalogue.                  |
-| `npm run digga -- dump download`                      | Download the latest catalogue for later.                 |
-| `npm run digga -- dump load /path/to/releases.xml.gz` | Load a file you already have.                            |
-| `npm run digga -- import collection`                  | Import your collection.                                  |
-| `npm run digga -- import wantlist`                    | Import your wantlist.                                    |
-| `npm run digga -- import list`                        | Import the Maybe list you chose in Settings.             |
-| `npm run digga -- import seller <username>`           | Load a shop to browse with `F` in Triage or `H` in Shop. |
-| `npm run digga -- backup`                             | Back up the database and your decisions now.             |
-| `npm run digga -- serve --port 3457`                  | Start the server on a different port.                    |
+| Command                                               | What it does                                                      |
+| ----------------------------------------------------- | ----------------------------------------------------------------- |
+| `npm run digga -- help`                               | List all commands and options.                                    |
+| `npm run digga -- stats`                              | Show how far you’ve got and how many records remain.              |
+| `npm run digga -- dump update`                        | Download and load the latest catalogue.                           |
+| `npm run digga -- dump download`                      | Download the latest catalogue for later.                          |
+| `npm run digga -- dump load /path/to/releases.xml.gz` | Load a file you already have.                                     |
+| `npm run digga -- import collection`                  | Import your collection.                                           |
+| `npm run digga -- import wantlist`                    | Import your wantlist.                                             |
+| `npm run digga -- import list`                        | Import the Maybe list you chose in Settings.                      |
+| `npm run digga -- import seller <username>`           | Load a shop to browse with `/` in Triage or `V` then `3` in Shop. |
+| `npm run digga -- backup`                             | Back up the database and your decisions now.                      |
+| `npm run digga -- serve --port 3457`                  | Start the server on a different port.                             |
 
 ## Develop Digga
 

@@ -39,7 +39,7 @@ type VerdictEntry = {
   saved: Verdict | null;
 };
 
-/** X hid the label of the record on screen; undo lets it back into the queue. */
+/** The filter hid the label of the record on screen; undo lets it back into the queue. */
 type LabelEntry = {
   kind: "label";
   item: QueueItem;
@@ -456,7 +456,7 @@ export class TriageSession {
     });
   }
 
-  /** N: leave the release undecided and move on; it comes back when the queue goes round. */
+  /** Skip the release once, leave it undecided and move on; it comes back when the queue goes round. */
   pass(): void {
     const item = this.current;
     if (!item) {
@@ -550,7 +550,7 @@ export class TriageSession {
     void this.rereadQueue();
   }
 
-  /** At the end of the queue, starts again on the releases passed with N. */
+  /** At the end of the queue, starts again on the releases skipped once. */
   goRoundPassed(): void {
     if (this.upcoming.length > 0 || this.passed.length === 0) return;
     this.upcoming = this.passed;
@@ -559,7 +559,7 @@ export class TriageSession {
     this.#afterQueueChange();
   }
 
-  /** X: leaves every record on the current record's label out of the queue; Z lets them back. */
+  /** Hides all records on the current label until the user undoes the change or edits the filters. */
   async hideLabel(): Promise<void> {
     const item = this.current;
     if (!item || !this.#setLabelHidden) return;
@@ -650,7 +650,7 @@ export class TriageSession {
   }
 
   /**
-   * Lets a hidden label back into the queue. The record X was pressed on comes back first, as
+   * Lets a hidden label back into the queue. The record whose label was hidden comes back first, as
    * after any undo, and a round gets back its other records on the label; Triage reads the queue
    * again for the label's others once the filters are saved.
    */

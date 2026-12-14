@@ -291,7 +291,7 @@ describe("triage session", () => {
 
   it.each([
     ["accepted", "A"],
-    ["candidate", "C"],
+    ["candidate", "G"],
   ] as const)("names the record and the retry key after a failed %s push", async (status, key) => {
     const { session, http } = await started([1, 2]);
     const pushes = vi

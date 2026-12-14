@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { keys } from "../commands.ts";
+
   import { onDestroy, untrack } from "svelte";
   import type { DumpFile } from "../../shared/api.ts";
   import type { Config, ConfigIssue } from "../../shared/config.ts";
@@ -187,7 +189,7 @@
               {#if load.toDig > 0}
                 Of these, {formatCount(load.toDig)}
                 {nounFor(load.toDig, "record is", "records are")} still to dig. Press <Key
-                  label="F"
+                  label={keys.scope.key}
                   size="sm"
                 /> in Triage to dig just those.
               {/if}
@@ -276,7 +278,8 @@
     <p role="status" id="{id}-job-settings">{unsaved ? SAVE_BEFORE_JOB : ""}</p>
     <p>
       Discogs publishes a new catalogue every month (over 10 GB). Update to download it and load
-      matching releases. Press <Key label="F" size="sm" /> in Triage to hear just the new records.
+      matching releases. Press <Key label={keys.scope.key} size="sm" /> in Triage to hear just the new
+      records.
     </p>
   </header>
   <div class="fields">

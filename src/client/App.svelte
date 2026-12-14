@@ -5,17 +5,9 @@
   import Icon from "./components/Icon.svelte";
   import Key from "./components/Key.svelte";
   import LoadIndicator from "./components/LoadIndicator.svelte";
-  import {
-    GLOBAL_KEYS,
-    SHOP_KEY_GROUPS,
-    hasCommandModifier,
-    isControlKey,
-    isInDialog,
-    isSelectAll,
-    shortcutKey,
-    triageKeyGroups,
-    TWELVES_KEY_GROUPS,
-  } from "./keymap.ts";
+  import { action, dispatch, eventShortcut, helpFor, keys, type CommandGroup } from "./commands.ts";
+  import { isSelectAll, isTyping, NOT_A_VIDEO_LINK, pastedLink } from "./keymap.ts";
+  import ViewChooser from "./components/ViewChooser.svelte";
   import { loadStatus } from "./load-status.svelte.ts";
   import Settings from "./pages/Settings.svelte";
   import Shop from "./pages/Shop.svelte";
@@ -25,26 +17,24 @@
   import { getRoute, localhostAlternative, navigate } from "./router.svelte.ts";
   import { PAGES, type Route, ROUTES, SETTINGS } from "./routes.ts";
   import { pagesClosed, sendToSetup } from "./setup/access.ts";
-  import { settings, stats, ui } from "./stores.svelte.ts";
+  import { settings, stats } from "./stores.svelte.ts";
 
   const route = $derived(getRoute());
   const localhostUrl = localhostAlternative();
 
-  const helpGroups = $derived.by(() => {
-    if (route === "triage") {
-      return [
-        ...triageKeyGroups(
-          settings.value?.player.seekStepSeconds ?? 10,
-          (settings.value?.discogs.maybeListId ?? null) !== null,
-        ),
-        GLOBAL_KEYS,
-      ];
-    }
-    if (route === "twelves") return [...TWELVES_KEY_GROUPS, GLOBAL_KEYS];
-    if (route === "shop") return [...SHOP_KEY_GROUPS, GLOBAL_KEYS];
-    return [GLOBAL_KEYS];
-  });
+  let triage = $state<ReturnType<typeof Triage>>();
+  let twelves = $state<ReturnType<typeof Twelves>>();
+  let shop = $state<ReturnType<typeof Shop>>();
+  let setupPage = $state<ReturnType<typeof Setup>>();
+  let settingsPage = $state<ReturnType<typeof Settings>>();
+  let chooser = $state<ReturnType<typeof ViewChooser>>();
 
+  const page = $derived.by(() => {
+    if (route === "triage") return triage;
+    if (route === "twelves") return twelves;
+    if (route === "shop") return shop;
+    return undefined;
+  });
   const colorScheme = $derived(settings.value?.appearance.colorScheme ?? "system");
   const eta = $derived(formatEta(stats.value?.rate.etaHours ?? null));
   const pageTitle = $derived(
@@ -63,6 +53,29 @@
   let setupShown = false;
   /** The page Settings was opened from, which Esc in Settings goes back to. */
   let pageBeforeSettings: Route = "triage";
+
+  let helpOpen = $state(false);
+  const help = action(keys.help, () => (helpOpen = true));
+  const commands = $derived<CommandGroup[]>([
+    ...(page?.shortcuts() ?? []),
+    ...(settingsPage?.shortcuts() ?? []),
+    ...(setupPage?.shortcuts() ?? []),
+    {
+      title: "Pages",
+      commands: [
+        action(keys.views, () => chooser?.open(), !setupOnly),
+        action(keys.settings, () => navigate("settings"), !setupOnly),
+        help,
+        action(
+          { ...keys.back, label: "Return to previous view" },
+          () => navigate(pageBeforeSettings),
+          route === "settings",
+        ),
+      ],
+    },
+  ]);
+
+  const helpGroups = $derived(helpFor(commands));
 
   // A clicked toolbar link must not keep focus: a later Enter would follow it again.
   const keepFocus = (event: MouseEvent) => event.preventDefault();
@@ -93,37 +106,43 @@
     document.documentElement.dataset.colorScheme = colorScheme;
   });
 
+  function onpaste(event: ClipboardEvent): void {
+    const paste = commands.find((group) => group.paste)?.paste;
+    if (!paste || document.querySelector("dialog[open]")) return;
+    const link = pastedLink(event);
+    if (!link) return;
+    event.preventDefault();
+    if (link.isVideo) paste(link.url);
+    else page?.explain(NOT_A_VIDEO_LINK);
+  }
+
+  let shiftHeld = $state(false);
   function onkeydown(event: KeyboardEvent): void {
-    if (event.defaultPrevented || isControlKey(event)) return;
-    // Select All belongs to text fields; elsewhere it would paint the whole page, as in a browser.
-    if (isSelectAll(event)) {
+    if (event.key === "Shift" && !isTyping(event)) shiftHeld = true;
+    if (event.defaultPrevented || event.isComposing) return;
+    if (helpOpen) {
+      if (eventShortcut(event) === keys.help.key && !event.repeat) {
+        event.preventDefault();
+        helpOpen = false;
+      }
+      return;
+    }
+    if (document.querySelector("dialog[open]")) return;
+    if (isSelectAll(event) && !isTyping(event)) {
       event.preventDefault();
       return;
     }
-    if (hasCommandModifier(event)) return;
-    // ? closes the Keys dialog from inside it; another dialog keeps it for itself.
-    if (event.key === "?" && (ui.helpOpen || !isInDialog(event))) {
-      ui.helpOpen = !ui.helpOpen;
-      event.preventDefault();
-      return;
-    }
-    // The open dialog handles its own keys, Esc included.
-    if (ui.helpOpen || setupOnly || isInDialog(event)) return;
-    if (event.key === "Escape" && route === "settings") {
-      navigate(pageBeforeSettings);
-      event.preventDefault();
-      return;
-    }
-    const key = shortcutKey(event);
-    const target = ROUTES.find((destination) => destination.key.toLowerCase() === key);
-    if (target && !event.repeat) {
-      navigate(target.route);
-      event.preventDefault();
-    }
+    const key = dispatch(event, commands, (reason) => page?.explain(reason));
+    if (key && route === "triage") triage?.highlight(key);
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window
+  {onkeydown}
+  {onpaste}
+  onkeyup={(event) => (shiftHeld = event.shiftKey)}
+  onblur={() => (shiftHeld = false)}
+/>
 <!-- The setup names each of its steps itself. -->
 <svelte:head>
   {#if route !== "setup"}<title>{pageTitle}</title>{/if}
@@ -169,25 +188,26 @@
   </filter>
 </svg>
 
-<div class="app">
+<div class="app" class:shift-held={shiftHeld}>
   <header class="top">
     {#if setupOnly}
       <p class="title">Setting up</p>
     {:else}
-      <nav class="pages segments" aria-label="Pages">
-        {#each PAGES as destination (destination.route)}
-          <a
-            href="#/{destination.route}"
-            aria-current={route === destination.route ? "page" : undefined}
-            aria-keyshortcuts={destination.key}
-            onmousedown={keepFocus}
-          >
-            <Icon name={destination.route} />
-            {destination.label}
-            <Key label={destination.key} size="sm" aria-hidden="true" />
-          </a>
-        {/each}
-      </nav>
+      <div class="navigation">
+        <ViewChooser bind:this={chooser} />
+        <nav class="pages segments" aria-label="Pages">
+          {#each PAGES as destination (destination.route)}
+            <a
+              href="#/{destination.route}"
+              aria-current={route === destination.route ? "page" : undefined}
+              onmousedown={keepFocus}
+            >
+              <Icon name={destination.route} />
+              {destination.label}
+            </a>
+          {/each}
+        </nav>
+      </div>
 
       {#if stats.value || stats.error}
         <div class="counter">
@@ -209,8 +229,21 @@
           {/if}
         </div>
       {/if}
-
-      <div class="tools">
+    {/if}
+    <div class="tools">
+      <button
+        type="button"
+        class="help"
+        aria-label="Keys"
+        title={help.label}
+        aria-haspopup="dialog"
+        aria-keyshortcuts={help.key}
+        onmousedown={keepFocus}
+        onclick={() => help.run()}
+      >
+        <Key label={help.key} size="sm" aria-hidden="true" />
+      </button>
+      {#if !setupOnly}
         {#if loadStatus.job}
           <LoadIndicator href={firstRun ? "#/setup" : "#/settings/library"} />
         {/if}
@@ -225,8 +258,8 @@
           {SETTINGS.label}
           <Key label={SETTINGS.key} size="sm" aria-hidden="true" />
         </a>
-      </div>
-    {/if}
+      {/if}
+    </div>
     <p class="visually-hidden" role="status">{loadStatus.announcement ?? ""}</p>
   </header>
 
@@ -238,21 +271,21 @@
 
   <main>
     <div class="page" hidden={route !== "triage"}>
-      <Triage active={route === "triage"} />
+      <Triage bind:this={triage} active={route === "triage"} />
     </div>
     {#if route === "twelves"}
-      <div class="page"><Twelves /></div>
+      <div class="page"><Twelves bind:this={twelves} /></div>
     {:else if route === "shop"}
-      <div class="page"><Shop /></div>
+      <div class="page"><Shop bind:this={shop} /></div>
     {:else if route === "settings"}
-      <div class="page"><Settings /></div>
+      <div class="page"><Settings bind:this={settingsPage} /></div>
     {:else if route === "setup"}
-      <div class="page"><Setup /></div>
+      <div class="page"><Setup bind:this={setupPage} /></div>
     {/if}
   </main>
 </div>
 
-<HelpOverlay open={ui.helpOpen} groups={helpGroups} onclose={() => (ui.helpOpen = false)} />
+<HelpOverlay open={helpOpen} groups={helpGroups} onclose={() => (helpOpen = false)} />
 
 <style>
   .defs {
@@ -297,7 +330,10 @@
     font-weight: 600;
     color: var(--fg-muted);
   }
-  .pages {
+  .navigation {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     justify-self: start;
   }
   .pages a,
@@ -362,6 +398,15 @@
   }
   .error {
     color: var(--fg-error);
+  }
+  .help {
+    padding: 4px;
+    background: transparent;
+    border: 0;
+    color: var(--fg-muted);
+  }
+  .help:hover {
+    color: var(--fg);
   }
   .tools {
     grid-column: 3;

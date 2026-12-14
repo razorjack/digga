@@ -147,7 +147,7 @@ test(
 );
 
 test(
-  "SET-04 hidden labels: one per line, a saved label leaves the queue, and X's labels show here with their ids",
+  "SET-04 hidden labels: one per line, a saved label leaves the queue, and labels hidden in Triage show here with their ids",
   { tag: ["@SET-04", "@P1"] },
   async ({ app }) => {
     const settings = new SettingsPage(app);

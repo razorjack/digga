@@ -96,7 +96,7 @@ without videos), picks one representative release per key (main release, then mo
 videos), orders by strategy and limits. Changing filters or strategy never requires a reload.
 A scope (`src/shared/scope.ts`) narrows the same query to one label's, one artist's or one
 seller's records by Discogs id, or to the releases one dump load added (`load:<id>`); Triage
-digs one with `F` (decisions 83, 84 and 92). A seller's records are the releases the
+digs one with `/` (decisions 83, 84 and 92). A seller's records are the releases the
 `import seller` job read from their shop (`seller_releases`); the release detail carries the
 copies read with them (`seller_listings`), which Triage shows in that seller's scope.
 
@@ -116,7 +116,7 @@ tracks or full sides. Attached links of other pressings are pooled the same way.
 `filters.skipWithoutVideos` asks the same of each release in SQL, so a record passes only when the
 player would have something to play.
 
-Records with nothing to play have a way back. `D` stores `no_audio` together with the video ids
+Records with nothing to play have a way back. `U` stores `no_audio` together with the video ids
 the player had for the release (`no_audio_videos`, from `releaseVideos()`); a dump load, an
 enrich or a pasted link that brings a video outside that list deletes the verdict, so the record
 is in the queue again, while videos that were there and refused to play keep it out. A YouTube link pasted in Triage, or on a record in

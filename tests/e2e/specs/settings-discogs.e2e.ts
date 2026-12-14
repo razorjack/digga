@@ -244,7 +244,7 @@ test.describe("with a Discogs account", () => {
   );
 
   test(
-    "SET-15 Maybe list waits for a saved list, Load shop reads a seller for F",
+    "SET-15 Maybe list waits for a saved list, Load shop reads a seller for the Triage filter",
     { tag: ["@SET-15", "@P2"] },
     async ({ app }) => {
       const settings = new SettingsPage(app);

@@ -118,7 +118,7 @@ test.describe("with the clock", () => {
   test.use({ diggaOptions: { clock: true } });
 
   test(
-    "TRI-03 Space pauses and resumes, the arrows seek by the seek step, 1 to 9 jump and keep a pause, the slider follows",
+    "TRI-03 Space pauses and resumes, the arrows seek by the seek step, 0 to 9 jump and keep a pause, the slider follows",
     { tag: ["@TRI-03", "@P1"] },
     async ({ app }) => {
       const { player } = await app.api.get<Config>("/api/settings");
@@ -161,6 +161,9 @@ test.describe("with the clock", () => {
       await app.page.keyboard.press("5");
       await app.clock.runFor(250);
       await expectPosition(triage, video.seconds / 2, video.seconds);
+      await app.page.keyboard.press("0");
+      await app.clock.runFor(250);
+      await expectPosition(triage, 0, video.seconds);
       await expect(triage.playerStatus("paused")).toBeVisible();
       expect(await app.youtube.audible()).toBeNull();
     },
@@ -305,7 +308,7 @@ test.describe("digging records without audio", () => {
   test.use({ diggaOptions: { labels: [ECHO_CHAMBER.name] } });
 
   test(
-    "TRI-27 a release without videos says so and offers S, Cmd+V and D; verdict keys still work",
+    "TRI-27 a release without videos says so and offers Y, Cmd+V and U; verdict keys still work",
     { tag: ["@TRI-27", "@P1"] },
     async ({ app }) => {
       const triage = new TriagePage(app);
@@ -317,9 +320,9 @@ test.describe("digging records without audio", () => {
         triage.player.getByText("No videos on this release.", { exact: true }),
       ).toBeVisible();
       for (const offer of [
-        "S search YouTube",
+        "Y search YouTube",
         `${commandKeys("V").join("")} paste a YouTube link to play it`,
-        "D mark as no audio",
+        "U mark as no audio",
         "Verdict keys still work.",
       ])
         await expect(triage.player.getByText(offer, { exact: true })).toBeVisible();
@@ -422,7 +425,7 @@ test.describe("digging a run of tracks, with the clock", () => {
   );
 
   test(
-    "TRI-18 Shift+K, Shift+M and Shift+C mark the playing track, the same key clears it, and Tracks lists keep and grail",
+    "TRI-18 Shift+A, Shift+R and Shift+G mark the playing track, the same key clears it, and Tracks lists keep and grail",
     { tag: ["@TRI-18", "@P1"] },
     async ({ app }) => {
       const triage = new TriagePage(app);
@@ -434,7 +437,9 @@ test.describe("digging a run of tracks, with the clock", () => {
       // The mark carries the playing video and the second it had reached, past the start at half.
       const keptVideo = TRACK_RUN.videos[0]!;
       const mark = { releaseId: TRACK_RUN.id, position: kept!.position, videoId: keptVideo.id };
+      const keep = triage.player.getByRole("button", { name: "Keep", exact: true });
       const saved = await triage.markTrack("keep");
+      await expect(keep).toHaveAttribute("aria-pressed", "true");
       expect(saved).toMatchObject({
         ...mark,
         mark: "keep",
@@ -449,6 +454,7 @@ test.describe("digging a run of tracks, with the clock", () => {
         atSeconds: expect.any(Number),
       });
       await expect(triage.trackMark(kept!.position, "keep")).toBeHidden();
+      await expect(keep).toHaveAttribute("aria-pressed", "false");
       await triage.markTrack("keep");
       expect(await triage.nextTrack()).toBe(meh!.position);
       await triage.markTrack("meh");
@@ -460,7 +466,7 @@ test.describe("digging a run of tracks, with the clock", () => {
       await expect(triage.trackMark(grail!.position, "candidate")).toBeVisible();
 
       // Passed, the only record leaves the queue, and nothing plays.
-      await app.page.keyboard.press("n");
+      await app.page.keyboard.press("s");
       await expect(triage.player.getByText("Nothing playing", { exact: true })).toBeVisible();
       await app.page.keyboard.press(trackMarkKey("keep"));
       await expect(triage.messages).toHaveText("Play a track before marking it.");

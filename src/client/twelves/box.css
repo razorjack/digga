@@ -55,9 +55,9 @@
 .box tbody tr:hover {
   background: color-mix(in srgb, var(--surface) 50%, transparent);
 }
-.box tbody tr.selected {
+.box tbody tr[aria-current="true"] {
   background: var(--selected);
 }
-.box .selected td:first-child {
+.box [aria-current="true"] td:first-child {
   box-shadow: inset 3px 0 0 var(--accent-mark);
 }

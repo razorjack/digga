@@ -34,7 +34,7 @@
 
   $effect(() => {
     void selectedKey;
-    table?.querySelector(".selected")?.scrollIntoView({ block: "nearest" });
+    table?.querySelector('tr[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
   });
 
   // E starts the draft from the saved note. The shelf reloads after every save, so the draft
@@ -50,8 +50,13 @@
 
   function onNoteKey(event: KeyboardEvent, track: MarkedTrack): void {
     event.stopPropagation();
+    if (event.isComposing || event.repeat) return;
     if (event.key === "Escape") oncancel();
-    if (event.key !== "Enter") return;
+    if (event.key === "Enter") saveNote(track);
+  }
+
+  function saveNote(track: MarkedTrack): void {
+    if (editingKey !== trackKey(track)) return;
     const note = normalizeNote(draft);
     if (note === track.mark.notes) oncancel();
     else onsave(track, note);
@@ -78,7 +83,6 @@
       <!-- J and K select from the keyboard; the click is the mouse equivalent. -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
       <tr
-        class:selected={isSelected}
         aria-current={isSelected ? "true" : undefined}
         data-release-id={track.mark.releaseId}
         data-position={track.mark.position}
@@ -105,7 +109,7 @@
               maxlength="4000"
               aria-label="Note on the track"
               onkeydown={(event) => onNoteKey(event, track)}
-              onblur={oncancel}
+              onblur={() => saveNote(track)}
             />
           {:else if track.mark.notes}
             <p class="note">{track.mark.notes}</p>
@@ -164,8 +168,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .selected .catno,
-  .selected .pos {
+  [aria-current="true"] .catno,
+  [aria-current="true"] .pos {
     color: var(--fg);
   }
   .title {

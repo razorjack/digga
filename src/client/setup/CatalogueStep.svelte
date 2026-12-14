@@ -1,7 +1,6 @@
 <script lang="ts">
   /** Step 1: what Digga is and what the setup does; the one long download starts here. */
   import { formatBytes } from "../../shared/display.ts";
-  import { isTyping } from "../keymap.ts";
   import Action from "./Action.svelte";
   import type { SetupFlow } from "./flow.svelte.ts";
   import { formatDumpDate, homeRelative } from "./model.ts";
@@ -37,16 +36,7 @@
     if (picked !== null && !pickedMissing) flow.goTo("discogs");
     else if (picked === null && canFetch) void flow.fetchCatalogue();
   }
-
-  function onkeydown(event: KeyboardEvent): void {
-    if (event.key !== "Enter" || isTyping(event) || event.target instanceof HTMLButtonElement)
-      return;
-    event.preventDefault();
-    fetchCatalogue();
-  }
 </script>
-
-<svelte:window {onkeydown} />
 
 <section class="step" aria-labelledby="catalogue-title">
   <h1 id="catalogue-title">Get the catalogue</h1>
@@ -115,7 +105,7 @@
 
     <div class="actions">
       {#if picked}
-        <Action primary keys="Enter" onclick={fetchCatalogue} disabled={flow.busy || pickedMissing}
+        <Action primary advance onclick={fetchCatalogue} disabled={flow.busy || pickedMissing}
           >Continue</Action
         >
         <Action onclick={() => void flow.useDumpFile()} disabled={flow.busy}
@@ -128,12 +118,12 @@
         {/if}
       {:else if flow.download?.status === "running"}
         <p class="quiet">The catalogue is downloading.</p>
-        <Action primary keys="Enter" onclick={fetchCatalogue} disabled={flow.busy}>Continue</Action>
+        <Action primary advance onclick={fetchCatalogue} disabled={flow.busy}>Continue</Action>
       {:else if newest?.downloaded}
         <p class="quiet">You already have the catalogue from {formatDumpDate(newest.date)}.</p>
-        <Action primary keys="Enter" onclick={fetchCatalogue} disabled={flow.busy}>Continue</Action>
+        <Action primary advance onclick={fetchCatalogue} disabled={flow.busy}>Continue</Action>
       {:else if newest}
-        <Action primary keys="Enter" onclick={fetchCatalogue} disabled={!canFetch}
+        <Action primary advance onclick={fetchCatalogue} disabled={!canFetch}
           >Download the catalogue</Action
         >
       {/if}

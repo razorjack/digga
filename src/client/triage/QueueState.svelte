@@ -2,6 +2,7 @@
   import { formatCount, nounFor } from "../../shared/display.ts";
   import { SCOPE_NOUN } from "../../shared/scope.ts";
   import Art from "../components/Art.svelte";
+  import { keys } from "../commands.ts";
   import Key from "../components/Key.svelte";
   import Stamp from "../components/Stamp.svelte";
   import { navigate } from "../router.svelte.ts";
@@ -13,7 +14,7 @@
     settingsError: string | null;
     retryingSettings: boolean;
     queueError: string | null;
-    /** Records passed with N, which a round can go through again. */
+    /** Records passed with S, which a round can go through again. */
     passed: number;
     snoozed: number;
     loadingSnoozed: boolean;
@@ -52,11 +53,11 @@
       <button
         type="button"
         class="button"
-        aria-keyshortcuts="Enter"
+        aria-keyshortcuts={keys.retry.key}
         aria-busy={retryingSettings}
         onclick={onretrysettings}
       >
-        <Key label="Enter" primary aria-hidden="true" /> Try again
+        <Key label={keys.retry.key} primary aria-hidden="true" /> Try again
       </button>
     </p>
   </div>
@@ -65,7 +66,7 @@
     <h1 class="headline">The queue did not load.</h1>
     <p class="quiet">{queueError}</p>
     <p class="quiet">
-      Press <Key label="Enter" /> to try again. If this keeps happening, restart Digga.
+      Press <Key label={keys.retry.key} /> to try again. If this keeps happening, restart Digga.
     </p>
   </div>
 {:else if screen.kind === "waiting-for-load"}
@@ -91,10 +92,10 @@
       <button
         type="button"
         class="button"
-        aria-keyshortcuts=","
+        aria-keyshortcuts={keys.settings.key}
         onclick={() => navigate("settings", "library")}
       >
-        <Key label="," aria-hidden="true" /> Settings
+        <Key label={keys.settings.key} aria-hidden="true" /> Settings
       </button>
     </p>
   </div>
@@ -110,10 +111,10 @@
       <button
         type="button"
         class="button"
-        aria-keyshortcuts=","
+        aria-keyshortcuts={keys.settings.key}
         onclick={() => navigate("settings")}
       >
-        <Key label="," aria-hidden="true" /> Settings
+        <Key label={keys.settings.key} aria-hidden="true" /> Settings
       </button>
     </p>
   </div>
@@ -126,8 +127,13 @@
     <p class="quiet">Try a wider year range or include more formats and countries in Settings.</p>
     <p class="actions">
       {#if passed > 0}
-        <button type="button" class="button" aria-keyshortcuts="N" onclick={ongoround}>
-          <Key label="N" aria-hidden="true" /> Revisit {formatCount(passed)} passed {nounFor(
+        <button
+          type="button"
+          class="button"
+          aria-keyshortcuts={keys.revisit.key}
+          onclick={ongoround}
+        >
+          <Key label={keys.revisit.key} aria-hidden="true" /> Revisit {formatCount(passed)} passed {nounFor(
             passed,
             "record",
           )}
@@ -136,7 +142,7 @@
       {#if screen.scope.kind === "seller"}
         <a href="#/shop/{screen.scope.id}">Shop my wants from this seller</a>
       {/if}
-      <button type="button" class="button" aria-keyshortcuts="Escape" onclick={onleavescope}>
+      <button type="button" class="button" aria-keyshortcuts={keys.back.key} onclick={onleavescope}>
         <Key label="Esc" primary aria-hidden="true" /> Back to the whole queue
       </button>
     </p>
@@ -151,25 +157,35 @@
     </p>
     <p class="actions">
       {#if passed > 0}
-        <button type="button" class="button" aria-keyshortcuts="N" onclick={ongoround}>
-          <Key label="N" primary aria-hidden="true" /> Revisit {formatCount(passed)} passed {nounFor(
-            passed,
-            "record",
-          )}
+        <button
+          type="button"
+          class="button"
+          aria-keyshortcuts={keys.revisit.key}
+          onclick={ongoround}
+        >
+          <Key label={keys.revisit.key} primary aria-hidden="true" /> Revisit {formatCount(passed)} passed
+          {nounFor(passed, "record")}
         </button>
       {/if}
       {#if snoozed > 0}
-        <button type="button" class="button" disabled={loadingSnoozed} onclick={onhearsnoozed}>
+        <button
+          type="button"
+          class="button"
+          disabled={loadingSnoozed}
+          aria-keyshortcuts={keys.snoozed.key}
+          onclick={onhearsnoozed}
+        >
+          <Key label={keys.snoozed.key} aria-hidden="true" />
           Hear the {formatCount(snoozed)} snoozed {nounFor(snoozed, "record")} again
         </button>
       {/if}
       <button
         type="button"
         class="button"
-        aria-keyshortcuts=","
+        aria-keyshortcuts={keys.settings.key}
         onclick={() => navigate("settings")}
       >
-        <Key label="," aria-hidden="true" /> Settings
+        <Key label={keys.settings.key} aria-hidden="true" /> Settings
       </button>
     </p>
   </div>

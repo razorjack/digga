@@ -93,8 +93,7 @@ See `src/client/styles.css` for shared styles and `docs/DECISIONS.md` for the ra
   tabs do the same with their background. A bare `<button>` is for rows and key legends.
 - **Toolbar:** one bar on sleeve across the top of every page, which is also the window's title
   bar in the desktop app (the traffic lights sit in its left end, and its empty space drags the
-  window). Triage, Twelves and Shop form a segmented control. Each page has an icon,
-  label and key. Thin rules separate the counts (dug / to go / ETA / session) in the middle
+  window). Triage, Twelves and Shop form a segmented control. Each page has an icon and label. `V` opens the numbered view chooser. Thin rules separate the counts (dug / to go / ETA / session) in the middle
   of the toolbar. A running dump job shows a label and a small meter. Settings has its own
   button at the right end. The app icon and the stamps carry the name.
   Chrome (toolbar, sidebars, bars pinned to the bottom) is on
@@ -113,7 +112,7 @@ See `src/client/styles.css` for shared styles and `docs/DECISIONS.md` for the ra
   same positions on each record. The right column holds the player, current track, progress
   bar with the start point marked, and playback keys. The last verdict and "Up next" sit at
   the foot of their respective columns. The verdict bar below them has filled key caps for
-  R / A / M / C and quiet ones for secondary actions. The Keys dialog and tooltips explain
+  A / S / R / G and quiet ones for secondary actions. The Keys dialog and tooltips explain
   the verdicts. A key press briefly depresses its button. To fit the smallest desktop window
   (1080 by 680), the player gives up height first. The secondary keys can wrap beside the
   verdicts (decision 209). At 980 px and below, the columns stack.
@@ -123,10 +122,10 @@ See `src/client/styles.css` for shared styles and `docs/DECISIONS.md` for the ra
   current row, playing or cued, gets the flyer bar and a faint tint (`--selected`), as do the
   selected record in Twelves and the selected copy in Shop.
 - **States:** loading, "Space: start listening" before the first gesture, no videos / none will
-  play (with `S` and `D`), a notice for a skipped embed, pending, retried and done wantlist pushes on
+  play (with `Y` and `U`), a notice for a skipped embed, pending, retried and done wantlist pushes on
   the slip, undo ("undone" stamp), queue failed (`Enter` retries), no records loaded, filters
   that match nothing, and the end of the queue: a large ALL DUG stamp with a way to hear the
-  records passed with `N` again, or the snoozed records. A round of snoozed records shows
+  records passed with `S` again, or the snoozed records. A round of snoozed records shows
   a strip above the desk (sleeve, with the flyer bar) counting what is left, with `Esc` back.
 - **Twelves** is a split view. A sidebar on sleeve lists the shelves with their keys and counts,
   the selected one marked like a selected row, and under them a quiet link into Shop; beside it

@@ -4,6 +4,7 @@
   import { JOB_LABEL } from "../../shared/job-display.ts";
   import type { Job } from "../../shared/types.ts";
   import Icon from "../components/Icon.svelte";
+  import { action, keys, type CommandGroup } from "../commands.ts";
   import { commandShortcut } from "../keymap.ts";
   import { loadStatus } from "../load-status.svelte.ts";
   import { getAnchor, guardLeaving, navigate } from "../router.svelte.ts";
@@ -161,16 +162,10 @@
     }
   }
 
-  function onkeydown(event: KeyboardEvent): void {
-    if (leavingFor) return;
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
-      event.preventDefault();
-      void save();
-    }
+  export function shortcuts(): CommandGroup[] {
+    return [{ title: "Settings", commands: [action(keys.save, () => void save(), !leavingFor)] }];
   }
 </script>
-
-<svelte:window {onkeydown} />
 
 <div class="settings">
   <aside class="sidebar">
@@ -276,9 +271,11 @@
             form={formId}
             class="button primary"
             disabled={problems.length > 0 || saving}
-            aria-keyshortcuts="Meta+S Control+S"
+            aria-keyshortcuts={keys.save.aria}
           >
-            Save settings <kbd class="kbd" aria-hidden="true">{commandShortcut("S")}</kbd>
+            Save settings <kbd class="kbd" aria-hidden="true"
+              >{commandShortcut(keys.save.letter)}</kbd
+            >
           </button>
         {/if}
       </div>

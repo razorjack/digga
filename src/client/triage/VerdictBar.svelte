@@ -1,124 +1,76 @@
 <script lang="ts">
   import Key from "../components/Key.svelte";
-  import { STATUS_COPY, STATUS_TONE, type TriageStatus, VERDICT_KEYS } from "../keymap.ts";
+  import { type Command, type VerdictCommand } from "../commands.ts";
+  import { STATUS_TONE } from "../keymap.ts";
 
   let {
-    disabled,
-    hasMaybeList,
+    decisions,
+    skip,
+    scope,
+    undo,
     pressedKey,
-    onjudge,
-    onpass,
-    onhidelabel,
-    onpickscope,
-    onundo,
-    onhelp,
   }: {
-    disabled: boolean;
-    hasMaybeList: boolean;
-    /** The shortcut key pressed a moment ago, in lower case, whose button looks pressed. */
+    decisions: VerdictCommand[];
+    skip: Command;
+    scope: Command;
+    undo: Command;
     pressedKey: string | null;
-    onjudge: (status: TriageStatus) => void;
-    onpass: () => void;
-    onhidelabel: () => void;
-    onpickscope: () => void;
-    onundo: () => void;
-    onhelp: () => void;
   } = $props();
 
-  const judged = $derived(
-    VERDICT_KEYS.filter(
-      (verdict) => verdict.group === "judge" && (hasMaybeList || !verdict.needsMaybeList),
-    ),
-  );
-  const deferred = VERDICT_KEYS.filter((verdict) => verdict.group === "defer");
-  const isPressed = (key: string) => pressedKey === key.toLowerCase();
-  // Buttons never keep focus, so Space always reaches the player instead of the last button clicked.
+  const primary = $derived(decisions.filter((command) => command.verdict.group === "judge"));
+  const secondary = $derived(decisions.filter((command) => command.verdict.group === "defer"));
   const keepFocus = (event: MouseEvent) => event.preventDefault();
 </script>
 
+{#snippet control(command: Command, large: boolean, verdict?: VerdictCommand["verdict"])}
+  <button
+    type="button"
+    class={large ? "button verdict" : ""}
+    class:accent={verdict && STATUS_TONE[verdict.status] === "accent"}
+    class:pressed={pressedKey === command.key}
+    title={command.reason ?? command.label}
+    disabled={!command.available || Boolean(command.reason)}
+    aria-keyshortcuts={command.key}
+    onmousedown={keepFocus}
+    onclick={() => command.run()}
+  >
+    <Key label={command.key} primary={large} size={large ? "lg" : "md"} aria-hidden="true" />
+    <span class="copy">{verdict?.label ?? command.label}</span>
+  </button>
+{/snippet}
+
 <div class="bar" role="group" aria-label="Verdicts">
   <div class="verdicts">
-    {#each judged as verdict (verdict.status)}
-      <button
-        type="button"
-        class="button verdict {STATUS_TONE[verdict.status]}"
-        title={verdict.hint}
-        class:pressed={isPressed(verdict.key)}
-        tabindex="-1"
-        {disabled}
-        aria-keyshortcuts={verdict.key}
-        onmousedown={keepFocus}
-        onclick={() => onjudge(verdict.status)}
-      >
-        <Key label={verdict.key} primary size="lg" aria-hidden="true" />
-        <span class="copy">{STATUS_COPY[verdict.status]}</span>
-      </button>
+    {#each primary as command (command.key)}
+      {@render control(command, true, command.verdict)}
+      {#if command.verdict.status === "accepted"}{@render control(skip, true)}{/if}
     {/each}
   </div>
   <div class="aside">
-    <button
-      type="button"
-      class:pressed={isPressed("N")}
-      tabindex="-1"
-      aria-keyshortcuts="N"
-      onmousedown={keepFocus}
-      onclick={onpass}
-    >
-      <Key label="N" aria-hidden="true" /> next
-    </button>
-    {#each deferred as verdict (verdict.status)}
-      <button
-        type="button"
-        class:pressed={isPressed(verdict.key)}
-        tabindex="-1"
-        {disabled}
-        aria-keyshortcuts={verdict.key}
-        onmousedown={keepFocus}
-        onclick={() => onjudge(verdict.status)}
-      >
-        <Key label={verdict.key} aria-hidden="true" />
-        {STATUS_COPY[verdict.status]}
-      </button>
+    {#each secondary as command (command.key)}
+      {@render control(command, false, command.verdict)}
     {/each}
     <button
       type="button"
-      class:pressed={isPressed("X")}
-      tabindex="-1"
-      {disabled}
-      aria-keyshortcuts="X"
+      class:pressed={pressedKey === scope.key}
+      aria-keyshortcuts={scope.key}
       onmousedown={keepFocus}
-      onclick={onhidelabel}
+      onclick={() => scope.run()}
+      title={scope.label}
     >
-      <Key label="X" aria-hidden="true" /> hide label
+      <Key label={scope.key} aria-hidden="true" /> Filter
     </button>
     <button
       type="button"
-      class:pressed={isPressed("F")}
-      tabindex="-1"
-      aria-keyshortcuts="F"
+      class:pressed={pressedKey === undo.key}
+      aria-keyshortcuts={undo.key}
+      disabled={!undo.available}
+      title={undo.label}
+      aria-label={undo.label}
       onmousedown={keepFocus}
-      onclick={onpickscope}
+      onclick={() => undo.run()}
     >
-      <Key label="F" aria-hidden="true" /> dig label, artist or seller
-    </button>
-    <button
-      type="button"
-      class:pressed={isPressed("Z")}
-      tabindex="-1"
-      aria-keyshortcuts="Z"
-      onmousedown={keepFocus}
-      onclick={onundo}
-    >
-      <Key label="Z" aria-hidden="true" /> undo
-    </button>
-    <button
-      type="button"
-      tabindex="-1"
-      aria-keyshortcuts="?"
-      onmousedown={keepFocus}
-      onclick={onhelp}
-    >
-      <Key label="?" aria-hidden="true" /> keys
+      <Key label={undo.key} aria-hidden="true" /> Undo
     </button>
   </div>
 </div>

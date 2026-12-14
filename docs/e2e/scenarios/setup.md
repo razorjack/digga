@@ -11,14 +11,14 @@ The first run from the default config: fetch, connect with `e2e-token-dj`, keep 
 styles, fill the crate; with the transfer held at `600-to-dig` and its count shown, "Start digging" opens Triage on a
 record; the first verdict is in `/api/export/decisions.json`. Triage reads its queue again when it
 is shown (decision 112). A second test pauses the clock before the picks are saved, which keeps
-Triage from looking again at the end of its queue, and opens Triage with `T` at `100-to-dig`: it
+Triage from looking again at the end of its queue, and opens Triage with `V` then `1` at `100-to-dig`: it
 shows a record
 
 ## SETUP-02
 
 Priority: **P1**.
 
-An empty library opens `#/setup/catalogue`; the toolbar has no links; `T`, `W` and `,` do
+An empty library opens `#/setup/catalogue`; the toolbar has no links; `V` and `,` do
 nothing; the step list marks step 1; the title is "Get the catalogue – Digga setup"
 
 ## SETUP-03
@@ -177,7 +177,7 @@ Priority: **P1**.
 
 Held at `100-to-dig`: "Start digging" is disabled and "ready at 500 records" shows; released to
 `600-to-dig`: enabled once its count shows; Enter and the button open Triage
-(the page; SETUP-01 checks its first record). `T` is also the page key, which works during the load
+(the page; SETUP-01 checks its first record). `V` then `1` opens Triage, which works during the load
 whatever the count (`docs/FIRST_RUN.md`)
 
 ## SETUP-22

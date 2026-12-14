@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { QueueItem, ReleaseDetail } from "../../shared/api.ts";
   import { formatAge, formatCounted, formatCount, formatPrice } from "../../shared/display.ts";
+  import { keys } from "../commands.ts";
   import Key from "../components/Key.svelte";
   import Stamp from "../components/Stamp.svelte";
 
@@ -109,12 +110,12 @@
       <button
         type="button"
         tabindex="-1"
-        aria-keyshortcuts="P"
+        aria-keyshortcuts={keys.price.key}
         disabled={pricing}
         onmousedown={keepFocus}
         onclick={onprice}
       >
-        <Key label="P" size="sm" aria-hidden="true" />
+        <Key label={keys.price.key} size="sm" aria-hidden="true" />
         {enrichedAt === null ? "Check price & videos" : "Refresh"}
       </button>
     </div>

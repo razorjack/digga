@@ -188,9 +188,7 @@
     <p class="problem" role="alert">{flow.error ?? ""}</p>
 
     <div class="actions">
-      <Action primary type="submit" keys="Enter" disabled={flow.busy || !census}
-        >Fill the crate</Action
-      >
+      <Action primary type="submit" advance disabled={flow.busy || !census}>Fill the crate</Action>
       <button type="button" class="back" onclick={() => flow.goTo("discogs")}>Back</button>
     </div>
   </div>

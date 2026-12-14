@@ -1,3 +1,7 @@
+<script lang="ts">
+  import { keys } from "../commands.ts";
+</script>
+
 <details>
   <summary>How Digga uses your Discogs account</summary>
   <ul>
@@ -6,15 +10,14 @@
       usually takes two requests.
     </li>
     <li>
-      Importing your collection, wantlist or a seller’s shop takes one request per 100 items. Press <kbd
-        >I</kbd
-      > in Twelves to import your Maybe list.
+      Importing your collection, wantlist or a seller’s shop takes one request per 100 items. Use
+      “Check the list again” on the Maybe shelf in Twelves to import your list.
     </li>
     <li>
       Want and Grail add records to your Discogs wantlist. Undoing or changing a verdict can remove
       them. Adding other pressings in Twelves also updates your wantlist.
     </li>
-    <li>Press <kbd>P</kbd> to look up the price of the current release.</li>
+    <li>Press <kbd>{keys.price.key}</kbd> to look up the price of the current release.</li>
   </ul>
   <p>
     Digga waits at least 1.1 seconds between requests to stay under the limit of 60 per minute. If

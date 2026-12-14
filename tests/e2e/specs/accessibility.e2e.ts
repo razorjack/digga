@@ -237,7 +237,7 @@ test.describe("a record with a run of tracks", () => {
       expect(await focused(app.page)).toBe("BODY");
       await header.goTo("triage");
 
-      await triage.root.locator('[aria-keyshortcuts="N"]').click();
+      await triage.root.locator('[aria-keyshortcuts="S"]').click();
       expect(await focused(app.page)).toBe("BODY");
       await triage.goRound();
 
@@ -375,7 +375,7 @@ test.describe("the crate", () => {
   test.use({ diggaOptions: { template: "empty", listedDump: "bulk" } });
 
   test(
-    "A11Y-05 the crate's Start digging declares T and Enter",
+    "A11Y-05 the crate's Start digging declares Enter",
     { tag: ["@A11Y-05", "@P2"] },
     async ({ app, fakes }) => {
       test.slow();
@@ -387,7 +387,7 @@ test.describe("the crate", () => {
       await setup.pickStyle("Drum n Bass");
       await setup.fillCrate();
 
-      await expect(setup.startDiggingButton).toHaveAttribute("aria-keyshortcuts", "T Enter");
+      await expect(setup.startDiggingButton).toHaveAttribute("aria-keyshortcuts", "Enter");
     },
   );
 });

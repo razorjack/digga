@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { QueueItem } from "../../shared/api.ts";
   import { formatWait } from "../../shared/display.ts";
+  import { keys } from "../commands.ts";
   import Key from "../components/Key.svelte";
   import Stamp from "../components/Stamp.svelte";
   import { STATUS_COPY, STATUS_TONE, wantlistRetry, type TriageStatus } from "../keymap.ts";
@@ -34,7 +35,7 @@
 <div class="slip" role="group" aria-label="Last action" aria-live="polite" aria-busy={busy}>
   {#if slip === null}
     <p class="quiet">
-      Press <Key label="Z" /> to undo your last action.
+      Press <Key label={keys.undo.key} /> to undo your last action.
     </p>
   {:else}
     {#key slip.id}
@@ -47,7 +48,7 @@
             slam
           />
         {:else if slip.kind === "pass"}
-          <Stamp text="later" tone="muted" seed={slip.item.id} slam />
+          <Stamp text="skipped once" tone="muted" seed={slip.item.id} slam />
         {:else if slip.kind === "label"}
           <Stamp text="label hidden" tone="muted" seed={slip.item.id} slam />
         {:else}
@@ -81,7 +82,7 @@
         {/if}
       </p>
     </div>
-    {#if slip.kind !== "undo"}<span class="undo"><Key label="Z" /> undo</span>{/if}
+    {#if slip.kind !== "undo"}<span class="undo"><Key label={keys.undo.key} /> undo</span>{/if}
   {/if}
 </div>
 

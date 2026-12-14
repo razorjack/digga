@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { verdictBinding } from "../keymap.ts";
+  import { keys } from "../commands.ts";
+
   import { type Config, DISCOGS_CURRENCIES } from "../../shared/config.ts";
   import { formatCounted } from "../../shared/display.ts";
   import type { Job } from "../../shared/types.ts";
@@ -126,9 +129,9 @@
       <h2 id="{id}-discogs-title">Discogs</h2>
       <p>
         Connect with a token to check prices and update your Discogs wantlist. Press <Key
-          label="A"
+          label={verdictBinding("accepted").key}
           size="sm"
-        /> or <Key label="C" size="sm" /> in Triage to add a record.
+        /> or <Key label={verdictBinding("candidate").key} size="sm" /> in Triage to add a record.
       </p>
       <RequestList />
     </header>
@@ -220,7 +223,7 @@
             >{/each}
         </select>
         <span class="hint" id="{id}-currency-hint"
-          >Press <Key label="P" size="sm" /> in Triage to see the lowest price in this currency.</span
+          >Press <Key label={keys.price.key} size="sm" /> in Triage to see the lowest price in this currency.</span
         >
       </div>
       <fieldset class="field" aria-describedby="{id}-alternatives-hint">
@@ -241,9 +244,10 @@
           >
         </div>
         <p class="hint" id="{id}-alternatives-hint">
-          When you press A or C, Digga also adds vinyl pressings of the types you select here. Digga
-          checks that the master, track credits and mix titles match. Use “Add alternative
-          pressings…” in Twelves to review uncertain matches or records you already want.
+          When you press {verdictBinding("accepted").key} or {verdictBinding("candidate").key},
+          Digga also adds vinyl pressings of the types you select here. Digga checks that the
+          master, track credits and mix titles match. Use “Add alternative pressings…” in Twelves to
+          review uncertain matches or records you already want.
         </p>
       </fieldset>
       <div class="field">
@@ -280,8 +284,8 @@
           {#if discogs.listsState === "error"}
             Could not read your lists: {discogs.listsError}.
           {:else}
-            Choose a list to enable <Key label="M" size="sm" />. Maybes are saved in Twelves. Add
-            them to the list yourself on Discogs.{/if}</span
+            Choose a list to enable <Key label={verdictBinding("maybe").key} size="sm" />. Maybes
+            are saved in Twelves. Add them to the list yourself on Discogs.{/if}</span
         >
         {#if usernameUnsaved}
           <span class="hint" id="{id}-lists-username-hint"
@@ -351,7 +355,7 @@
           >
         </div>
         <span class="hint" id="{id}-seller-hint">
-          Press <Key label="F" size="sm" /> in Triage to hear only this seller’s stock. Open
+          Press <Key label={keys.scope.key} size="sm" /> in Triage to hear only this seller’s stock. Open
           <a href="#/shop">Shop my wants</a> to shortlist copies that match your wantlist.</span
         >
       </fieldset>

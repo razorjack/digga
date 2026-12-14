@@ -3,6 +3,7 @@ import { formatPrice } from "../../shared/display.ts";
 import { parseTriageKey } from "../../shared/triage-key.ts";
 import type { TrackMark } from "../../shared/types.ts";
 import { isWantlistVerdict } from "../../shared/wantlist.ts";
+import { verdictBinding } from "../keymap.ts";
 import type { RecordStamp, StampFinish, StampTone, TriageStatus } from "../keymap.ts";
 export type ShelfId =
   | "all"
@@ -70,16 +71,15 @@ export function columnSort(
 }
 
 export const EMPTY: Record<ShelfId, string> = {
-  all: "Press A in Triage to save your first want, or import your Discogs records in Settings.",
-  accepted: "No wants yet. Press A in Triage to save a record here.",
+  all: `Press ${verdictBinding("accepted").key} in Triage to save your first want, or import your Discogs records in Settings.`,
+  accepted: `No wants yet. Press ${verdictBinding("accepted").key} in Triage to save a record here.`,
   wantlist: "No records here yet. Import your wantlist in Settings › Discogs.",
   collection: "No records here yet. Import your collection in Settings › Discogs.",
-  maybe: "No maybes yet. Choose a Maybe list in Settings › Discogs, then press M in Triage.",
-  candidate: "Found a record you’ve been hunting for? Press C in Triage to save it as a grail.",
-  snoozed: "No snoozed records. Press L in Triage to set one aside for later.",
-  tracks:
-    "While a track plays in Triage, press Shift+K to keep it or Shift+C to mark it as a grail.",
-  no_audio: "If none of a record’s videos play, press D in Triage to move it here.",
+  maybe: `No maybes yet. Choose a Maybe list in Settings › Discogs, then press ${verdictBinding("maybe").key} in Triage.`,
+  candidate: `Found a record you’ve been hunting for? Press ${verdictBinding("candidate").key} in Triage to save it as a grail.`,
+  snoozed: `No snoozed records. Press ${verdictBinding("snoozed").key} in Triage to set one aside for later.`,
+  tracks: `While a track plays in Triage, press Shift+${verdictBinding("accepted").key} to keep it or Shift+${verdictBinding("candidate").key} to mark it as a grail.`,
+  no_audio: `If none of a record’s videos play, press ${verdictBinding("no_audio").key} in Triage to move it here.`,
 };
 
 /** The marks the Tracks shelf lists: the finds, not the tracks marked meh. */
@@ -221,7 +221,7 @@ const JUDGED_SHELF: Record<TriageStatus, ShelfId | null> = {
 /** The flash's sentence for a re-judged record: where it went, by the shelf's own name. */
 export function rejudgedSentence(name: string, status: TriageStatus): string {
   const shelf = JUDGED_SHELF[status];
-  if (shelf === null) return `${name} skipped and taken off the shelves.`;
+  if (shelf === null) return `${name} rejected and taken off the shelves.`;
   return `${name} moved to the ${shelfLabel(shelf)} shelf.`;
 }
 
@@ -230,7 +230,7 @@ export function unchangedSentence(item: TwelvesItem, status: TriageStatus): stri
   if (isWantlistVerdict(status) && item.membership.onWantlist)
     return "Already on your Discogs wantlist.";
   const shelf = JUDGED_SHELF[status];
-  if (shelf === null) return "Already skipped.";
+  if (shelf === null) return "Already rejected.";
   return `Already on the ${shelfLabel(shelf)} shelf.`;
 }
 
@@ -304,15 +304,14 @@ export function visibleItems(
 export type ReplayRange = "selected" | "to the end";
 
 /**
- * The visible records a replay hears, those missing from the loaded dump left out. The snoozed
- * shelf always replays to the end, since its replay is the round of snoozed records.
+ * Only records in the loaded dump can play.
  */
 export function replayedItems(
   visible: TwelvesItem[],
-  selection: { index: number; shelf: ShelfId; range: ReplayRange },
+  selection: { index: number; range: ReplayRange },
 ): TwelvesItem[] {
   if (selection.index < 0) return [];
-  const toEnd = selection.range === "to the end" || selection.shelf === "snoozed";
+  const toEnd = selection.range === "to the end";
   const end = toEnd ? visible.length : selection.index + 1;
   return visible.slice(selection.index, end).filter((item) => item.release);
 }

@@ -317,7 +317,7 @@ describe("the flash after re-judging", () => {
       "Kestrel – Day Break moved to the No audio shelf.",
     );
     expect(rejudgedSentence(name, "rejected")).toBe(
-      "Kestrel – Day Break skipped and taken off the shelves.",
+      "Kestrel – Day Break rejected and taken off the shelves.",
     );
   });
 
@@ -329,7 +329,7 @@ describe("the flash after re-judging", () => {
       unchangedSentence({ ...want, membership: { ...want.membership, owned: true } }, "accepted"),
     ).toBe("Already on the Want shelf.");
     expect(unchangedSentence(record(1), "maybe")).toBe("Already on the Maybe shelf.");
-    expect(unchangedSentence(record(1), "rejected")).toBe("Already skipped.");
+    expect(unchangedSentence(record(1), "rejected")).toBe("Already rejected.");
   });
 
   it("writes nothing for a want already on the wantlist, and says so", async () => {
@@ -495,23 +495,20 @@ describe("replayedItems", () => {
   const ids = (items: TwelvesItem[]) => items.map((item) => item.key);
 
   it("replays the selected record alone, or from it to the end of the shelf", () => {
-    expect(ids(replayedItems(shelf, { index: 1, shelf: "all", range: "selected" }))).toEqual([
-      "r:2",
-    ]);
-    expect(ids(replayedItems(shelf, { index: 1, shelf: "all", range: "to the end" }))).toEqual([
-      "r:2",
-      "r:4",
-    ]);
+    expect(ids(replayedItems(shelf, { index: 1, range: "selected" }))).toEqual(["r:2"]);
+    expect(ids(replayedItems(shelf, { index: 1, range: "to the end" }))).toEqual(["r:2", "r:4"]);
   });
 
-  it("starts a round to the end on the snoozed shelf", () => {
-    const replayed = replayedItems(shelf, { index: 0, shelf: "snoozed", range: "selected" });
-    expect(ids(replayed)).toEqual(["r:1", "r:2", "r:4"]);
+  it("plays one selected snoozed record", () => {
+    const snoozed = record(1);
+    snoozed.verdict.status = "snoozed";
+    const replayed = replayedItems([snoozed, record(2)], { index: 0, range: "selected" });
+    expect(ids(replayed)).toEqual(["r:1"]);
   });
 
   it("replays nothing without a selection or a record in the dump", () => {
-    expect(replayedItems(shelf, { index: -1, shelf: "all", range: "to the end" })).toEqual([]);
-    expect(replayedItems(shelf, { index: 2, shelf: "all", range: "selected" })).toEqual([]);
+    expect(replayedItems(shelf, { index: -1, range: "to the end" })).toEqual([]);
+    expect(replayedItems(shelf, { index: 2, range: "selected" })).toEqual([]);
   });
 });
 

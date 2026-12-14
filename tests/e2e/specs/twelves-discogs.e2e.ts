@@ -125,7 +125,7 @@ test.describe("with a Discogs account", () => {
   );
 
   test(
-    "TWL-09 wants missing from the wantlist are marked and counted; A, C and add all push them; A again says so and writes nothing",
+    "TWL-09 wants missing from the wantlist are marked and counted; A, G and add all push them; A again says so and writes nothing",
     { tag: ["@TWL-09", "@P1"] },
     async ({ app, fakes }) => {
       const twelves = new TwelvesPage(app);
@@ -140,7 +140,7 @@ test.describe("with a Discogs account", () => {
       );
       await twelves.open();
       await expect(twelves.wantlistHandoff).toHaveText(
-        "4 records are not on your Discogs wantlist. Press A on a want or C on a grail to add it.",
+        "4 records are not on your Discogs wantlist. Press A on a want or G on a grail to add it.",
       );
       for (const fixture of missing)
         await expect(twelves.record(triageKeyOf(fixture))).toContainText(NOT_ON_WANTLIST);
@@ -339,7 +339,7 @@ test.describe("without a Maybe list", () => {
   test.use({ diggaOptions: { template: "small-account" } });
 
   test(
-    "TWL-10 without a Maybe list, the Maybe shelf points to Settings and I reads nothing",
+    "TWL-10 without a Maybe list, the Maybe shelf points to Settings and M saves nothing",
     { tag: ["@TWL-10", "@P1"] },
     async ({ app }) => {
       const twelves = new TwelvesPage(app);
@@ -355,9 +355,9 @@ test.describe("without a Maybe list", () => {
       await expect(twelves.maybeHandoff).toHaveText(
         "Choose your Discogs Maybe list in Settings › Discogs to see which maybes are on it.",
       );
-      await app.page.keyboard.press("i");
+      await app.page.keyboard.press(judgeKey("maybe"));
       await expect(twelves.messages).toHaveText(
-        "Choose your Discogs Maybe list in Settings › Discogs first.",
+        "To use M, choose your Discogs Maybe list in Settings › Discogs.",
       );
       // The flash comes from the key press itself; nothing was sent for it.
       expect(app.apiRequests().filter((request) => request.includes("/api/jobs/import"))).toEqual(
@@ -373,7 +373,7 @@ test.describe("with a Maybe list", () => {
   });
 
   test(
-    "TWL-10 maybes not on the Discogs Maybe list are counted, and I reads the list",
+    "TWL-10 maybes not on the Discogs Maybe list are counted, and the refresh button reads the list",
     { tag: ["@TWL-10", "@P1"] },
     async ({ app, fakes }) => {
       const twelves = new TwelvesPage(app);

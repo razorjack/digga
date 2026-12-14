@@ -5,6 +5,7 @@ import type {
 import { expectedVerdict, type MarkedTrack, type TwelvesItem } from "../../shared/api.ts";
 import type { Verdict, VerdictStatus } from "../../shared/types.ts";
 import { api as appApi, type Api, isConflict } from "../api.ts";
+import { keys } from "../commands.ts";
 import { Generation, SerialQueue } from "../async.ts";
 import { isTriageStatus, type TriageStatus } from "../keymap.ts";
 import { waitForJob } from "../jobs.ts";
@@ -15,7 +16,6 @@ import { TimedMessage } from "../timed-message.svelte.ts";
 import {
   type ShelfId,
   type SortId,
-  SORTS,
   missingFromWantlist,
   notOnList,
   notOnWantlist,
@@ -35,12 +35,13 @@ type UndoEntry =
   | { kind: "alternatives"; operationIds: string[] }
   | {
       kind: "verdict";
+      title: string;
       previous: Verdict;
       /** What the change saved; undo expects the record to still have it. */
       saved: Verdict;
       wantlist: { releaseIds: number[]; change: "added" | "removed" } | null;
     }
-  | { kind: "note"; key: string; releaseId: number; previous: string | null };
+  | { kind: "note"; title: string; key: string; releaseId: number; previous: string | null };
 
 type WantlistChange = Extract<UndoEntry, { kind: "verdict" }>["wantlist"];
 
@@ -64,7 +65,7 @@ export class TwelvesShelf {
   selectedKey = $state<string | null>(null);
   selectedTrackKey = $state<string | null>(null);
   undoStack = $state.raw<UndoEntry[]>([]);
-  /** I is reading the Discogs Maybe list. */
+  /** Digga is reading the Discogs Maybe list. */
   checking = $state(false);
   /** Records are being added to the Discogs wantlist. */
   pushing = $state(false);
@@ -273,10 +274,18 @@ export class TwelvesShelf {
     }
     this.activity = "Verdict saved. Updating your Discogs wantlist…";
     const wantlist = await this.#syncWantlist(item, status);
-    const entry: UndoEntry = { kind: "verdict", previous, saved, wantlist: wantlist.entry };
+    const entry: UndoEntry = {
+      kind: "verdict",
+      title: nameOf(item),
+      previous,
+      saved,
+      wantlist: wantlist.entry,
+    };
     this.undoStack = [...this.undoStack, entry];
     await this.load();
-    this.showFlash(`${rejudgedSentence(nameOf(item), status)}${wantlist.note} Z undoes it.`);
+    this.showFlash(
+      `${rejudgedSentence(nameOf(item), status)}${wantlist.note} ${keys.undo.key} undoes it.`,
+    );
     if (!this.visible.some((visible) => visible.key === this.selectedKey))
       this.selectedKey = neighbour;
     void stats.refresh();
@@ -302,10 +311,10 @@ export class TwelvesShelf {
       }
       this.undoStack = [
         ...this.undoStack,
-        { kind: "note", key: item.key, releaseId, previous: item.note },
+        { kind: "note", title: nameOf(item), key: item.key, releaseId, previous: item.note },
       ];
       await this.load();
-      this.showFlash(`${note ? "Note saved." : "Note removed."} Z undoes it.`);
+      this.showFlash(`${note ? "Note saved." : "Note removed."} ${keys.undo.key} undoes it.`);
     });
   }
 
@@ -392,7 +401,7 @@ export class TwelvesShelf {
         }));
       }
       await this.load();
-      this.showFlash("Alternative pressings checked. Z undoes the additions.");
+      this.showFlash(`Alternative pressings checked. ${keys.undo.key} undoes the additions.`);
       void stats.refresh();
     });
     return results;
@@ -417,7 +426,7 @@ export class TwelvesShelf {
     await this.load();
     this.showFlash(
       errors.length > 0
-        ? `Could not undo every addition: ${errors.join("; ")}. Press Z to try again.`
+        ? `Could not undo every addition: ${errors.join("; ")}. Press ${keys.undo.key} to try again.`
         : "Additions undone. Your existing wants were kept.",
     );
     void stats.refresh();
@@ -497,13 +506,17 @@ export class TwelvesShelf {
     if (releaseId === null) return;
     this.activity = "Updating your Discogs wantlist…";
     const removal = await this.#removeWantedPressings(item, releaseId);
-    if (removal.entry) this.#rememberRetriedRemoval(verdict, removal.entry);
+    if (removal.entry) this.#rememberRetriedRemoval(verdict, removal.entry, nameOf(item));
     await this.load();
-    this.showFlash(`${nameOf(item)}.${removal.note} Z undoes it.`);
+    this.showFlash(`${nameOf(item)}.${removal.note} ${keys.undo.key} undoes it.`);
     void stats.refresh();
   }
 
-  #rememberRetriedRemoval(verdict: Verdict, removal: NonNullable<WantlistChange>): void {
+  #rememberRetriedRemoval(
+    verdict: Verdict,
+    removal: NonNullable<WantlistChange>,
+    title: string,
+  ): void {
     const previous = this.undoStack.findLast(
       (entry) =>
         entry.kind === "verdict" &&
@@ -522,7 +535,7 @@ export class TwelvesShelf {
     }
     this.undoStack = [
       ...this.undoStack,
-      { kind: "verdict", previous: verdict, saved: verdict, wantlist: removal },
+      { kind: "verdict", title, previous: verdict, saved: verdict, wantlist: removal },
     ];
   }
 
@@ -624,10 +637,5 @@ export class TwelvesShelf {
     } finally {
       this.checking = false;
     }
-  }
-
-  cycleSort(): void {
-    const index = SORTS.findIndex((option) => option.id === this.sort);
-    this.sort = SORTS[(index + 1) % SORTS.length]!.id;
   }
 }

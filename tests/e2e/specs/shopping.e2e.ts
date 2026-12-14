@@ -1,4 +1,4 @@
-import { SHOP_KEYS } from "../../../src/client/keymap.ts";
+import { keys } from "../../../src/client/commands.ts";
 import { PLAYER_STATUS_COPY } from "../../../src/client/player/status.ts";
 import { discogsListingUrl } from "../../../src/shared/discogs-urls.ts";
 import type { ShoppingResponse } from "../../../src/shared/shopping.ts";
@@ -34,6 +34,8 @@ test(
     await app.open("#/twelves");
     await app.page.getByRole("link", { name: /Shop my wants/ }).click();
     await expect(app.page.getByRole("heading", { name: "Shop my wants" })).toBeVisible();
+    await app.page.keyboard.press("/");
+    await expect(app.page.getByLabel("Discogs seller")).toBeFocused();
     await app.page.getByLabel("Discogs seller").fill(SHOPKEEPER.username);
     await app.page.getByRole("button", { name: "Load shop", exact: true }).click();
     const review = app.page.getByRole("region", { name: "Shopping review" });
@@ -43,19 +45,27 @@ test(
     await expect(first).toBeVisible();
     const firstId = Number(await first.getAttribute("data-listing-id"));
     const sellerId = Number(await app.page.getByLabel("Seller", { exact: true }).inputValue());
-    await review.getByRole("button", { name: /Shortlist & next/ }).click();
+    for (const next of ["s", "PageDown"]) {
+      await app.page.keyboard.press(next);
+      await expect(first).not.toHaveAttribute("data-listing-id", String(firstId));
+      await app.page.keyboard.press("PageUp");
+      await expect(first).toHaveAttribute("data-listing-id", String(firstId));
+    }
+    const browsed = await app.api.get<ShoppingResponse>(`/api/shopping/${sellerId}`);
+    expect(browsed.items.every((item) => item.state === "pending")).toBe(true);
+    await review.getByRole("button", { name: /Add to shortlist/ }).click();
     await expect(first).not.toHaveAttribute("data-listing-id", String(firstId));
-    await shoppingDecision(app, SHOP_KEYS.keep);
+    await shoppingDecision(app, keys.keepCopy.key);
     await app.page.getByRole("radio", { name: /^Shortlist / }).check();
     await expect(review.getByRole("button", { name: /Keep & next/ })).toBeEnabled();
     await expect(app.page.getByLabel("Shortlist subtotal")).toContainText("4.50");
     await expect(review.getByRole("list", { name: "Tracklist" })).toBeVisible();
     await expectAccessible(app.page, "Shopping shortlist");
     await app.page.screenshot({ path: testInfo.outputPath("shopping.png"), fullPage: true });
-    await shoppingDecision(app, SHOP_KEYS.keep);
-    await shoppingDecision(app, SHOP_KEYS.skip);
+    await shoppingDecision(app, keys.keepCopy.key);
+    await shoppingDecision(app, keys.rejectCopy.key);
     await expect(app.page.getByLabel("Shortlist subtotal")).toContainText("1 shortlisted");
-    await shoppingDecision(app, SHOP_KEYS.undo);
+    await shoppingDecision(app, keys.undo.key);
     await expect(app.page.getByLabel("Shortlist subtotal")).toContainText("2 shortlisted");
     const selectedId = Number(await first.getAttribute("data-listing-id"));
     expect(await app.expectExternalOpen(() => app.page.keyboard.press("o"))).toBe(
@@ -109,12 +119,12 @@ test(
       method: "PUT",
       path: `/api/shopping/${sellerId}/${listingId}`,
     });
-    await app.page.keyboard.press(SHOP_KEYS.keep.toLowerCase());
+    await app.page.keyboard.press(keys.keepCopy.key.toLowerCase());
     await expect(app.page.getByRole("alert")).toContainText("Not saved:");
     await expect(record).toHaveAttribute("data-listing-id", listingId!);
     await expect(app.page.getByLabel("Shortlist subtotal")).toContainText("0 shortlisted");
     await fault.lift();
-    await shoppingDecision(app, SHOP_KEYS.keep);
+    await shoppingDecision(app, keys.keepCopy.key);
     expect(
       app.apiRequests().filter((request) => request.startsWith("POST /api/verdicts")),
     ).toHaveLength(0);
@@ -153,7 +163,7 @@ test(
         response.request().method() === "POST" &&
         response.url().endsWith(`/releases/${SHOP_PRESSING.id}/enrich`),
     );
-    await app.page.keyboard.press(SHOP_KEYS.refreshAudio.toLowerCase());
+    await app.page.keyboard.press(keys.refreshAudio.key.toLowerCase());
     const response = await refreshed;
     expect(response.ok()).toBe(true);
     await response.finished();

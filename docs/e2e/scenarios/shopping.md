@@ -9,7 +9,8 @@ Priority: **P0**. Target: web and Electron.
 
 Start with the imported account's wants and add the shopkeeper's pressing through the public API.
 Discover **Shop my wants** in Twelves, read the seller through the visible form, and verify two
-matching copies. Shortlist both, then use the second pass to keep one, remove the other and undo.
+matching copies. `S`, `Page Up` and `Page Down` browse them without changing either decision.
+Shortlist both, then use the second pass to keep one, remove the other and undo.
 Verify the currency subtotal, accessible controls, listing handoff, and persistence after relaunch.
 An axe scan covers the selected shortlist view.
 

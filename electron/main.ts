@@ -206,7 +206,9 @@ function quitOnWindowClose(quit: { stopped(): boolean }): void {
 /** Goes to a page of the app, as following one of its links would. */
 function showRoute(route: string): void {
   const window = BrowserWindow.getAllWindows()[0];
-  void window?.webContents.executeJavaScript(`location.hash = ${JSON.stringify(route)}`);
+  void window?.webContents.executeJavaScript(
+    `if (!document.querySelector("dialog[open]")) location.hash = ${JSON.stringify(route)}`,
+  );
 }
 
 /** Opens or closes the page's list of keys, as pressing ? in it does. */

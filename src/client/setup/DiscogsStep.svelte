@@ -3,7 +3,8 @@
   import { DISCOGS_CURRENCIES } from "../../shared/config.ts";
   import { formatCount, formatCounted } from "../../shared/display.ts";
   import { tick } from "svelte";
-  import { isTyping } from "../keymap.ts";
+  import { keys } from "../commands.ts";
+  import { verdictBinding } from "../keymap.ts";
   import { settings } from "../stores.svelte.ts";
   import Action from "./Action.svelte";
   import { describedBy, reportProblem } from "./field-problem.ts";
@@ -67,17 +68,7 @@
       currency: chosenCurrency,
     });
   }
-
-  function onkeydown(event: KeyboardEvent): void {
-    if (event.key !== "Enter" || isTyping(event) || event.target instanceof HTMLButtonElement)
-      return;
-    if (event.target instanceof HTMLElement && event.target.closest("summary")) return;
-    event.preventDefault();
-    continueToSound();
-  }
 </script>
-
-<svelte:window {onkeydown} />
 
 <section class="step" aria-labelledby="discogs-title">
   <header>
@@ -90,10 +81,11 @@
     <ul>
       <li>Import your collection and wantlist to skip records you already own or want.</li>
       <li>
-        Press <kbd>A</kbd> (Want) or <kbd>C</kbd> (Grail) to add a record to your Discogs wantlist.
-        Press <kbd>Z</kbd> to undo.
+        Press <kbd>{verdictBinding("accepted").key}</kbd> (Want) or
+        <kbd>{verdictBinding("candidate").key}</kbd>
+        (Grail) to add a record to your Discogs wantlist. Press <kbd>{keys.undo.key}</kbd> to undo.
       </li>
-      <li>Press <kbd>P</kbd> to check the lowest price on Discogs.</li>
+      <li>Press <kbd>{keys.price.key}</kbd> to check the lowest price on Discogs.</li>
     </ul>
     <p>You can also connect later in Settings.</p>
     <RequestList />
@@ -195,7 +187,7 @@
     <p class="problem" role="alert" id="discogs-error">{flow.error ?? ""}</p>
 
     <div class="actions">
-      <Action primary keys="Enter" onclick={continueToSound} disabled={flow.busy}>Continue</Action>
+      <Action primary advance onclick={continueToSound} disabled={flow.busy}>Continue</Action>
       {#if !connectedAs}
         <Action onclick={() => flow.goTo("sound")}>Skip</Action>
       {/if}

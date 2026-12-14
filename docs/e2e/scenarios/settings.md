@@ -32,7 +32,7 @@ value clears all of it
 
 Priority: **P1**.
 
-Hidden labels: one per line; a saved label leaves the queue; `X`'s labels appear here, and keep
+Hidden labels: one per line; a saved label leaves the queue; labels hidden from the filter picker appear here, and keep
 their Discogs id when the list is edited and saved again
 
 ## SET-05
@@ -143,7 +143,7 @@ Given: `small-account` with a saved token.
 Imports: "From your account" offers Import collection, Import wantlist and Import Maybe list, and no
 history import; Import Maybe list is disabled until a list is saved, not merely chosen; Load shop
 needs a username, reads
-`shopkeeper`, and `F`'s search then offers the seller
+`shopkeeper`, and the `/` search then offers the seller
 
 ## SET-16
 

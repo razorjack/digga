@@ -1,6 +1,8 @@
 <script lang="ts">
   /** The first run (docs/FIRST_RUN.md): four steps from an empty library to digging. */
   import { onDestroy, onMount, untrack } from "svelte";
+  import type { Command, CommandGroup } from "../commands.ts";
+  import { setSetupAction } from "../setup/Action.svelte";
   import Art from "../components/Art.svelte";
   import { getAnchor, navigate } from "../router.svelte.ts";
   import CatalogueStep from "../setup/CatalogueStep.svelte";
@@ -12,6 +14,13 @@
   import SoundStep from "../setup/SoundStep.svelte";
   import { isSetupStep, SETUP_STEPS } from "../setup/steps.ts";
   import { stats } from "../stores.svelte.ts";
+
+  let advance = $state.raw<Command>();
+  setSetupAction((command) => (advance = command));
+
+  export function shortcuts(): CommandGroup[] {
+    return advance ? [{ title: "Setup", commands: [advance] }] : [];
+  }
 
   const flow = new SetupFlow();
   const current = $derived(SETUP_STEPS.findIndex((entry) => entry.step === flow.step));

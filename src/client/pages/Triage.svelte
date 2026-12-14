@@ -13,18 +13,10 @@
   import { api } from "../api.ts";
   import Flash from "../components/Flash.svelte";
   import Key from "../components/Key.svelte";
-  import {
-    hasCommandModifier,
-    isControlKey,
-    NOT_A_VIDEO_LINK,
-    pastedLink,
-    shortcutKey,
-    trackMarkForKey,
-    type TriageStatus,
-    verdictForKey,
-  } from "../keymap.ts";
+  import { action, keys, playerCommands, verdictCommands, type CommandGroup } from "../commands.ts";
+  import { STATUS_COPY, TRACK_MARK_KEYS, type TriageStatus } from "../keymap.ts";
   import { TriagePlayer } from "../player/triage-player.svelte.ts";
-  import { openExternal } from "../router.svelte.ts";
+  import { navigate, openExternal } from "../router.svelte.ts";
   import { errorMessage, settings, stats, ui } from "../stores.svelte.ts";
   import { TimedMessage } from "../timed-message.svelte.ts";
   import PlayerPanel from "../triage/PlayerPanel.svelte";
@@ -142,11 +134,15 @@
   onDestroy(ui.onReplay(hearReplay));
 
   /** Starts a round of the records, or the marked track from its saved moment, Twelves sent. */
+  let shelfRound = $state.raw<Round | null>(null);
+  const fromShelf = $derived(session.round !== null && session.round === shelfRound);
+
   function hearReplay(request: ReplayRequest): void {
     // The new round reads fresh details; another refresh would reset its saved playback.
     wasHidden = false;
     if (request.playback) player.restorePlayback(request.playback);
     session.startRound(request.items);
+    shelfRound = session.round;
     player.show(session.currentDetail, session.nextDetail, session.videosChange);
   }
 
@@ -213,7 +209,7 @@
     void session.hideLabel();
   }
 
-  /** F opened the picker of a label, artist or seller to dig. */
+  /** The filter key opened the picker of a label, artist or seller to dig. */
   let pickingScope = $state(false);
   const recordScopes = $derived(
     session.currentDetail
@@ -224,15 +220,17 @@
   const scopeRemaining = $derived(stats.value?.scopeRemaining ?? null);
   const newRecords = $derived(newRecordsScope(stats.value?.dump.lastLoad ?? null));
 
-  /** Esc ends a round of snoozed records first, then a dig. */
-  function leaveRoundOrScope(): boolean {
-    if (session.round) {
-      session.endRound();
-      return true;
+  function leaveRoundOrScope(): void {
+    if (!session.round) {
+      void session.setScope(null);
+      return;
     }
-    if (!session.scope) return false;
-    void session.setScope(null);
-    return true;
+    const returnToShelf = fromShelf;
+    session.endRound();
+    if (returnToShelf) {
+      ui.restoreShelf = true;
+      navigate("twelves");
+    }
   }
 
   const snoozedCount = $derived(stats.value?.verdicts.snoozed ?? 0);
@@ -274,62 +272,108 @@
 
   function judge(status: TriageStatus): void {
     if (!session.current) return;
-    if (status === "maybe" && !hasMaybeList) {
-      session.showFlash("To use M, choose your Discogs Maybe list in Settings › Discogs.");
-      return;
-    }
     savePendingNote();
     session.judge(status);
   }
 
+  const markProblem = $derived.by(() => {
+    if (!session.current || !player.entry || !player.detail)
+      return "Play a track before marking it.";
+    if (!player.entry.track)
+      return "Can’t mark this video. It doesn’t match a track on the release.";
+    return undefined;
+  });
+
   function markPlaying(mark: TrackMark): void {
     const entry = player.entry;
     const detail = player.detail;
-    if (!entry || !detail) {
-      session.showFlash("Play a track before marking it.");
-      return;
-    }
-    if (!entry.track) {
-      session.showFlash("Can’t mark this video. It doesn’t match a track on the release.");
-      return;
-    }
+    if (!entry?.track || !detail) return;
     const moment = { videoId: entry.video.videoId, atSeconds: Math.round(player.time * 10) / 10 };
     session.markTrack(detail.release.id, entry.track, mark, moment);
   }
 
-  /** Returns false when there is nothing to retry, so Enter keeps its usual meaning. */
-  function retry(): boolean {
-    if (screen.kind === "settings-failed") {
-      void settings.retry();
-      return true;
-    }
-    if (screen.kind === "queue-failed" && settings.value) {
-      const config = settings.value;
-      void session.start(config.queue.limit);
-      return true;
-    }
-    if (session.current && detailError) {
-      session.retryDetail(session.current.id);
-      return true;
-    }
-    return false;
+  function retry(): void {
+    if (screen.kind === "settings-failed") void settings.retry();
+    else if (screen.kind === "queue-failed" && settings.value)
+      void session.start(settings.value.queue.limit);
+    else if (session.current && detailError) session.retryDetail(session.current.id);
   }
 
-  const ACTIONS: Record<string, () => void> = {
-    " ": () => player.toggle(),
-    j: () => player.nextTrack(),
-    k: () => player.previousTrack(),
-    o: () => openReleaseLink("discogs"),
-    s: () => openReleaseLink("youtube"),
-    p: () => void session.price(),
-    n: pass,
-    z: () => session.undo(),
-    x: hideLabel,
-    e: openNote,
-    f: () => {
-      pickingScope = true;
-    },
-  };
+  const last = $derived(session.history.at(-1));
+  const undoLabel = $derived.by(() => {
+    if (!last) return "Undo";
+    if (last.kind === "label") return "Unhide " + last.label.name;
+    const decision = last.kind === "pass" ? "skip" : STATUS_COPY[last.status];
+    return "Undo " + decision + " · " + last.item.title;
+  });
+  const canRetry = $derived(
+    screen.kind === "settings-failed" || screen.kind === "queue-failed" || Boolean(detailError),
+  );
+  const canRevisit = $derived(
+    (screen.kind === "all-dug" || screen.kind === "scope-dug") && session.passed.length > 0,
+  );
+  const canHearSnoozed = $derived(screen.kind === "all-dug" && snoozedCount > 0 && !loadingSnoozed);
+  const decisions = $derived(
+    verdictCommands(judge, { hasMaybeList, available: Boolean(session.current) }),
+  );
+  const skip = $derived(
+    action(canRevisit ? keys.revisit : keys.pass, pass, Boolean(session.current) || canRevisit),
+  );
+  const scope = action(keys.scope, () => (pickingScope = true));
+  const undo = $derived(
+    action({ ...keys.undo, label: undoLabel }, () => session.undo(), Boolean(last)),
+  );
+
+  export function explain(reason: string): void {
+    session.showFlash(reason);
+  }
+
+  export function shortcuts(): CommandGroup[] {
+    const item = session.current;
+    const record = item !== null;
+    const groups: CommandGroup[] = [
+      {
+        title: "Record",
+        paste: record ? (url) => void session.attachVideo(url) : undefined,
+        commands: [
+          ...decisions,
+          skip,
+          undo,
+          scope,
+          action(keys.note, openNote, record),
+          action(keys.retry, retry, canRetry),
+          action(keys.snoozed, () => void hearSnoozed(), canHearSnoozed),
+          action(
+            { ...keys.back, label: fromShelf ? "Return to Twelves" : "Leave round or filter" },
+            leaveRoundOrScope,
+            Boolean(session.scope || session.round),
+          ),
+        ],
+      },
+    ];
+    if (item) {
+      groups.push(playerCommands(player, seekStep), {
+        title: "Release",
+        commands: [
+          action(keys.discogs, () => openReleaseLink("discogs")),
+          action(keys.youtube, () => openReleaseLink("youtube")),
+          action(keys.price, () => void session.price(), !session.pricing.has(item.id)),
+        ],
+      });
+    }
+    groups.push({
+      title: "Mark the playing track",
+      commands: TRACK_MARK_KEYS.map((binding) => ({
+        ...action({ key: binding.shortcut, label: binding.label }, () => markPlaying(binding.mark)),
+        reason: markProblem,
+      })),
+    });
+    return groups;
+  }
+
+  export function highlight(key: string): void {
+    pressedKey.show(key);
+  }
 
   function openReleaseLink(site: "discogs" | "youtube"): void {
     const item = session.current;
@@ -340,65 +384,7 @@
         : youtubeSearchUrl(`${item.artistDisplay} ${item.title}`);
     openExternal(url);
   }
-
-  /** Returns true when the key was a triage shortcut. */
-  function handle(event: KeyboardEvent): boolean {
-    const mark = event.shiftKey ? trackMarkForKey(event.key.toLowerCase()) : null;
-    if (mark) {
-      if (!event.repeat) markPlaying(mark);
-      return true;
-    }
-    const key = shortcutKey(event);
-    if (key === null) return false;
-    if (key === "ArrowLeft" || key === "ArrowRight") {
-      player.seekBy(key === "ArrowLeft" ? -seekStep : seekStep);
-      return true;
-    }
-    // Enter and Esc only count as shortcuts when they have something to do.
-    if (key === "Enter") return !event.repeat && retry();
-    if (key === "Escape") return !event.repeat && leaveRoundOrScope();
-    const shortcut = shortcutFor(key);
-    if (!shortcut) return false;
-    // Holding a key down must not judge a run of releases.
-    if (!event.repeat) {
-      shortcut();
-      pressedKey.show(key);
-    }
-    return true;
-  }
-
-  /** The action of a single-key shortcut, or null when the key is none. */
-  function shortcutFor(key: string): (() => void) | null {
-    if (/^[1-9]$/.test(key)) return () => player.jumpTo(Number(key) / 10);
-    const verdict = verdictForKey(key);
-    if (verdict) return () => judge(verdict.status);
-    return ACTIONS[key] ?? null;
-  }
-
-  /** A YouTube link pasted anywhere on the page belongs to the release on screen. */
-  function onpaste(event: ClipboardEvent): void {
-    if (!active || ui.helpOpen || pickingScope || !session.current) return;
-    const link = pastedLink(event);
-    if (link === null) return;
-    event.preventDefault();
-    if (link.isVideo) void session.attachVideo(link.url);
-    else session.showFlash(NOT_A_VIDEO_LINK);
-  }
-
-  function onkeydown(event: KeyboardEvent): void {
-    if (
-      !active ||
-      ui.helpOpen ||
-      event.defaultPrevented ||
-      isControlKey(event) ||
-      hasCommandModifier(event)
-    )
-      return;
-    if (handle(event)) event.preventDefault();
-  }
 </script>
-
-<svelte:window {onkeydown} {onpaste} />
 
 <div class="triage">
   <ResumeSession {checkpoint} />
@@ -409,17 +395,18 @@
         <span>
           {ROUND_TITLES[session.round.kind]} <b>{formatCount(session.upcoming.length)}</b> of
           {formatCount(session.round.total)} left. A verdict key replaces the saved verdict, and <Key
-            label="N"
+            label={keys.pass.key}
             size="sm"
           /> keeps it.
         </span>
         <button
           type="button"
           class="button quiet"
-          aria-keyshortcuts="Escape"
-          onclick={() => session.endRound()}
+          aria-keyshortcuts={keys.back.key}
+          onclick={leaveRoundOrScope}
         >
-          <Key label="Esc" size="sm" aria-hidden="true" /> Back to the queue
+          <Key label="Esc" size="sm" aria-hidden="true" />
+          {fromShelf ? "Back to Twelves" : "Back to the queue"}
         </button>
       </p>
     {:else if session.scope}
@@ -435,7 +422,7 @@
         <button
           type="button"
           class="button quiet"
-          aria-keyshortcuts="Escape"
+          aria-keyshortcuts={keys.back.key}
           onclick={() => void session.setScope(null)}
         >
           <Key label="Esc" size="sm" aria-hidden="true" /> Back to the whole queue
@@ -478,7 +465,7 @@
             />
           {:else if detailError}
             <p class="state quiet">
-              The tracklist did not load: {detailError}. <Key label="Enter" /> tries again.
+              The tracklist did not load: {detailError}. <Key label={keys.retry.key} /> tries again.
             </p>
           {:else}
             <p class="state quiet">Loading the tracklist…</p>
@@ -509,6 +496,7 @@
         item={session.current}
         detail={session.currentDetail}
         {detailError}
+        onmark={markPlaying}
         startAtFraction={startAt}
         seekStepSeconds={seekStep}
       />
@@ -525,21 +513,13 @@
     </aside>
   </div>
 
-  <VerdictBar
-    disabled={!session.current}
-    {hasMaybeList}
-    pressedKey={pressedKey.text}
-    onjudge={judge}
-    onpass={pass}
-    onhidelabel={hideLabel}
-    onpickscope={() => (pickingScope = true)}
-    onundo={() => session.undo()}
-    onhelp={() => (ui.helpOpen = true)}
-  />
+  <VerdictBar {decisions} {skip} {scope} {undo} pressedKey={pressedKey.text} />
 
   <ScopePicker
     open={pickingScope}
     {recordScopes}
+    label={session.current?.labelName ?? null}
+    onhide={hideLabel}
     {newRecords}
     onpick={(scope) => void session.setScope(scope)}
     onclose={() => (pickingScope = false)}

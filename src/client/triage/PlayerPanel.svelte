@@ -2,9 +2,12 @@
   import { onMount } from "svelte";
   import type { QueueItem, ReleaseDetail } from "../../shared/api.ts";
   import { formatDuration } from "../../shared/display.ts";
+  import type { TrackMark } from "../../shared/types.ts";
+  import { keys, keyCap } from "../commands.ts";
   import CommandKey from "../components/CommandKey.svelte";
   import Flash from "../components/Flash.svelte";
   import Key from "../components/Key.svelte";
+  import { TRACK_MARK_KEYS, verdictBinding } from "../keymap.ts";
   import { PLAYER_STATUS_COPY, SEEKING_COPY } from "../player/status.ts";
   import type { TriagePlayer } from "../player/triage-player.svelte.ts";
 
@@ -16,7 +19,9 @@
     startAtFraction,
     seekStepSeconds,
     mode = "triage",
+    onmark,
   }: {
+    onmark?: (mark: TrackMark) => void;
     mode?: "triage" | "shopping";
     player: TriagePlayer;
     item: QueueItem | null;
@@ -37,6 +42,9 @@
 
   const mine = $derived(detail !== null && player.detail?.release.id === detail.release.id);
   const entry = $derived(mine ? player.entry : null);
+  const currentMark = $derived(
+    detail?.tracks.find((track) => track.heardKey === entry?.track?.heardKey)?.mark,
+  );
   const videoCount = $derived(detail?.videos.length ?? item?.videoCount ?? 0);
   const failedAll = $derived(
     detail !== null &&
@@ -93,18 +101,22 @@
     {#if overlay}
       <div class="overlay" class:solid={overlay.kind !== "gesture"}>
         {#if overlay.kind === "gesture"}
-          <p class="big"><Key label="Space" primary size="lg" /> start listening</p>
+          <p class="big"><Key label={keys.play.key} primary size="lg" /> start listening</p>
         {:else if overlay.kind === "no_audio"}
           <p class="title">{overlay.title}</p>
           {#if mode === "triage"}
             <p class="options">
-              <span><Key label="S" /> search YouTube</span>
-              <span><CommandKey key="V" /> paste a YouTube link to play it</span>
-              <span><Key label="D" /> mark as no audio</span>
+              <span><Key label={keys.youtube.key} /> search YouTube</span>
+              <span><CommandKey key={keys.paste.letter} /> paste a YouTube link to play it</span>
+              <span><Key label={verdictBinding("no_audio").key} /> mark as no audio</span>
             </p>
             <p class="small">Verdict keys still work.</p>
           {:else}
-            <p class="small">You can still shortlist or skip this copy, or open it on Discogs.</p>
+            <p class="options">
+              <span><Key label={keys.youtube.key} /> search YouTube</span>
+              <span><Key label={keys.refreshAudio.key} /> refresh audio</span>
+              <span><Key label={keys.discogs.key} /> open listing</span>
+            </p>
           {/if}
         {:else}
           <p class="title">{overlay.title}</p>
@@ -150,14 +162,34 @@
   </div>
 
   <div class="keys">
-    <span><Key label="Space" /> play</span>
-    <span><Key label="J" /><Key label="K" /> track</span>
-    <span><Key label="←" /><Key label="→" /> {seekStepSeconds} s</span>
-    <span><Key label="1–9" /> jump</span>
-    <span><Key label="O" /> Discogs</span>
-    {#if mode === "triage"}<span><Key label="E" /> note</span>{/if}
+    <span><Key label={keys.play.key} /> play</span>
+    <span><Key label={keyCap(keys.previous.key)} /><Key label={keyCap(keys.next.key)} /> track</span
+    >
+    <span
+      ><Key label={keyCap(keys.rewind.key)} /><Key label={keyCap(keys.forward.key)} />
+      {seekStepSeconds} s</span
+    >
+    <span><Key label={keys.jump.key + "–" + keys.jump.aliases.at(-1)} /> jump</span>
+    <span><Key label={keys.discogs.key} /> Discogs</span>
+    {#if mode === "triage"}<span><Key label={keys.note.key} /> note</span>{/if}
   </div>
 
+  {#if onmark && entry?.track}
+    <div class="keys marks" role="group" aria-label="Mark the playing track">
+      {#each TRACK_MARK_KEYS as binding (binding.mark)}
+        <button
+          type="button"
+          aria-keyshortcuts={binding.shortcut}
+          aria-pressed={currentMark === binding.mark}
+          onmousedown={(event) => event.preventDefault()}
+          onclick={() => onmark?.(binding.mark)}
+        >
+          <Key label={keyCap(binding.shortcut)} size="sm" aria-hidden="true" />
+          {binding.label}
+        </button>
+      {/each}
+    </div>
+  {/if}
   <Flash message={player.notice} label="Player notices" />
 </section>
 
@@ -319,5 +351,15 @@
     margin-top: 4px;
     color: var(--fg-muted);
     font-size: var(--text-sm);
+  }
+  .marks button {
+    background: none;
+    color: inherit;
+    border: 0;
+    padding: 0;
+  }
+  .marks button:is([aria-pressed="true"], :hover),
+  :global(.shift-held) .marks button {
+    color: var(--fg-accent);
   }
 </style>

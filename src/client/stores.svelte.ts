@@ -3,6 +3,7 @@ import type { ColorScheme, Config } from "../shared/config.ts";
 import type { ReplayRequest } from "../shared/replay.ts";
 import type { ScopeRef } from "../shared/scope.ts";
 import { api } from "./api.ts";
+import type { ShelfId, SortId } from "./twelves/model.ts";
 import { SerialQueue } from "./async.ts";
 
 export function errorMessage(error: unknown): string {
@@ -148,8 +149,16 @@ export const stats = new StatsStore();
 export const settings = new SettingsStore();
 
 class UiStore {
-  /** The ? overlay is open; page shortcuts stay quiet while it is. */
-  helpOpen = $state(false);
+  shelfPosition: {
+    shelf: ShelfId;
+    sort: SortId;
+    query: string;
+    selectedKey: string | null;
+    selectedTrackKey: string | null;
+    index: number;
+    scrollTop: number;
+  } | null = null;
+  restoreShelf = false;
   #replay: ((request: ReplayRequest) => void) | null = null;
 
   /** Triage hears the records or bookmarked track Twelves hands it; returns what stops it. */

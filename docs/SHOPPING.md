@@ -1,6 +1,6 @@
 # Shopping from one seller
 
-Open **Shop** (`H`) from the toolbar, **Shop my wants** from Twelves, or the shopping link in a
+Open **Shop** (`V` then `3`) from the toolbar, **Shop my wants** from Twelves, or the shopping link in a
 seller's Triage scope. Choose a previously imported seller or enter a Discogs username and read
 their shop. **Refresh my wantlist** imports the connected account's current wants.
 
@@ -13,7 +13,8 @@ equivalent title spellings `Rmx` and `Remix`. If a track still has no video, **R
 reads the selected release's current video links from Discogs. A failed refresh keeps the cached
 audio playable; refreshing does not change your shopping decision.
 
-`A` shortlists the copy and advances; `R` skips it for shopping. Neither changes the Discogs
+`S` or `Page Down` moves to the next copy without deciding. `Page Up` goes back.
+`A` shortlists the copy and advances. `R` rejects it for shopping. Neither changes the Discogs
 wantlist or the record's Triage verdict. Every decision saves before advancing. `Z` undoes a
 decision during the current visit. **Skipped** keeps passed copies available for reconsideration.
 

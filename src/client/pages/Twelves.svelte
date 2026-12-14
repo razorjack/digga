@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import type { MarkedTrack, TwelvesItem } from "../../shared/api.ts";
   import { discogsReleaseUrl } from "../../shared/discogs-urls.ts";
   import { formatCount, formatCounted, formatDay } from "../../shared/display.ts";
@@ -12,20 +12,21 @@
   import Key from "../components/Key.svelte";
   import Stamp from "../components/Stamp.svelte";
   import {
-    hasCommandModifier,
-    isControlKey,
-    NOT_A_VIDEO_LINK,
-    pastedLink,
-    shortcutKey,
-    STATUS_COPY,
-    verdictForKey,
-  } from "../keymap.ts";
-  import { youtubeSearchUrl } from "../../shared/youtube.ts";
+    action,
+    keys,
+    leaveRadioGroup,
+    releasePointerFocus,
+    keyCap,
+    verdictCommands,
+    type CommandGroup,
+  } from "../commands.ts";
+  import { STATUS_COPY, verdictBinding, isTriageStatus } from "../keymap.ts";
   import { navigate, openExternal } from "../router.svelte.ts";
   import { settings, ui } from "../stores.svelte.ts";
   import AlternativePressings from "../twelves/AlternativePressings.svelte";
   import { canExpandWants } from "../twelves/alternatives.svelte.ts";
   import { alternativesEnabled } from "../../shared/alternative-pressings.ts";
+  import { youtubeSearchUrl } from "../../shared/youtube.ts";
   import { TwelvesShelf } from "../twelves/shelf.svelte.ts";
   import Pager from "../twelves/Pager.svelte";
   import TrackTable from "../twelves/TrackTable.svelte";
@@ -46,6 +47,7 @@
     yearAndCountry,
     type ReplayRange,
   } from "../twelves/model.ts";
+  const shelfKeys = [keys.shelves.key, ...keys.shelves.aliases];
   const twelves = new TwelvesShelf();
   let alternativeItems = $state<TwelvesItem[] | null>(null);
   const expandable = $derived(twelves.visible.filter(canExpandWants));
@@ -65,9 +67,30 @@
       twelves.shelf === "candidate" ||
       (twelves.shelf === "all" && twelves.wantsPending.length > 0),
   );
+  let shelfArea: HTMLDivElement;
+  let closed = false;
+  async function loadShelf(): Promise<void> {
+    const position = ui.restoreShelf ? ui.shelfPosition : null;
+    ui.restoreShelf = false;
+    await twelves.load();
+    if (!position || closed) return;
+    twelves.shelf = position.shelf;
+    twelves.sort = position.sort;
+    twelves.query = position.query;
+    twelves.selectedKey = position.selectedKey;
+    twelves.selectedTrackKey = position.selectedTrackKey;
+    const index = onTracks ? twelves.selectedTrackIndex : twelves.selectedIndex;
+    if (index < 0) twelves.move(position.index);
+    await tick();
+    if (!closed && index >= 0) shelfArea.scrollTop = position.scrollTop;
+  }
+
   onMount(() => {
-    void twelves.load();
-    return () => twelves.destroy();
+    void loadShelf();
+    return () => {
+      closed = true;
+      twelves.destroy();
+    };
   });
   let editingKey = $state<string | null>(null);
 
@@ -84,7 +107,7 @@
       ? "record is not on your Discogs wantlist."
       : "records are not on your Discogs wantlist.",
   );
-  /** The notice about the Maybe list is on screen; with a list chosen it holds the `I` button. */
+
   const showsMaybeNotice = $derived(
     twelves.shelf === "maybe" || (twelves.shelf === "all" && twelves.pending > 0),
   );
@@ -107,17 +130,24 @@
 
   $effect(() => {
     void twelves.selectedKey;
-    table?.querySelector(".selected")?.scrollIntoView({ block: "nearest" });
+    table?.querySelector('tr[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
   });
 
-  /**
-   * Enter hears the selected marked track or record in Triage, Shift+Enter the records from the
-   * selected one to the end of the shelf. On the snoozed shelf both start a round from the selection.
-   */
   function hearAgain(range: ReplayRange): void {
     const request =
       twelves.shelf === "tracks" ? selectedTrackReplay() : selectedRecordsReplay(range);
     if (!request) return;
+    const { shelf, sort, query, selectedKey, selectedTrackKey } = twelves;
+    const index = onTracks ? twelves.selectedTrackIndex : twelves.selectedIndex;
+    ui.shelfPosition = {
+      shelf,
+      sort,
+      query,
+      selectedKey,
+      selectedTrackKey,
+      index,
+      scrollTop: shelfArea.scrollTop,
+    };
     ui.replay(request);
     navigate("triage");
   }
@@ -132,8 +162,8 @@
   }
 
   function selectedRecordsReplay(range: ReplayRange): ReplayRequest | null {
-    const { visible, selectedIndex: index, shelf } = twelves;
-    const items = replayedItems(visible, { index, shelf, range });
+    const { visible, selectedIndex: index } = twelves;
+    const items = replayedItems(visible, { index, range });
     if (items.length === 0) {
       twelves.showFlash("Load this record into your library to play it in Triage.");
       return null;
@@ -150,6 +180,7 @@
   const focusOnMount = (input: HTMLInputElement) => input.focus();
 
   function saveNote(item: TwelvesItem): void {
+    if (editingKey !== item.key) return;
     editingKey = null;
     const note = normalizeNote(noteDraft);
     if (note !== item.note) twelves.saveNote(item, note);
@@ -158,6 +189,7 @@
   /** Enter saves the note and Esc cancels it; no key in the field reaches the page's shortcuts. */
   function onNoteKey(event: KeyboardEvent, item: TwelvesItem): void {
     event.stopPropagation();
+    if (event.isComposing || event.repeat) return;
     if (event.key === "Enter") saveNote(item);
     if (event.key === "Escape") editingKey = null;
   }
@@ -167,106 +199,103 @@
     twelves.saveTrackNote(track, note);
   }
 
-  const ACTIONS: Record<string, () => void> = {
-    j: () => twelves.move(1),
-    ArrowDown: () => twelves.move(1),
-    k: () => twelves.move(-1),
-    ArrowUp: () => twelves.move(-1),
-    ArrowLeft: () => twelves.turnPage(-1),
-    ArrowRight: () => twelves.turnPage(1),
-    s: () => twelves.cycleSort(),
-    "/": () => filterInput?.focus(),
-    z: () => void twelves.undo(),
-    i: () => void twelves.checkList(),
-    Enter: () => hearAgain("selected"),
-    "Shift+Enter": () => hearAgain("to the end"),
-  };
-
-  /** Moving keys repeat while held; every other key acts once per press. */
-  const REPEATING_KEYS = new Set(["j", "k", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
-
-  function onkeydown(event: KeyboardEvent): void {
-    if (
-      alternativeItems !== null ||
-      ui.helpOpen ||
-      event.defaultPrevented ||
-      isControlKey(event) ||
-      hasCommandModifier(event)
-    )
-      return;
-    const key = shortcutKey(event);
-    if (key === null) return;
-    if (event.repeat && !REPEATING_KEYS.has(key)) {
-      event.preventDefault();
-      return;
-    }
-    if (runShortcut(key)) event.preventDefault();
+  export function explain(reason: string): void {
+    twelves.showFlash(reason);
   }
 
-  function runShortcut(key: string): boolean {
-    const shelfIndex = /^[1-9]$/.test(key) ? Number(key) - 1 : -1;
-    if (shelfIndex >= 0) {
-      twelves.shelf = SHELVES[shelfIndex]!.id;
-      return true;
-    }
-    const action = ACTIONS[key];
-    if (action) {
-      action();
-      return true;
-    }
-    return selectedShortcut(key);
+  const editable = $derived(
+    twelves.selected?.verdict && isTriageStatus(twelves.selected.verdict.status),
+  );
+  const undoLabel = $derived.by(() => {
+    const last = twelves.undoStack.at(-1);
+    if (!last) return "Undo";
+    if (last.kind === "note") return "Undo note edit · " + last.title;
+    if (last.kind === "alternatives") return "Undo adding alternative pressings";
+    return "Restore " + STATUS_COPY[last.previous.status] + " · " + last.title;
+  });
+
+  const decisions = $derived(
+    verdictCommands(
+      (status) => {
+        if (twelves.selected) twelves.rejudge(twelves.selected, status);
+      },
+      { hasMaybeList, blocked: verdictRestriction() },
+    ),
+  );
+
+  export function shortcuts(): CommandGroup[] {
+    const groups: CommandGroup[] = [
+      {
+        title: "Twelves",
+        commands: [
+          action(keys.shelves, (key) => (twelves.shelf = SHELVES[Number(key) - 1]!.id)),
+          action(keys.filter, () => filterInput?.focus()),
+          action(
+            { ...keys.back, label: "Clear filter" },
+            () => (twelves.query = ""),
+            Boolean(twelves.query),
+          ),
+          action(keys.rowUp, () => twelves.move(-1), hasRows),
+          action(keys.rowDown, () => twelves.move(1), hasRows),
+          action(keys.pageUp, () => twelves.turnPage(-1), page.count > 1),
+          action(keys.pageDown, () => twelves.turnPage(1), page.count > 1),
+          action(
+            { ...keys.undo, label: undoLabel },
+            () => void twelves.undo(),
+            twelves.undoStack.length > 0 || twelves.pendingChanges > 0,
+          ),
+        ],
+      },
+    ];
+    if (!hasRows) return groups;
+    groups.push(selectionCommands(), { title: "Verdicts", commands: decisions });
+    return groups;
   }
 
-  function selectedShortcut(key: string): boolean {
-    if (onTracks) return trackShortcut(key);
+  function selectionCommands(): CommandGroup {
     const selected = twelves.selected;
-    if (!selected) return false;
-    if (key === "o" && selected.release) {
-      openExternal(discogsReleaseUrl(selected.release.id));
-      return true;
-    }
-    if (key === "y" && selected.release) {
-      openExternal(youtubeSearchUrl(`${selected.release.artistDisplay} ${selected.release.title}`));
-      return true;
-    }
-    if (key === "e") {
-      startEditing(selected);
-      return true;
-    }
-    const verdict = verdictForKey(key);
-    if (!verdict) return false;
-    twelves.rejudge(selected, verdict.status);
-    return true;
-  }
-
-  function trackShortcut(key: string): boolean {
     const track = twelves.selectedTrack;
-    if (!track) return false;
-    if (key === "o" && track.release) {
-      openExternal(discogsReleaseUrl(track.release.id));
-      return true;
-    }
-    if (key === "e") {
-      editingKey = trackKey(track);
-      return true;
-    }
-    if (!verdictForKey(key)) return false;
-    twelves.showFlash("Mark tracks as you listen in Triage.");
-    return true;
+    const release = onTracks ? track?.release : selected?.release;
+    return {
+      title: onTracks ? "Track" : "Record",
+      paste: !onTracks && selected ? (url) => twelves.attachVideo(selected, url) : undefined,
+      commands: [
+        action(keys.replay, () => hearAgain("selected")),
+        action(keys.replayFrom, () => hearAgain("to the end"), !onTracks),
+        action(keys.note, editSelection),
+        action(
+          keys.discogs,
+          () => {
+            if (release) openExternal(discogsReleaseUrl(release.id));
+          },
+          Boolean(release),
+        ),
+        action(
+          keys.youtube,
+          () => {
+            if (release)
+              openExternal(youtubeSearchUrl(release.artistDisplay + " " + release.title));
+          },
+          !onTracks && Boolean(release),
+        ),
+      ],
+    };
   }
 
-  /** A copied YouTube link goes on the selected record's release. */
-  function onpaste(event: ClipboardEvent): void {
-    const selected = twelves.selected;
-    if (alternativeItems !== null || ui.helpOpen || onTracks || !selected) return;
-    const link = pastedLink(event);
-    if (link === null) return;
-    event.preventDefault();
-    if (link.isVideo) twelves.attachVideo(selected, link.url);
-    else twelves.showFlash(NOT_A_VIDEO_LINK);
+  function verdictRestriction(): string | undefined {
+    if (onTracks) return "Mark tracks as you listen in Triage.";
+    if (!editable)
+      return "This record comes from your Discogs wantlist or collection. Change it on Discogs, or judge it when Triage plays it.";
+    return undefined;
+  }
+
+  function editSelection(): void {
+    if (onTracks && twelves.selectedTrack) editingKey = trackKey(twelves.selectedTrack);
+    else if (twelves.selected) startEditing(twelves.selected);
   }
 
   function onFilterKey(event: KeyboardEvent): void {
+    if (event.isComposing || event.repeat) return;
     if (event.key === "Escape" || event.key === "Enter") {
       if (event.key === "Escape") twelves.query = "";
       (event.currentTarget as HTMLInputElement).blur();
@@ -275,8 +304,6 @@
   }
 </script>
 
-<svelte:window {onkeydown} {onpaste} />
-
 {#snippet emptyShelf()}
   {#if twelves.query}
     <p class="empty">Nothing matches “{twelves.query}”.</p>
@@ -284,8 +311,8 @@
     <div class="empty">
       <Art name="crate" size={160} />
       <p>
-        {#if twelves.shelf === "maybe" && hasMaybeList}No maybes yet. Press M in Triage to save one
-          here.{:else}{EMPTY[twelves.shelf]}{/if}
+        {#if twelves.shelf === "maybe" && hasMaybeList}No maybes yet. Press {verdictBinding("maybe")
+            .key} in Triage to save one here.{:else}{EMPTY[twelves.shelf]}{/if}
       </p>
     </div>
   {/if}
@@ -311,13 +338,15 @@
         <label class="sidebar-item">
           <input
             type="radio"
+            onclick={releasePointerFocus}
+            onkeydown={leaveRadioGroup}
             class="visually-hidden"
             name="shelf"
             value={option.id}
-            aria-keyshortcuts={String(index + 1)}
+            aria-keyshortcuts={shelfKeys[index]!}
             bind:group={twelves.shelf}
           />
-          <Key label={String(index + 1)} size="sm" aria-hidden="true" />
+          <Key label={shelfKeys[index]!} size="sm" aria-hidden="true" />
           <span class="shelf-label">{option.label}</span>
           <span class="count figures">{formatCount(twelves.counts[option.id])}</span>
         </label>
@@ -341,17 +370,19 @@
             onkeydown={onFilterKey}
             placeholder="artist, title, label, cat no"
             aria-label="Filter"
-            aria-keyshortcuts="/"
+            aria-keyshortcuts={keys.filter.key}
           />
-          <Key label="/" size="sm" aria-hidden="true" />
+          <Key label={keys.filter.key} size="sm" aria-hidden="true" />
         </label>
-        <fieldset class="sort" aria-keyshortcuts="S">
-          <legend><Key label="S" size="sm" aria-hidden="true" /> Sort</legend>
+        <fieldset class="sort">
+          <legend>Sort</legend>
           <div class="segments">
             {#each SORTS as option (option.id)}
               <label>
                 <input
                   type="radio"
+                  onclick={releasePointerFocus}
+                  onkeydown={leaveRadioGroup}
                   class="visually-hidden"
                   name="sort"
                   value={option.id}
@@ -384,7 +415,7 @@
     </div>
 
     <div class="shelf-area">
-      <div class="shelf">
+      <div class="shelf" bind:this={shelfArea}>
         {#if showsMaybeNotice}
           <div class="handoff">
             {#if !hasMaybeList}
@@ -396,7 +427,8 @@
                 {#if twelves.pending > 0}
                   <b>{formatCount(twelves.pending)}</b>
                   {twelves.pending === 1 ? "maybe is" : "maybes are"} not on your Discogs Maybe list yet.
-                  Press <Key label="O" /> to open the release on Discogs, then choose “Add to list”.
+                  Press <Key label={keys.discogs.key} /> to open the release on Discogs, then choose “Add
+                  to list”.
                 {:else if twelves.visible.length > 0}
                   Every maybe here is on your Discogs Maybe list.{:else}Check for new records on
                   your Discogs Maybe list.
@@ -406,10 +438,8 @@
                 type="button"
                 class="button"
                 disabled={twelves.checking}
-                aria-keyshortcuts="I"
                 onclick={() => void twelves.checkList()}
               >
-                <Key label="I" aria-hidden="true" />
                 {twelves.checking ? "Reading your Discogs Maybe list…" : "Check the list again"}
               </button>
             {/if}
@@ -421,8 +451,9 @@
             <p>
               {#if twelves.wantsPending.length > 0}
                 <b>{formatCount(twelves.wantsPending.length)}</b>
-                {wantsPendingText} Press <Key label="A" /> on a want or <Key label="C" /> on a grail to
-                add it.
+                {wantsPendingText} Press <Key label={verdictBinding("accepted").key} /> on a want or <Key
+                  label={verdictBinding("candidate").key}
+                /> on a grail to add it.
               {:else}
                 Everything here is on your Discogs wantlist.
               {/if}
@@ -446,10 +477,9 @@
         {#if twelves.shelf === "no_audio" && twelves.counts.no_audio > 0}
           <div class="handoff">
             <p>
-              Press <Key label="Y" /> to search YouTube. Copy a video link and paste it here with <CommandKey
-                key="V"
-              /> to return the record to the queue. A catalogue update can also bring it back if Discogs
-              has a new video.
+              Press <Key label={keys.youtube.key} /> to search YouTube. Copy a video link and paste it
+              here with <CommandKey key={keys.paste.letter} /> to return the record to the queue. A catalogue
+              update can also bring it back if Discogs has a new video.
             </p>
           </div>
         {/if}
@@ -457,8 +487,10 @@
         {#if twelves.shelf === "snoozed" && twelves.counts.snoozed > 0}
           <div class="handoff">
             <p>
-              Press <Key label="Enter" /> to replay from the selected record in Triage. Choose a new verdict
-              or press <Key label="N" /> to keep it snoozed.
+              Press <Key label={keys.replay.key} /> to replay this record or <Key
+                label={keyCap(keys.replayFrom.key)}
+              /> to play from here. Choose a new verdict or press <Key label={keys.pass.key} /> to keep
+              it snoozed.
             </p>
           </div>
         {/if}
@@ -515,7 +547,6 @@
                 <!-- J and K select from the keyboard; the click is the mouse equivalent. -->
                 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
                 <tr
-                  class:selected={isSelected}
                   aria-current={isSelected ? "true" : undefined}
                   data-triage-key={item.key}
                   data-release-id={release?.id}
@@ -557,7 +588,7 @@
                         maxlength="4000"
                         aria-label="Note"
                         onkeydown={(event) => onNoteKey(event, item)}
-                        onblur={() => (editingKey = null)}
+                        onblur={() => saveNote(item)}
                       />
                     {:else if item.note}
                       <p class="note">{item.note}</p>
@@ -614,27 +645,26 @@
 
     <footer class="foot">
       <p class="hints" hidden={!hasRows}>
-        <span><Key label="J" /><Key label="K" /> move</span>
-        <span><Key label="O" /> Discogs</span>
-        <span><Key label="E" /> note</span>
-        {#if !onTracks}
-          <span
-            ><Key label="A" /><Key label="M" /><Key label="C" /><Key label="R" /><Key label="L" /> change
-            verdict</span
+        <span
+          ><Key label={keyCap(keys.rowUp.key)} /><Key label={keyCap(keys.rowDown.key)} /> move</span
+        >
+        <span><Key label={keys.discogs.key} /> Discogs</span>
+        <span><Key label={keys.note.key} /> note</span>
+        {#if !onTracks && editable}
+          <span class="extra"
+            >{#each decisions as binding (binding.key)}
+              {#if !binding.reason}<Key label={binding.key} />{/if}
+            {/each} verdict</span
           >
-          {#if hasMaybeList && !showsMaybeNotice}
-            <span class="extra"><Key label="I" /> check Maybe list</span>
-          {/if}
         {/if}
-        {#if twelves.shelf === "no_audio"}
-          <span><Key label="Y" /> YouTube</span>
-          <span><CommandKey key="V" /> attach a link</span>
+        {#if !onTracks}
+          <span><Key label={keys.youtube.key} /> YouTube</span>
         {/if}
-        <span><Key label="Enter" /> hear again</span>
-        {#if !onTracks && twelves.shelf !== "snoozed"}
-          <span class="extra"><Key label="⇧Enter" /> play from here</span>
+        <span><Key label={keys.replay.key} /> hear again</span>
+        {#if !onTracks}
+          <span class="extra"><Key label={keyCap(keys.replayFrom.key)} /> play from here</span>
         {/if}
-        <span><Key label="Z" /> undo</span>
+        {#if twelves.undoStack.length}<span><Key label={keys.undo.key} /> {undoLabel}</span>{/if}
       </p>
       <div class="status">
         {#if page.count > 1}
@@ -830,7 +860,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .selected .catno {
+  [aria-current="true"] .catno {
     color: var(--fg);
   }
   .who a {

@@ -140,7 +140,7 @@ Settings… (⌘,), the File, Edit and Window roles (Edit gives copy and paste i
 macOS), a View menu and a Library menu. On Windows and Linux, File holds Settings… and Quit.
 
 On Linux the window hides its menu bar for good (decision 195): every item repeats a key of the
-page (`,`, `T`, `W`, `?`), opens a Settings tab, quits, which closing the window does too, or edits
+page (`,`, the `V` chooser, `?`), opens a Settings tab, quits, which closing the window does too, or edits
 text. The menu stays set, so its shortcuts, Edit's included, still work: real Ctrl+2 and Ctrl+1 key
 presses, sent with `ydotool` to the window with its bar hidden, showed Twelves and Triage
 (2026-10-18). Alt does not show the bar. `autoHideMenuBar` would show it on a lone Alt press, and

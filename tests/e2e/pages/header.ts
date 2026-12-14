@@ -1,3 +1,4 @@
+import { keys } from "../../../src/client/commands.ts";
 import { expect, type Locator } from "@playwright/test";
 import { type Route, ROUTES } from "../../../src/client/routes.ts";
 import type { DiggaApp } from "../support/app.ts";
@@ -43,6 +44,7 @@ export class HeaderPage {
   /** The page's key; returns once the toolbar marks that page as the current one. */
   async goTo(route: Route): Promise<void> {
     await expect(this.pages).toBeVisible();
+    if (route !== "settings") await this.app.page.keyboard.press(keys.views.key.toLowerCase());
     await this.app.page.keyboard.press(page(route).key.toLowerCase());
     await expect(this.link(route)).toHaveAttribute("aria-current", "page");
   }

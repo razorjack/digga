@@ -49,8 +49,9 @@
 
   /** Enter picks the first match and clears the search, instead of submitting the step. */
   function onSearchKey(event: KeyboardEvent): void {
-    if (event.key !== "Enter") return;
+    if (event.key !== "Enter" || event.isComposing) return;
     event.preventDefault();
+    if (event.repeat) return;
     const first = matches.find((style) => !picks.includes(style.name));
     if (!first || query.trim() === "") return;
     toggle(first.name, true);

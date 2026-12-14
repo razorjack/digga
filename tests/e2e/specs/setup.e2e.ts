@@ -60,7 +60,7 @@ test.describe("with the clock", () => {
   );
 
   test(
-    "SETUP-01 Triage opened with T during the load digs the records counted, without looking again",
+    "SETUP-01 Triage opened with V then 1 during the load digs the records counted, without looking again",
     { tag: ["@SETUP-01", "@P0"] },
     async ({ app, fakes }) => {
       test.slow();
@@ -169,7 +169,7 @@ test(
 );
 
 test(
-  "SETUP-21 Start digging waits for 500 records to dig, while T opens Triage at any count",
+  "SETUP-21 Start digging waits for 500 records to dig, while the view chooser opens Triage at any count",
   { tag: ["@SETUP-21", "@P1"] },
   async ({ app, fakes }) => {
     test.slow();

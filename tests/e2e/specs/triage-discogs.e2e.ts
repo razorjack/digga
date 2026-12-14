@@ -21,7 +21,7 @@ test.describe("with a Discogs account", () => {
   test.use({ diggaOptions: ACCOUNT });
 
   test(
-    "TRI-14 C pushes a grail like A, with a note of the grail and keep tracks and the record's note",
+    "TRI-14 G pushes a grail like A, with a note of the grail and keep tracks and the record's note",
     { tag: ["@TRI-14", "@P1"] },
     async ({ app, fakes }) => {
       const triage = new TriagePage(app);
@@ -329,7 +329,7 @@ test.describe("with a Discogs account and the clock", () => {
 });
 
 test(
-  "TRI-25 O opens the release on discogs.com and S a YouTube search for its artist and title",
+  "TRI-25 O opens the release on discogs.com and Y a YouTube search for its artist and title",
   { tag: ["@TRI-25", "@P1"] },
   async ({ app }) => {
     const triage = new TriagePage(app);

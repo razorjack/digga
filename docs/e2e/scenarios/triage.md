@@ -3,7 +3,7 @@
 Read this when working on triage coverage. Follow the [E2E rules](../../E2E_TESTING.md#rules-for-agents-writing-e2e-tests)
 and [authoring guidance](../AUTHORING.md). [Scenario conventions and other families](README.md).
 
-`small` has no Discogs account, so an `A` or `C` there pushes at once and the server
+`small` has no Discogs account, so an `A` or `G` there pushes at once and the server
 answers `400` ("Set your Discogs username in Settings first"). Tests on `small` judge without
 them; scenarios with pushes use `small-account` with a saved token.
 
@@ -28,14 +28,14 @@ now-playing line and "playing" follow
 
 Priority: **P1**.
 
-Space pauses and resumes; `←` and `→` seek by the saved seek step; `1` to `9` jump, and a jump
+Space pauses and resumes; `←` and `→` seek by the saved seek step; `0` to `9` jump, and a jump
 while paused moves the position and stays paused; the position slider follows
 
 ## TRI-04
 
 Priority: **P1**.
 
-`J` and `K` change track; `J` skips heard tunes and refused videos and falls back to heard ones; `K`
+`↓` and `↑` change track, with `J` and `K` as aliases; `J` skips heard tunes and refused videos and falls back to heard ones; `K`
 skips refused videos but not heard ones; a video's end advances; `J` on the last track says "That
 was the last track. Your verdict?"; after the last video ends, "end of the tracks"
 
@@ -62,9 +62,9 @@ Priority: **P0**.
 
 Given: `small-account` with a saved token.
 
-`R`, `A`, `C`, `L` and `D`, each judged and settled: the slip's stamp (`STATUS_COPY`), the record
-leaves, dug and "this session" count up; the pushes for `A` and `C` end "Added to your Discogs
-wantlist."; after a reload `/api/export/decisions.json` holds all five; `A`, `C`, `L` and `D` are on
+`R`, `A`, `G`, `L` and `U`, each judged and settled: the slip's stamp (`STATUS_COPY`), the record
+leaves, dug and "this session" count up; the pushes for `A` and `G` end "Added to your Discogs
+wantlist."; after a reload `/api/export/decisions.json` holds all five; `A`, `G`, `L` and `U` are on
 their shelves; `R` is on none
 
 ## TRI-08
@@ -78,14 +78,14 @@ Priority: **P1**.
 
 Priority: **P1**.
 
-Pressing `N` stamps the record "later" and keeps it in the queue. After one pass, the end screen
+Pressing `S` stamps the record "skipped once" and keeps it in the queue. After one pass, the end screen
 says "You passed on 1 record." and offers "Revisit 1 passed record".
 
 ## TRI-10
 
 Priority: **P0**.
 
-`Z` walks back a verdict, `N` and `X` one step per press and returns to each record; slip "undone";
+`Z` walks back a verdict, `S` and **Hide label…** one step per press and returns to each record; slip "undone";
 after the `DELETE` answers, the export no longer holds the verdict
 
 ## TRI-11
@@ -120,7 +120,7 @@ Priority: **P1**.
 
 Given: `small-account` with a saved token.
 
-`C` pushes like `A`; the note sent lists the grail and keep tracks and the record's note (decision 70)
+`G` pushes like `A`; the note sent lists the grail and keep tracks and the record's note (decision 70)
 
 ## TRI-15
 
@@ -151,13 +151,13 @@ Discogs data, the server refuses another account's token instead (decision 138, 
 Priority: **P1**.
 
 `E`: the note field takes focus with the saved text; Enter keeps it; Esc cancels; the note survives
-`N` and `Z`; the note remains with the saved record (Twelves shows it)
+`S` and `Z`; the note remains with the saved record (Twelves shows it)
 
 ## TRI-18
 
 Priority: **P1**.
 
-`Shift+K`, `Shift+M`, `Shift+C` mark the playing track (its mark stamp, then the `POST
+`Shift+A`, `Shift+R`, `Shift+G` mark the playing track (its mark stamp, then the `POST
 /api/track-verdicts` awaited, since the stamp shows first), with the playing video and its second;
 the same key again clears it; with nothing playing a flash explains; keep and grail marks reach the
 Tracks shelf, meh does not
@@ -166,7 +166,7 @@ Tracks shelf, meh does not
 
 Priority: **P1**.
 
-`X` hides the record's first label: once the settings save has answered, its records are out of
+Cancelling **Hide label…** saves nothing. Confirming it hides the record's first label: once the settings save has answered, its records are out of
 the queue without a reload, Settings lists the label, the slip says so; `Z` brings the label back
 and the queue is read again
 
@@ -174,7 +174,7 @@ and the queue is read again
 
 Priority: **P1**.
 
-`F`: the dialog lists the record's labels and artists, track artists included, and "Added by the
+`/`: the dialog lists the record's labels and artists, track artists included, and "Added by the
 last dump load"; Enter digs the first label; the banner counts what is left; only that label's
 records come; Esc returns to the whole queue
 
@@ -182,7 +182,7 @@ records come; Esc returns to the whole queue
 
 Priority: **P1**.
 
-`F` search: two letters list matches with record counts; `↓` moves to the options; a seller read in
+`/` search: two letters list matches with record counts; `↓` moves to the options; a seller read in
 Settings comes first; no match says so; one Esc closes the picker while the search field holds text,
 and it opens again empty
 
@@ -224,7 +224,7 @@ adds the video Discogs has since the dump (TRI-23)
 
 Priority: **P1**.
 
-`O` opens `discogs.com/release/{id}` and `S` a YouTube search for artist and title
+`O` opens `discogs.com/release/{id}` and `Y` a YouTube search for artist and title
 (`expectExternalOpen`)
 
 ## TRI-26
@@ -241,7 +241,7 @@ so it cannot be marked."
 
 Priority: **P1**.
 
-A release without videos: "No videos on this release." with `S`, `⌘V` and `D`; verdict keys still
+A release without videos: "No videos on this release." with `Y`, `⌘V` and `U`; verdict keys still
 work
 
 ## TRI-28
@@ -261,8 +261,8 @@ Priority: **P2**.
 
 Given: `labels: Echo Chamber`.
 
-`D`, then a link pasted on Twelves' No audio shelf deletes the verdict (export), the record
-leaves the shelf, and Triage, shown again with `T`, offers it without a reload (the header still
+`U`, then a link pasted on Twelves' No audio shelf deletes the verdict (export), the record
+leaves the shelf, and Triage, shown again with `V` then `1`, offers it without a reload (the header still
 counts the session's verdict), after the record on screen when it sorts earlier (TRI-44)
 
 ## TRI-30
@@ -270,7 +270,7 @@ counts the session's verdict), after the record on screen when it sorts earlier 
 Priority: **P1**.
 
 The end of the queue: "all dug"; "hear the N snoozed again" starts a round with its banner; a
-verdict replaces a snooze, `N` leaves it, Esc returns
+verdict replaces a snooze, `S` leaves it, Esc returns
 
 ## TRI-31
 
@@ -304,11 +304,11 @@ Priority: **P2**.
 
 Given: `labels: Rollers Archive, Tempest Audio`.
 
-In the label's `F` scope, a settings save that changes the queue (the batch, on the Digging tab,
+In the label's `/` scope, a settings save that changes the queue (the batch, on the Digging tab,
 through the save bar) restarts it: its `POST /api/queue` carries the scope, and Triage shows the
 scope's record under its banner. A save of the seek step reads "Saved." and restarts nothing, nor
 does an Appearance radio on the General tab, which saves at once without the save bar: the record
-on screen stays, and the only queue read after each is `T`'s
+on screen stays, and the only queue read after each is `V` then `1`'s
 
 ## TRI-36
 
@@ -353,7 +353,7 @@ ends off the wantlist
 
 Priority: **P1**.
 
-A seller's shop [`small-account` with a saved token, `shopkeeper` read]: `F` digs the seller; the
+A seller's shop [`small-account` with a saved token, `shopkeeper` read]: `/` digs the seller; the
 record shows the seller's copy, priced and graded, with its comment; `A` on the record puts the
 seller's pressing on the wantlist (the fake's `PUT` names that release id, not the main release's)
 
@@ -390,10 +390,10 @@ Priority: **P1**.
 
 Given: `labels: Echo Chamber`.
 
-A record judged `D` in Triage, then given a link on Twelves' No audio shelf; `T`: the record on
+A record judged `U` in Triage, then given a link on Twelves' No audio shelf; `V` then `1`: the record on
 screen stays, "Up next" names the record, and the next verdict shows it, with the pasted video on
-its track. Again with the `D` given before the app opened on Twelves, after Triage has read its
-queue: `T` reads it again (decision 112)
+its track. Again with the `U` given before the app opened on Twelves, after Triage has read its
+queue: `V` then `1` reads it again (decision 112)
 
 ## TRI-45
 
@@ -431,12 +431,12 @@ message shows
 - Triage's other actions end the same way. A push with time flowing ends once
   `POST /api/discogs/wantlist/:id` has answered, which happens after the server's call to the
   fake, and the slip shows how it ended. `P` ends once `POST /api/releases/:id/enrich` has
-  answered and the market line is no longer `aria-busy`. `X` and `Z` on a label end once
-  `PUT /api/settings` and the `POST /api/queue` after it have answered. `F`'s search ends once the
+  answered and the market line is no longer `aria-busy`. **Hide label…** and `Z` on a label end once
+  `PUT /api/settings` and the `POST /api/queue` after it have answered. `/`'s search ends once the
   `GET /api/scopes` for the typed text has answered and the status no longer reads "Searching…";
   Enter in the picker ends once the `POST /api/queue` with that `scope` has answered, and Esc on a
   scope once the one without it has. A tracklist's retry ends with its `GET /api/releases/:id`.
-  `T` from another page ends once the `POST /api/queue` that Triage sends when it is shown has
+  `V` then `1` from another page ends once the `POST /api/queue` that Triage sends when it is shown has
   answered (`showAgain()`).
 
 ## TRI-46
@@ -472,7 +472,7 @@ Priority: **P1**.
 Given: `labels: Not On Label (Dillinja Self-released), Rollers Archive`, every record snoozed, the
 self-release first.
 
-In the round of snoozed records, `X` on the self-release hides its label: the round goes on under
+In the round of snoozed records, **Hide label…** on the self-release hides its label: the round goes on under
 its banner with the records on other labels ("N of M left." counts them), with no queue reload.
 `Z` brings back the self-release and the round's other records on its label (decision 188)
 

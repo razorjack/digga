@@ -244,7 +244,7 @@ census shipped with Digga instead.
 
 ## scope_names
 
-The labels and artists Triage's `F` finds (migration 24): `(kind, id)` PK with `kind` in `label |
+The labels and artists Triage's `/` filter finds (migration 24): `(kind, id)` PK with `kind` in `label |
 artist`, `name`, `search_name` (the name folded by `normalizeText()`, so "bjork" finds Björk) and
 `records`, the triage keys in the universe that carry the credit, track credits included and
 Discogs' "Various" left out. Indexed by `records` so a search stops at its limit. A load clears

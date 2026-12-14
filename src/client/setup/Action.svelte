@@ -1,3 +1,10 @@
+<script module lang="ts">
+  import { createContext } from "svelte";
+  import { action, keys, type Command } from "../commands.ts";
+  export const [getSetupAction, setSetupAction] =
+    createContext<(command: Command | undefined) => void>();
+</script>
+
 <script lang="ts">
   /** A setup button with its key; `primary` fills it with the flyer, like a verdict key. */
   import type { Snippet } from "svelte";
@@ -5,35 +12,39 @@
 
   let {
     children,
-    keys = null,
-    shortcuts = null,
+    advance = false,
     primary = false,
     type = "button",
     disabled = false,
     onclick,
   }: {
     children: Snippet;
-    /** The key cap shown, and declared with aria-keyshortcuts. */
-    keys?: string | null;
-    /** aria-keyshortcuts when the control answers more keys than its cap shows, such as "T Enter". */
-    shortcuts?: string | null;
+    advance?: boolean;
     primary?: boolean;
     type?: "button" | "submit";
     disabled?: boolean;
     onclick?: () => void;
   } = $props();
+  let button: HTMLButtonElement;
+  const register = getSetupAction();
+  $effect(() => {
+    if (!advance) return;
+    register(action(keys.setup, () => button.click(), !disabled));
+    return () => register(undefined);
+  });
 </script>
 
 <button
+  bind:this={button}
   {type}
   class="button large"
   class:primary
   {disabled}
-  aria-keyshortcuts={shortcuts ?? keys ?? undefined}
+  aria-keyshortcuts={advance ? keys.setup.key : undefined}
   {onclick}
 >
   {@render children()}
-  {#if keys}<Key label={keys} size="sm" aria-hidden="true" />{/if}
+  {#if advance}<Key label={keys.setup.key} size="sm" aria-hidden="true" />{/if}
 </button>
 
 <style>

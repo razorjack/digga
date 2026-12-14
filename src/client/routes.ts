@@ -1,24 +1,21 @@
 /** The app's pages, as the hash names them. */
 export type Route = "triage" | "twelves" | "settings" | "setup" | "shop";
 
-/** A page the toolbar reaches, with its key. */
+/** A page the toolbar reaches, with its number in the view chooser. */
 export interface Destination {
   route: Route;
   label: string;
   key: string;
-  /** What the Keys dialog says the key opens. */
-  help: string;
 }
 
 /** The pages the toolbar switches between; the setup is reached from the app, not the toolbar. */
 export const PAGES: Destination[] = [
-  { route: "triage", label: "Triage", key: "T", help: "Triage" },
-  { route: "twelves", label: "Twelves", key: "W", help: "Twelves" },
+  { route: "triage", label: "Triage", key: "1" },
+  { route: "twelves", label: "Twelves", key: "2" },
   {
     route: "shop",
     label: "Shop",
-    key: "H",
-    help: "Shop: match a seller’s listings to your wantlist",
+    key: "3",
   },
 ];
 
@@ -27,7 +24,6 @@ export const SETTINGS: Destination = {
   route: "settings",
   label: "Settings",
   key: ",",
-  help: "Settings",
 };
 
 /** Every page with a key. */

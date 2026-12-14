@@ -175,7 +175,7 @@ test.describe("with 1,200 verdicts on the bulk catalogue", () => {
   });
 
   test(
-    "TWL-03 a shelf shows 500 rows a page; the arrows turn pages and J crosses into the next",
+    "TWL-03 a shelf shows 500 rows a page; Page Up and Page Down turn pages and J crosses into the next",
     { tag: ["@TWL-03", "@P1"] },
     async ({ app }) => {
       const twelves = new TwelvesPage(app);
@@ -186,7 +186,7 @@ test.describe("with 1,200 verdicts on the bulk catalogue", () => {
       await expect(twelves.pager.getByRole("button", { name: "Previous page" })).toBeDisabled();
       expect(await twelves.selectedKey()).toBe(keys[0]);
 
-      expect(await twelves.turnPage("ArrowRight")).toBe(keys[PAGE_SIZE]);
+      expect(await twelves.turnPage("PageDown")).toBe(keys[PAGE_SIZE]);
       await expect(twelves.pager).toContainText("501–1,000 of 1,200 records");
       await expect(twelves.shelf("all")).toHaveAccessibleName("Everything, 501 to 1,000 of 1,200");
       await expect(twelves.records).toHaveCount(PAGE_SIZE);
@@ -195,33 +195,44 @@ test.describe("with 1,200 verdicts on the bulk catalogue", () => {
       expect(await twelves.move("j")).toBe(keys[PAGE_SIZE]);
       await expect(twelves.pager).toContainText("501–1,000 of 1,200 records");
 
-      expect(await twelves.turnPage("ArrowRight")).toBe(keys[2 * PAGE_SIZE]);
+      expect(await twelves.turnPage("PageDown")).toBe(keys[2 * PAGE_SIZE]);
       await expect(twelves.records).toHaveCount(RESTORED_VERDICTS - 2 * PAGE_SIZE);
       await expect(twelves.pager).toContainText("1,001–1,200 of 1,200 records");
       await expect(twelves.pager.getByRole("button", { name: "Next page" })).toBeDisabled();
-      expect(await twelves.turnPage("ArrowLeft")).toBe(keys[PAGE_SIZE]);
+      expect(await twelves.turnPage("PageUp")).toBe(keys[PAGE_SIZE]);
       await expect(twelves.pager).toContainText("501–1,000 of 1,200 records");
     },
   );
 });
 
-test("TWL-04 S changes the order of the rows", { tag: ["@TWL-04", "@P1"] }, async ({ app }) => {
-  const twelves = new TwelvesPage(app);
-  // Newest first is the reverse of the labels' order.
-  const newestFirst = [EVENT_HORIZON, SECOND_RECORD, FIRST_RECORD];
-  await app.given.verdicts(
-    datedVerdicts(newestFirst.map((release) => ({ release, status: "snoozed" }))),
-  );
-  await twelves.open();
-  await expect(twelves.sortOption("newest")).toBeChecked();
-  expect(await twelves.recordKeys()).toEqual(newestFirst.map((fixture) => triageKeyOf(fixture)));
+test(
+  "TWL-04 S advances the selection without sorting and the sort control reorders the rows",
+  { tag: ["@TWL-04", "@P1"] },
+  async ({ app }) => {
+    const twelves = new TwelvesPage(app);
+    // Newest first is the reverse of the labels' order.
+    const newestFirst = [EVENT_HORIZON, SECOND_RECORD, FIRST_RECORD];
+    await app.given.verdicts(
+      datedVerdicts(newestFirst.map((release) => ({ release, status: "snoozed" }))),
+    );
+    await twelves.open();
+    await expect(twelves.sortOption("newest")).toBeChecked();
+    expect(await twelves.recordKeys()).toEqual(newestFirst.map((fixture) => triageKeyOf(fixture)));
 
-  expect(await twelves.cycleSort()).toBe("label");
+    await app.page.keyboard.press("s");
+    await expect(twelves.record(triageKeyOf(SECOND_RECORD))).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await expect(twelves.sortOption("newest")).toBeChecked();
+    expect(await twelves.cycleSort()).toBe("label");
+    await expect(twelves.sortOption("label")).not.toBeFocused();
 
-  await expect
-    .poll(() => twelves.recordKeys())
-    .toEqual(newestFirst.toReversed().map((fixture) => triageKeyOf(fixture)));
-});
+    await expect
+      .poll(() => twelves.recordKeys())
+      .toEqual(newestFirst.toReversed().map((fixture) => triageKeyOf(fixture)));
+  },
+);
 
 test(
   "TWL-05 / focuses the filter, which filters by label; Enter leaves it, Esc clears it",
@@ -247,7 +258,15 @@ test(
     await expect(twelves.filter).toHaveValue("bassline");
     expect(await twelves.move("j")).toBe(triageKeyOf(THIRD_RECORD));
 
-    await twelves.filterBy(" theory zz");
+    await twelves.hearAgain();
+    await new TriagePage(app).leaveRound();
+    await expect(twelves.filter).toHaveValue("bassline");
+    await expect(twelves.selected).toHaveAttribute("data-triage-key", triageKeyOf(THIRD_RECORD));
+    await app.page.keyboard.press("Escape");
+    await expect(twelves.filter).toHaveValue("");
+    await expect(twelves.records).toHaveCount(3);
+
+    await twelves.filterBy("bassline theory zz");
     await expect(
       twelves.root.getByText("Nothing matches “bassline theory zz”.", { exact: true }),
     ).toBeVisible();
@@ -257,7 +276,7 @@ test(
 );
 
 test(
-  "TWL-06 E edits a note, Enter saves it, an empty note removes it, and both survive a reload",
+  "TWL-06 Enter and Tab save a note, Esc cancels and an empty note removes it",
   { tag: ["@TWL-06", "@P1"] },
   async ({ app }) => {
     const twelves = new TwelvesPage(app);
@@ -275,11 +294,13 @@ test(
     await twelves.open();
     expect(await twelves.selectedKey()).toBe(triageKeyOf(FIRST_RECORD));
 
-    await twelves.writeNote(newNote);
+    await twelves.writeNote("draft");
+    await twelves.writeNote(newNote, "Tab");
     await expect(first).toContainText(newNote);
     await twelves.move("j");
     await twelves.openNote();
     await expect(twelves.noteField).toHaveValue(oldNote);
+    await twelves.noteField.fill("cancel this edit");
     await app.page.keyboard.press("Escape");
     await expect(twelves.noteField).toBeHidden();
     await expect(second).toContainText(oldNote);
@@ -301,7 +322,7 @@ test(
 );
 
 test(
-  "TWL-12 Enter replays the selected record, Shift+Enter the shelf from it; on a snoozed record Enter hears the snoozed records after it too",
+  "TWL-12 Enter replays the selected record, Shift+Enter the shelf from it; Snoozed uses the same range",
   { tag: ["@TWL-12", "@P1"] },
   async ({ app }) => {
     const twelves = new TwelvesPage(app);
@@ -321,19 +342,22 @@ test(
     await twelves.replaySelected(EVENT_HORIZON.id);
     await expect(triage.banner).toContainText("Replaying from Twelves: 1 of 1 left.");
     await triage.leaveRound();
-    await header.goTo("twelves");
+    await expect(header.link("twelves")).toHaveAttribute("aria-current", "page");
     expect(await twelves.selectedKey()).toBe(triageKeyOf(EVENT_HORIZON));
     await twelves.replayToEnd(EVENT_HORIZON.id);
     await expect(triage.banner).toContainText("Replaying from Twelves: 4 of 4 left.");
     await triage.leaveRound();
-    await header.goTo("twelves");
+    await expect(header.link("twelves")).toHaveAttribute("aria-current", "page");
 
     await twelves.showShelf("snoozed");
     await twelves.select(triageKeyOf(SECOND_RECORD));
     await twelves.hearAgain();
 
-    // The round holds the selected record and the one after it on the shelf, not the one before.
-    await expect(app.page.getByText(/^Hearing snoozed records again/)).toContainText("2 of 2 left");
+    await expect(triage.banner).toContainText("1 of 1 left");
+    await triage.leaveRound();
+    await expect(twelves.selected).toHaveAttribute("data-triage-key", triageKeyOf(SECOND_RECORD));
+    await app.page.keyboard.press("Shift+Enter");
+    await expect(triage.banner).toContainText("2 of 2 left");
   },
 );
 

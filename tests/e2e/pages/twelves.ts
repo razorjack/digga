@@ -18,7 +18,7 @@ import { isRequest, TriagePage, waitForResponses } from "./triage.ts";
 
 /** The keys that move the selection by one row, and the keys that turn a page. */
 export type MoveKey = "j" | "k" | "ArrowDown" | "ArrowUp";
-export type TurnKey = "ArrowRight" | "ArrowLeft";
+export type TurnKey = "PageDown" | "PageUp";
 
 /** The key that re-judges the selected record, from the app's verdict keys. */
 export function judgeKey(status: VerdictStatus): string {
@@ -189,7 +189,7 @@ export class TwelvesPage {
     return this.#changeSelection(key);
   }
 
-  /** → or ←; returns the key of the record it selected, the first of the other page. */
+  /** Page Down or Page Up returns the key of the record it selected, the first of the other page. */
   async turnPage(key: TurnKey): Promise<string> {
     return this.#changeSelection(key);
   }
@@ -208,17 +208,20 @@ export class TwelvesPage {
     await expect(this.record(key)).toHaveAttribute("aria-current", "true");
   }
 
-  /** S; returns the order it chose, once its option is checked. */
+  /** Selects the next sort order and returns the order it chose, once its option is checked. */
   async cycleSort(): Promise<SortId> {
     const checked = await this.root
       .getByRole("group", { name: "sort" })
       .getByRole("radio", { checked: true })
       .getAttribute("value");
     const index = SORTS.findIndex((sort) => sort.id === checked);
-    const next = SORTS[(index + 1) % SORTS.length]!.id;
-    await this.app.page.keyboard.press("s");
-    await expect(this.sortOption(next)).toBeChecked();
-    return next;
+    const next = SORTS[(index + 1) % SORTS.length]!;
+    await this.root
+      .getByRole("group", { name: "sort" })
+      .getByText(next.label, { exact: true })
+      .click();
+    await expect(this.sortOption(next.id)).toBeChecked();
+    return next.id;
   }
 
   /** `/`, then the text; returns once the filter holds it. */
@@ -252,15 +255,15 @@ export class TwelvesPage {
   }
 
   /**
-   * E, the text and Enter on the selected record; an empty text removes the note. Returns once the
+   * E, the text and Enter or Tab on the selected record; an empty text removes the note. Returns once the
    * server has saved it as the shown release's note and the shelf says so.
    */
-  async writeNote(text: string): Promise<void> {
+  async writeNote(text: string, finish: "Enter" | "Tab" = "Enter"): Promise<void> {
     await this.openNote();
     await this.noteField.fill(text);
     const releaseId = await this.selected.getAttribute("data-release-id");
     const saved = this.#response("PUT", `/api/releases/${releaseId}/note`);
-    await this.app.page.keyboard.press("Enter");
+    await this.app.page.keyboard.press(finish);
     await completed(await saved);
     await expect(this.messages).toHaveText(
       text === "" ? "Note removed. Z undoes it." : "Note saved. Z undoes it.",
@@ -316,12 +319,12 @@ export class TwelvesPage {
   }
 
   /**
-   * I: reads the Discogs Maybe list through a job; returns once the job has ended, the shelf has
+   * Reads the Discogs Maybe list through a job; returns once the job has ended, the shelf has
    * loaded again and says what the list holds.
    */
   async checkMaybeList(): Promise<void> {
     const started = this.#response("POST", "/api/jobs/import/list");
-    await this.app.page.keyboard.press("i");
+    await this.root.getByRole("button", { name: "Check the list again" }).click();
     await completed(await started);
     await expect(this.messages).toHaveText(/^Your Discogs Maybe list has|^The list check failed/, {
       timeout: 15_000,

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PressingNote } from "../../shared/api.ts";
+  import { keys } from "../commands.ts";
   import Key from "../components/Key.svelte";
 
   let {
@@ -29,6 +30,8 @@
   }
 
   function onkeydown(event: KeyboardEvent & { currentTarget: HTMLInputElement }): void {
+    if (event.isComposing || event.repeat) return;
+    event.stopPropagation();
     if (event.key === "Enter") onsave(event.currentTarget.value);
     if (event.key === "Escape") oncancel();
   }
@@ -48,7 +51,7 @@
     />
     <span class="hint" id="{id}-hint"><Key label="Enter" size="sm" /> save note</span>
   {:else if note}
-    <p class="note"><Key label="E" size="sm" /> <span>{note}</span></p>
+    <p class="note"><Key label={keys.note.key} size="sm" /> <span>{note}</span></p>
   {:else if pressingNote}
     <p class="note pressing">
       <span>{pressingNote.notes}</span>

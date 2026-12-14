@@ -106,7 +106,7 @@ pace either way.
   has finished a load, however it was started, never sees it.
 - It lives at `#/setup`, outside the page keys. Until the load starts, the toolbar holds only the
   title "Setting up"; the page links and the counts appear once there is something to dig.
-- Once the load has started, or a load that stopped has left records to dig, `T`, `W` and `,`
+- Once the load has started, or a load that stopped has left records to dig, `V` and `,`
   work again, and `#/setup` shows the loading screen until the load finishes. After that `#/setup` goes to Triage; monthly updates stay in Settings.
 - Nothing is chosen twice. Styles, years and formats go to `digga.config.json` when step 3 is
   confirmed, with `setup.picksConfirmed`, which tells them apart from the defaults a new config
@@ -230,7 +230,7 @@ styles in step 3.
   (`curr_abbr`). It becomes `discogs.currency` when the API prices in it, else EUR as today (the
   API has no PLN, for example); the select changes it.
 - "No token? Use your username" is a secondary link. With the username alone, a public collection
-  and wantlist can still be imported, at 25 requests a minute instead of 60. `A` and `C` then keep
+  and wantlist can still be imported, at 25 requests a minute instead of 60. `A` and `G` then keep
   the want in Digga only, and Twelves marks it as missing from the Discogs wantlist, as it does
   today.
 - The paragraph above the token field answers the question someone has before pasting a
@@ -239,8 +239,8 @@ styles in step 3.
   - Your account: when you connect, and each time you open Settings, which shows whose token is
     saved and offers your lists for the Maybe list. About two requests a visit.
   - Your collection and wantlist: one request per 100 records, when you import them.
-  - The Maybe list: when you import it, or press `I` in Twelves.
-  - A want: one request when you press `A` or `C`, and one more when `Z` takes it back. In Twelves,
+  - The Maybe list: when you import it, or choose **Check the list again** in Twelves.
+  - A want: one request when you press `A` or `G`, and one more when `Z` takes it back. In Twelves,
     when you re-judge a want onto or off the wantlist.
   - A price: one request when you press `P`, for the record on screen.
   - A seller's shop: one request per 100 listings, when you read it.
@@ -340,7 +340,7 @@ Shows the load, and lets the user start digging as soon as there is enough to di
 
   Just pulled   UDFRLP04   Stakka And Skynet - Clockwork   2001
 
-  Keys while you dig:  Space listen   R skip   A want   C grail   N next   Z undo   ? all
+  Keys while you dig:  Space listen   R reject   A want   G grail   S skip once   Z undo   ? all
 
   [ Start digging  T ]
 ```

@@ -88,7 +88,7 @@ function settingsItem(actions: MenuActions): MenuItemConstructorOptions {
 
 /**
  * The pages and the keys, in place of a browser's Reload and developer tools, which only an
- * unpackaged run keeps. The page's own keys (T, W, H, ?) stay out of the accelerators: a menu
+ * unpackaged run keeps. The page's own keys (V, ?) stay out of the accelerators: a menu
  * accelerator without a modifier would take the key from text fields.
  */
 function viewMenu(actions: MenuActions, developer: boolean): MenuItemConstructorOptions {

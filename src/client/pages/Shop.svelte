@@ -4,23 +4,25 @@
   import { formatAge, formatCount, formatCounted, formatPrice } from "../../shared/display.ts";
   import { type GradeTone, listingGrade } from "../../shared/listings.ts";
   import { type ShoppingItem, shortlistTotals } from "../../shared/shopping.ts";
+  import { youtubeSearchUrl } from "../../shared/youtube.ts";
   import { api } from "../api.ts";
   import Art from "../components/Art.svelte";
   import Key from "../components/Key.svelte";
   import Stamp from "../components/Stamp.svelte";
   import {
-    hasCommandModifier,
-    isControlKey,
-    isInDialog,
-    SHOP_KEYS,
-    shortcutKey,
-    type StampTone,
-  } from "../keymap.ts";
+    action,
+    keys,
+    leaveRadioGroup,
+    releasePointerFocus,
+    playerCommands,
+    type CommandGroup,
+  } from "../commands.ts";
+  import type { StampTone } from "../keymap.ts";
   import { TriagePlayer } from "../player/triage-player.svelte.ts";
   import { getAnchor, navigate, openExternal } from "../router.svelte.ts";
   import { ShoppingSession, type ShoppingView } from "../shopping/session.svelte.ts";
   import { ShoppingShops } from "../shopping/shops.svelte.ts";
-  import { settings, ui } from "../stores.svelte.ts";
+  import { settings } from "../stores.svelte.ts";
   import PlayerPanel from "../triage/PlayerPanel.svelte";
   import Tracklist from "../triage/Tracklist.svelte";
 
@@ -125,52 +127,102 @@
 
   const keepFocus = (event: MouseEvent) => event.preventDefault();
 
-  function onkeydown(event: KeyboardEvent): void {
-    if (
-      ui.helpOpen ||
-      event.defaultPrevented ||
-      isControlKey(event) ||
-      isInDialog(event) ||
-      hasCommandModifier(event)
-    )
-      return;
-    const key = shortcutKey(event);
-    if (key === null) return;
-    const action = playbackAction(key) ?? shoppingAction(key);
-    if (!action) return;
-    event.preventDefault();
-    if (!event.repeat || key === "ArrowLeft" || key === "ArrowRight") action();
+  let sellerInput: HTMLInputElement;
+  let copies = $state<HTMLUListElement>();
+  let choosingWithPointer = false;
+
+  $effect(() => {
+    void session.selectedId;
+    copies?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  });
+
+  function changeSeller(select: HTMLSelectElement): void {
+    selectSeller(select.value);
+    if (choosingWithPointer) select.blur();
+    choosingWithPointer = false;
   }
 
-  function playbackAction(key: string): (() => void) | undefined {
-    if (/^[1-9]$/.test(key)) return () => player.jumpTo(Number(key) / 10);
-    const seek = settings.value?.player.seekStepSeconds ?? 10;
-    const actions: Record<string, () => void> = {
-      " ": () => player.toggle(),
-      j: () => player.nextTrack(),
-      k: () => player.previousTrack(),
-      ArrowLeft: () => player.seekBy(-seek),
-      ArrowRight: () => player.seekBy(seek),
-      o: () => {
-        if (current) openExternal(discogsListingUrl(current.listing.id));
+  export function explain(reason: string): void {
+    session.message = reason;
+  }
+
+  const undoLabel = $derived.by(() => {
+    const last = session.history.at(-1);
+    const copy = session.shop?.items.find((item) => item.listing.id === last?.listingId);
+    if (!copy) return keys.undo.label;
+    const decision = copy.state === "shortlisted" ? "shortlist" : "rejection";
+    return "Undo " + decision + " · " + copy.release.title;
+  });
+
+  const canChoose = $derived(!locked && current !== null);
+  const nextCopy = $derived(action(keys.nextCopy, () => session.browse(1), canChoose));
+  const keepCopy = $derived(
+    action(
+      { ...keys.keepCopy, label: reviewing ? "Keep & next" : "Add to shortlist" },
+      () => void session.decide("shortlisted"),
+      canChoose,
+    ),
+  );
+  const rejectCopy = $derived(
+    action(
+      { ...keys.rejectCopy, label: reviewing ? "Remove & next" : "Reject copy" },
+      () => void session.decide("skipped"),
+      canChoose,
+    ),
+  );
+  const undo = $derived(
+    action(
+      { ...keys.undo, label: undoLabel },
+      () => void session.undo(),
+      !locked && session.history.length > 0,
+    ),
+  );
+  const refreshAudio = $derived(
+    action(
+      keys.refreshAudio,
+      () => void session.refreshAudio(),
+      canChoose && !session.refreshingAudio,
+    ),
+  );
+  const retry = $derived(
+    action(
+      keys.retry,
+      () => session.select(session.selectedId),
+      Boolean(session.detailError) && canChoose,
+    ),
+  );
+
+  export function shortcuts(): CommandGroup[] {
+    const item = current;
+    const groups: CommandGroup[] = [
+      {
+        title: "Shopping",
+        commands: [
+          action(keys.seller, () => sellerInput.focus(), !locked),
+          action(keys.previousCopy, () => session.browse(-1), canChoose),
+          nextCopy,
+          keepCopy,
+          rejectCopy,
+          undo,
+          refreshAudio,
+        ],
       },
-    };
-    return actions[key];
-  }
-
-  function shoppingAction(key: string): (() => void) | undefined {
-    if (locked) return undefined;
-    const actions: Record<string, () => void> = {
-      [SHOP_KEYS.keep.toLowerCase()]: () => void session.decide("shortlisted"),
-      [SHOP_KEYS.skip.toLowerCase()]: () => void session.decide("skipped"),
-      [SHOP_KEYS.undo.toLowerCase()]: () => void session.undo(),
-      [SHOP_KEYS.refreshAudio.toLowerCase()]: () => void session.refreshAudio(),
-    };
-    return actions[key];
+    ];
+    if (!item) return groups;
+    const { release, listing } = item;
+    groups.push(playerCommands(player, settings.value?.player.seekStepSeconds ?? 10), {
+      title: "Copy",
+      commands: [
+        action(keys.discogs, () => openExternal(discogsListingUrl(listing.id))),
+        action(keys.youtube, () =>
+          openExternal(youtubeSearchUrl(release.artistDisplay + " " + release.title)),
+        ),
+        retry,
+      ],
+    });
+    return groups;
   }
 </script>
-
-<svelte:window {onkeydown} />
 
 <div class="shop">
   <!-- Not an aside: the copies inside it are the page's complementary landmark. -->
@@ -181,7 +233,9 @@
         aria-label="Seller"
         value={seller?.id ?? ""}
         disabled={locked}
-        onchange={(event) => selectSeller(event.currentTarget.value)}
+        onpointerdown={() => (choosingWithPointer = true)}
+        onkeydown={() => (choosingWithPointer = false)}
+        onchange={(event) => changeSeller(event.currentTarget)}
       >
         <option value="" disabled>Choose a saved shop</option>
         {#each sellers as shop (shop.id)}
@@ -205,6 +259,8 @@
           <label>
             <input
               type="radio"
+              onclick={releasePointerFocus}
+              onkeydown={leaveRadioGroup}
               name="shopping-view"
               value={view.value}
               checked={session.view === view.value}
@@ -217,7 +273,7 @@
       </fieldset>
 
       <aside aria-label="Shopping copies">
-        <ul>
+        <ul bind:this={copies}>
           {#each session.items as item (item.listing.id)}
             <li>
               <button
@@ -266,9 +322,19 @@
   <div class="pane">
     <header class="bar">
       <form onsubmit={readShop}>
-        <label for="shopping-username">Discogs seller</label>
+        <label for="shopping-username"
+          ><Key label={keys.seller.key} size="sm" aria-hidden="true" /> Discogs seller</label
+        >
         <input
           id="shopping-username"
+          bind:this={sellerInput}
+          onkeydown={(event) => {
+            if (event.key === keys.back.key && !event.isComposing) {
+              event.preventDefault();
+              sellerInput.blur();
+            }
+          }}
+          aria-keyshortcuts={keys.seller.key}
           bind:value={username}
           placeholder="Discogs username"
           required
@@ -346,17 +412,19 @@
               <p class="quiet">Select a copy to listen again.</p>
             {:else if reviewing}
               <h2>Your shortlist is empty</h2>
-              <p class="quiet">Press A on a copy to add it here.</p>
+              <p class="quiet">Press {keys.keepCopy.key} on a copy to add it here.</p>
             {:else if session.view === "skipped"}
               <h2>No skipped copies</h2>
-              <p class="quiet">Press R to skip a copy without changing your Discogs wantlist.</p>
+              <p class="quiet">
+                Press {keys.rejectCopy.key} to reject a copy without changing your Discogs wantlist.
+              </p>
             {:else if session.shop?.items.length === 0}
               <h2>No matching copies</h2>
               <p class="quiet">Refresh your wantlist or the shop to check for new listings.</p>
             {:else}
               <h2>You’ve reviewed every copy</h2>
               <p class="quiet">
-                Your choices are saved in Digga. Skipping a copy leaves your Discogs wantlist
+                Your choices are saved in Digga. Rejecting a copy leaves your Discogs wantlist
                 unchanged.
               </p>
             {/if}
@@ -411,7 +479,7 @@
                       href={discogsListingUrl(current.listing.id)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-keyshortcuts="O">View copy on Discogs</a
+                      aria-keyshortcuts={keys.discogs.key}>View copy on Discogs</a
                     >
                   </div>
                   {#if current.listing.comments}<p class="comment">
@@ -441,19 +509,21 @@
                 <button
                   type="button"
                   class="text"
-                  disabled={locked || session.refreshingAudio || !current}
+                  disabled={!refreshAudio.available}
                   aria-busy={session.refreshingAudio}
-                  aria-keyshortcuts={SHOP_KEYS.refreshAudio}
+                  aria-keyshortcuts={keys.refreshAudio.key}
                   onmousedown={keepFocus}
-                  onclick={() => void session.refreshAudio()}
+                  onclick={() => refreshAudio.run()}
                 >
-                  <Key label={SHOP_KEYS.refreshAudio} size="sm" aria-hidden="true" />
+                  <Key label={keys.refreshAudio.key} size="sm" aria-hidden="true" />
                   {session.refreshingAudio ? "Refreshing audio…" : "Refresh audio"}
                 </button>
                 {#if session.detailError}<button
                     type="button"
                     class="text"
-                    onclick={() => session.select(session.selectedId)}>Retry loading release</button
+                    aria-keyshortcuts={retry.key}
+                    disabled={!retry.available}
+                    onclick={() => retry.run()}>Retry loading release</button
                   >{/if}
               </div>
             </div>
@@ -479,34 +549,46 @@
             <button
               type="button"
               class="button decision accent"
-              disabled={!current || locked}
+              disabled={!keepCopy.available}
               onmousedown={keepFocus}
-              aria-keyshortcuts={SHOP_KEYS.keep}
-              onclick={() => void session.decide("shortlisted")}
+              aria-keyshortcuts={keepCopy.key}
+              onclick={() => keepCopy.run()}
             >
-              <Key label={SHOP_KEYS.keep} primary size="lg" aria-hidden="true" />
-              <span>{reviewing ? "Keep & next" : "Shortlist & next"}</span>
+              <Key label={keys.keepCopy.key} primary size="lg" aria-hidden="true" />
+              <span>{keepCopy.label}</span>
             </button>
             <button
               type="button"
               class="button decision"
-              disabled={!current || locked}
+              disabled={!rejectCopy.available}
               onmousedown={keepFocus}
-              aria-keyshortcuts={SHOP_KEYS.skip}
-              onclick={() => void session.decide("skipped")}
+              aria-keyshortcuts={rejectCopy.key}
+              onclick={() => rejectCopy.run()}
             >
-              <Key label={SHOP_KEYS.skip} primary size="lg" aria-hidden="true" />
-              <span>{reviewing ? "Remove & next" : "Skip & next"}</span>
+              <Key label={keys.rejectCopy.key} primary size="lg" aria-hidden="true" />
+              <span>{rejectCopy.label}</span>
             </button>
             <button
               type="button"
               class="text"
-              disabled={locked || session.history.length === 0}
+              disabled={!nextCopy.available}
               onmousedown={keepFocus}
-              aria-keyshortcuts={SHOP_KEYS.undo}
-              onclick={() => void session.undo()}
+              aria-keyshortcuts={[keys.nextCopy.key, ...keys.nextCopy.aliases].join(" ")}
+              onclick={() => nextCopy.run()}
             >
-              <Key label={SHOP_KEYS.undo} aria-hidden="true" /> undo
+              <Key label={nextCopy.key} aria-hidden="true" /> Next copy
+            </button>
+            <button
+              type="button"
+              class="text"
+              disabled={!undo.available}
+              onmousedown={keepFocus}
+              aria-keyshortcuts={keys.undo.key}
+              aria-label={undoLabel}
+              title={undoLabel}
+              onclick={() => undo.run()}
+            >
+              <Key label={keys.undo.key} aria-hidden="true" /> undo
             </button>
           </div>
         {/if}

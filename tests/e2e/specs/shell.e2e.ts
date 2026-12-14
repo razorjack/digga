@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { GLOBAL_KEYS, triageKeyGroups, TWELVES_KEY_GROUPS } from "../../../src/client/keymap.ts";
+import { keys as bindings } from "../../../src/client/commands.ts";
 import { type Route, ROUTES } from "../../../src/client/routes.ts";
 import type { QueueResponse, Stats } from "../../../src/shared/api.ts";
 import type { ColorScheme } from "../../../src/shared/config.ts";
@@ -36,7 +36,7 @@ test(
 );
 
 test(
-  "SHELL-02/A11Y-04 T, W and , switch pages; the current link, the hash and the title follow",
+  "SHELL-02/A11Y-04 the view chooser and comma switch pages; the current link, the hash and the title follow",
   { tag: ["@SHELL-02", "@A11Y-04", "@P0"] },
   async ({ app }) => {
     const header = new HeaderPage(app);
@@ -49,7 +49,7 @@ test(
     for (const route of ["twelves", "settings", "triage"] as const) {
       await test.step(`SHELL-02/A11Y-04 ${route} navigation and title`, async () => {
         await expect(header.pages).toBeVisible();
-        await app.page.keyboard.press(page(route).key.toLowerCase());
+        await header.goTo(route);
 
         await expect(shownPage(app, route)).toBeVisible();
         await expect(header.link(route)).toHaveAttribute("aria-current", "page");
@@ -67,12 +67,12 @@ test(
   { tag: ["@SHELL-03", "@P1"] },
   async ({ app }) => {
     const settings = new SettingsPage(app);
-    const twelvesKey = page("twelves").key.toLowerCase();
+    const twelvesKey = bindings.views.key.toLowerCase();
     await settings.open("discogs");
 
     await settings.username.click();
-    await app.page.keyboard.type(`${page("triage").key}${page("twelves").key}`.toLowerCase());
-    await expect(settings.username).toHaveValue("tw");
+    await app.page.keyboard.type(twelvesKey + "2");
+    await expect(settings.username).toHaveValue("v2");
     expect(await currentHash(app)).toBe("#/settings/discogs");
     // An unsaved change would make the page key below ask first (decision 174).
     await settings.username.fill("");
@@ -107,11 +107,16 @@ test(
     await app.open();
     const key = await triage.currentKey();
 
+    await triage.startListening();
     await keys.open();
-    await expect(keys.groupTitles).toHaveText(
-      groupTitles([...triageKeyGroups(10, false), GLOBAL_KEYS]),
-    );
-    await app.page.keyboard.press(page("twelves").key.toLowerCase());
+    await expect(keys.groupTitles).toHaveText([
+      "Record",
+      "Player",
+      "Release",
+      "Mark the playing track",
+      "Pages",
+    ]);
+    await app.page.keyboard.press(bindings.views.key.toLowerCase());
     await app.page.keyboard.press(verdictKey("rejected"));
     expect(await currentHash(app)).toBe("#/triage");
     await expect(keys.root).toBeVisible();
@@ -128,9 +133,12 @@ test(
 
     await header.goTo("twelves");
     await keys.open();
-    await expect(keys.groupTitles).toHaveText(groupTitles([...TWELVES_KEY_GROUPS, GLOBAL_KEYS]));
+    await expect(keys.groupTitles).toHaveText(["Twelves", "Pages"]);
     await keys.close("escape");
     await header.goTo("settings");
+    await app.page.getByRole("banner").getByRole("button", { name: "Keys" }).click();
+    await expect(keys.groupTitles).toHaveText(["Settings", "Pages"]);
+    await keys.close("escape");
   },
 );
 
@@ -392,10 +400,6 @@ function currentHash(app: DiggaApp): Promise<string> {
   return app.page.evaluate(() => window.location.hash);
 }
 
-function groupTitles(groups: { title: string }[]): string[] {
-  return groups.map((group) => group.title);
-}
-
 function queueReadCount(app: DiggaApp): number {
   return app.apiRequests().filter((request) => request === "POST /api/queue").length;
 }
@@ -464,7 +468,7 @@ async function hasHorizontalScroll(app: DiggaApp): Promise<boolean> {
 
 /**
  * Every button of the group is whole in the window and not under anything, so a click reaches
- * it, and has its key: the bar's buttons are out of the tab order.
+ * it, and declares its shortcut.
  */
 async function expectReachableButtons(group: Locator): Promise<void> {
   const buttons = await group.getByRole("button").all();
@@ -507,3 +511,32 @@ async function expectTabOrderInView(app: DiggaApp): Promise<void> {
   }
   expect(reached).toBeGreaterThan(0);
 }
+
+test(
+  "SHELL-13 cancelling the chooser and pressing retired keys leave Triage unchanged",
+  { tag: ["@SHELL-13", "@P1"] },
+  async ({ app }) => {
+    const triage = new TriagePage(app);
+    await app.open();
+    const original = await triage.currentKey();
+    const dialog = app.page.getByRole("dialog", { name: "Choose view" });
+    await app.page.keyboard.press(bindings.views.key.toLowerCase());
+    await expect(dialog).toBeVisible();
+    await app.page.keyboard.press("a");
+    await expect(dialog).toBeVisible();
+    await app.page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    for (const key of ["c", "d", "f", "n", "x", "t", "w", "h", "Shift+k", "Shift+m", "Shift+c"])
+      await app.page.keyboard.press(key);
+    await expect(app.page.getByRole("dialog")).toHaveCount(0);
+    await expect(triage.record).toHaveAttribute("data-triage-key", original);
+    await triage.pass();
+    expect(
+      app
+        .apiRequests()
+        .filter((request) =>
+          /^(PUT \/api\/settings|POST \/api\/(verdicts|track-verdicts))/.test(request),
+        ),
+    ).toEqual([]);
+  },
+);

@@ -14,7 +14,7 @@ record
 
 Priority: **P0**.
 
-`T`, `W` and `,` switch pages; `aria-current="page"`, the hash and the title follow
+`V` opens the view chooser. The numbered buttons and `,` switch pages; `aria-current="page"`, the hash and the title follow
 
 ## SHELL-03
 
@@ -91,6 +91,13 @@ Priority: **P2**.
 load." with the reason and "try again" (`Enter`), and asks for no queue; once the server answers,
 Enter reads the settings and the queue starts. Settings says "Settings did not load: …" with "Try
 again", which shows the form
+
+## SHELL-13
+
+Priority: **P1**.
+
+The view chooser consumes verdict letters. Esc cancels it. Retired shortcuts leave Triage on
+the same record without writing verdicts, marks or settings. The next skip still works.
 
 ## Completion contracts
 
