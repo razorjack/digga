@@ -1,5 +1,4 @@
 import { FIRST_RECORD, triageKeyOf } from "../fixtures/catalogue.ts";
-import { HeaderPage } from "../pages/header.ts";
 import { TriagePage } from "../pages/triage.ts";
 import { TwelvesPage } from "../pages/twelves.ts";
 import { test, expect } from "../support/test.ts";
@@ -26,7 +25,8 @@ test(
       "Note saved.",
     );
     await triage.leaveRound();
-    await new HeaderPage(app).goTo("twelves");
+    await expect(twelves.selected).toHaveAttribute("data-triage-key", triageKeyOf(FIRST_RECORD));
+    await expect(twelves.selected).toContainText("written in Triage");
     await twelves.writeNote("edited in Twelves");
     await twelves.hearAgain();
     await expect(triage.root.getByText("edited in Twelves", { exact: true })).toBeVisible();
