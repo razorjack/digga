@@ -41,9 +41,12 @@ from another seller and displays the total so a partial intersection is never pr
   snapshot and timestamp. A pending row records an undo so an older backup cannot resurrect it.
 - `GET /api/shopping` lists saved sellers and counts. `GET /api/shopping/:seller` returns the
   matching copies and saved decisions. `PUT /api/shopping/:seller/:listing` validates and saves
-  the shopping state. The server captures the snapshot; the client cannot choose its price or seller.
+  the shopping state. The server captures the listing and price and returns the changed item and
+  shortlist count. If undo removes a copy from the queue, the response has `item: null`.
 - `src/client/shopping/` owns asynchronous reads, import polling and ordered writes. The page
-  reuses `TriagePlayer`, `PlayerPanel` and `Tracklist`; shopping playback does not skip heard tunes.
+  reuses `TriagePlayer`, `PlayerPanel` and `Tracklist`. Copies of the same pressing share playback.
+  Shop preloads the next pressing from the local library. A stub waits for selection before
+  fetching audio from Discogs. Shopping playback includes previously heard tunes.
 - Portable decisions backups include `shoppingDecision` records. Restore keeps newer decisions
   and creates unread seller placeholders, so restored snapshots never claim current availability.
 

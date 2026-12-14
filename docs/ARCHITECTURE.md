@@ -41,13 +41,18 @@ database and 5 min for requests that wait on a Discogs call. The exported `api` 
 - `src/client/triage/session.svelte.ts` holds the queue buffer, prefetches release details,
   applies verdicts optimistically, keeps the undo history and passes, and serialises writes so
   an undo never overtakes its verdict. Answers that arrive after `destroy()` are dropped. When the Triage page is shown again it reads the queue
-  again and orders the records after the one on screen as the server does (decision 112). `P` has the server fetch the record on screen from
+  again and orders one batch after the record on screen as the server does (decision 112).
+  Triage sends `includeRemaining: false` on queue reads. The header gets that count from stats.
+  Opening Twelves or Shop directly defers Triage's queue, session and player. Settings can cue
+  the first record after its counters load so changing the start point updates the cued video.
+  `P` has the server fetch the record on screen from
   Discogs (`POST /api/releases/:id/enrich`) and shows its market data; the record keeps the
   videos it is playing until it comes up again.
 - `src/client/player/` wraps the YouTube IFrame API: `deck.ts` is one player, and
   `triage-player.svelte.ts` runs three of them (one audible, one preloading the next release,
   one preloading the track `J` moves to), picks tracks with `src/shared/playlist.ts`, and logs
-  listens.
+  listens. The script and visible player each have a 12-second startup timeout. Retry recreates
+  the decks for the current selection.
 - `src/client/stores.svelte.ts` holds app-wide state: stats for the counter, settings (with a
   version that Triage follows on save, restarting the queue only when the save changes it), the
   help overlay flag, and the snoozed records Twelves hands to Triage for a round.
