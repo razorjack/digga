@@ -185,7 +185,7 @@ export class Given {
     await this.#api().send("POST", "/api/track-verdicts", { ...input, tune });
   }
 
-  /** Reads a seller's shop through the job Settings' "Read shop" starts; returns once it is done. */
+  /** Reads a seller's shop through the job Settings' "Load shop" starts; returns once it is done. */
   async sellerShop(username: string): Promise<void> {
     const started = await this.#api().send<Job>("POST", "/api/jobs/import/seller", { username });
     let job = started;

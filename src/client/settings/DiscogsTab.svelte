@@ -125,11 +125,10 @@
     <header>
       <h2 id="{id}-discogs-title">Discogs</h2>
       <p>
-        Digga reads the catalogue from the monthly download, not from your account. It uses the
-        token only when you act: imports, wants (<Key label="A" size="sm" /> and <Key
-          label="C"
+        Connect with a token to check prices and update your Discogs wantlist. Press <Key
+          label="A"
           size="sm"
-        />), prices (<Key label="P" size="sm" />) and this page.
+        /> or <Key label="C" size="sm" /> in Triage to add a record.
       </p>
       <RequestList />
     </header>
@@ -144,20 +143,20 @@
           spellcheck="false"
         />
         <span class="hint" id="{id}-username-hint"
-          >Collection and wantlist imports read this account.</span
+          >Import the collection and wantlist for this account.</span
         >
         {#if discogs.account?.dataAccount}
           {@const dataAccount = discogs.account.dataAccount}
           <span class="hint" id="{id}-data-account">
-            Your library holds {dataAccount}'s collection, wantlist and Maybe list. To use another
-            account, remove them first.
+            To switch accounts, remove {dataAccount}’s imported collection, wantlist and Maybe list
+            from Digga first.
             <button
               type="button"
               class="link"
               disabled={discogs.forgetting}
               onclick={() => void forgetDiscogsData(dataAccount)}
             >
-              Remove them
+              Remove imported data
             </button>
           </span>
         {/if}
@@ -189,8 +188,8 @@
               disabled={discogs.tokenSaving}
               onclick={() => void saveToken(null)}
             >
-              Remove
-            </button>
+              Remove token</button
+            >
           {/if}
         </div>
         <p
@@ -221,7 +220,7 @@
             >{/each}
         </select>
         <span class="hint" id="{id}-currency-hint"
-          >For the lowest price <Key label="P" size="sm" /> shows in Triage.</span
+          >Press <Key label="P" size="sm" /> in Triage to see the lowest price in this currency.</span
         >
       </div>
       <fieldset class="field" aria-describedby="{id}-alternatives-hint">
@@ -242,9 +241,9 @@
           >
         </div>
         <p class="hint" id="{id}-alternatives-hint">
-          When you mark a want or a grail in Triage, Digga also adds vinyl versions of the same
-          master whose credited tracks and mix titles match. Check uncertain matches, and records
-          you already want, with “Add alternative pressings…” in Twelves.
+          When you press A or C, Digga also adds vinyl pressings of the types you select here. Digga
+          checks that the master, track credits and mix titles match. Use “Add alternative
+          pressings…” in Twelves to review uncertain matches or records you already want.
         </p>
       </fieldset>
       <div class="field">
@@ -281,13 +280,12 @@
           {#if discogs.listsState === "error"}
             Could not read your lists: {discogs.listsError}.
           {:else}
-            The Discogs list your maybes (M) belong on. Discogs doesn't let apps add to lists, so
-            Twelves shows which maybes still need adding.
-          {/if}
-        </span>
+            Choose a list to enable <Key label="M" size="sm" />. Maybes are saved in Twelves. Add
+            them to the list yourself on Discogs.{/if}</span
+        >
         {#if usernameUnsaved}
           <span class="hint" id="{id}-lists-username-hint"
-            >Save the username first: Digga reads the lists of the saved one.</span
+            >Save the new username before loading this account’s lists.</span
           >
         {/if}
       </div>
@@ -301,10 +299,7 @@
   <header>
     <h2 id="{id}-imports-title">Imports</h2>
     <p role="status" id="{id}-job-settings">{unsaved ? SAVE_BEFORE_JOB : ""}</p>
-    <p>
-      Bring in your Discogs collection, wantlist and Maybe list, so Digga knows what you own, want
-      or might want.
-    </p>
+    <p>Import records from Discogs to see them in Twelves.</p>
   </header>
   <div class="fields">
     <fieldset class="field">
@@ -352,16 +347,13 @@
             type="submit"
             class="button"
             disabled={unsaved || sellerUsername.trim() === ""}
-            aria-describedby={unsaved ? `${id}-job-settings` : undefined}>Read shop</button
+            aria-describedby={unsaved ? `${id}-job-settings` : undefined}>Load shop</button
           >
         </div>
         <span class="hint" id="{id}-seller-hint">
-          Reads what a Discogs seller has for sale, so you can dig just their stock with <Key
-            label="F"
-            size="sm"
-          /> in Triage.
-          <a href="#/shop">Shop my wants</a> matches their copies to your wantlist and keeps a shortlist.
-        </span>
+          Press <Key label="F" size="sm" /> in Triage to hear only this seller’s stock. Open
+          <a href="#/shop">Shop my wants</a> to shortlist copies that match your wantlist.</span
+        >
       </fieldset>
     </form>
     <JobList jobs={importJobs} error={jobs.error} oncancel={cancelJob} />
@@ -369,8 +361,8 @@
   <details>
     <summary>How imports run</summary>
     <p>
-      Imports keep running when you leave this page. Digga reads a shop at about 100 listings a
-      second, up to 10,000 listings. Buying still happens on Discogs.
+      You can leave this page during an import. Digga loads up to 10,000 listings per shop, about
+      100 per second. Buy directly on Discogs.
     </p>
   </details>
 </section>

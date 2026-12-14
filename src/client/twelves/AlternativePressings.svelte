@@ -8,6 +8,7 @@
   } from "../../shared/alternative-pressings.ts";
   import type { TwelvesItem } from "../../shared/api.ts";
   import { discogsReleaseUrl } from "../../shared/discogs-urls.ts";
+  import { formatCounted } from "../../shared/display.ts";
   import { formatSummary } from "../../shared/formats.ts";
   import { AlternativesPreviewState } from "./alternatives.svelte.ts";
 
@@ -55,8 +56,8 @@
     candidate: import("../../shared/alternative-pressings.ts").PressingCandidate,
   ): string {
     if (candidate.onWantlist) return "Already on your imported wantlist.";
-    if (candidate.match === "matching") return "Matching credited tracks and mix titles.";
-    return "Review: different or incomplete tracklist.";
+    if (candidate.match === "matching") return "Track credits and mix titles match.";
+    return "Check the tracklist. It differs or is incomplete.";
   }
 
   function preventCloseWhileWriting(event: Event): void {
@@ -86,9 +87,8 @@
   </header>
   <div class="body">
     <p>
-      Digga keeps your existing wants and adds the vinyl pressings you select from the same Discogs
-      master. Pressings with matching tracks are selected for you. Check different or incomplete
-      tracklists yourself.
+      Add other vinyl pressings of the same Discogs master to your wantlist. Matching tracklists are
+      preselected. Check the others before adding them. Your existing wants stay on the list.
     </p>
     <fieldset disabled={busy || started}>
       <legend>Include</legend>
@@ -113,7 +113,7 @@
           </ol>
         </details>
         {#if entry.preview.source.masterId === null}
-          <p>This release has no Discogs master, so Digga cannot find other pressings of it.</p>
+          <p>No Discogs master for this release. Other pressings can’t be matched.</p>
         {:else if entry.preview.candidates.length === 0}
           <p>No alternative pressings found for these formats.</p>
         {/if}
@@ -170,7 +170,7 @@
       disabled={busy || optionsChanged || selectedCount === 0}
       onclick={() => void preview.add(previewOptions, write)}
     >
-      {started ? "Retry additions" : `Add ${selectedCount} selected pressings`}
+      {started ? "Retry additions" : `Add ${formatCounted(selectedCount, "selected pressing")}`}
     </button>
   </footer>
 </dialog>

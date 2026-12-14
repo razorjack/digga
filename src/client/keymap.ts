@@ -33,41 +33,48 @@ export const VERDICT_KEYS: VerdictKey[] = [
   {
     status: "rejected",
     key: "R",
-    hint: "not for the box",
+    hint: "remove this record from the queue",
     group: "judge",
   },
   {
     status: "accepted",
     key: "A",
-    hint: "onto the wantlist",
+    hint: "add to your wantlist",
     group: "judge",
   },
   {
     status: "maybe",
     key: "M",
-    hint: "for your Maybe list",
+    hint: "save in Twelves for later review",
     group: "judge",
     needsMaybeList: true,
   },
   {
     status: "candidate",
     key: "C",
-    hint: "the one you've been hunting",
+    hint: "mark a record you’ve been hunting for",
     group: "judge",
   },
   {
     status: "snoozed",
     key: "L",
-    hint: "hear it again later",
+    hint: "set aside in Twelves for later",
     group: "defer",
   },
   {
     status: "no_audio",
     key: "D",
-    hint: "nothing plays, so it leaves the queue without a verdict",
+    hint: "move to No audio in Twelves",
     group: "defer",
   },
 ];
+
+export function wantlistRetry(status: TriageStatus | undefined): string {
+  if (status !== "candidate" && status !== "accepted")
+    return "Check the current verdict in Twelves.";
+  const key = status === "candidate" ? "C" : "A";
+  return `In Twelves, select the record and press ${key} to retry.`;
+}
 
 /** The verdict a key writes, given as `event.key` in lower case; undefined for other keys. */
 export function verdictForKey(key: string): VerdictKey | undefined {
@@ -149,18 +156,18 @@ function verdictKeyGroup(hasMaybeList: boolean): KeyGroup {
         keys: [verdict.key],
         label:
           verdict.needsMaybeList && !hasMaybeList
-            ? `${STATUS_COPY[verdict.status]}: choose your Discogs Maybe list in Settings first`
+            ? `${STATUS_COPY[verdict.status]}: choose a list in Settings › Discogs`
             : `${STATUS_COPY[verdict.status]}: ${verdict.hint}`,
       })),
-      { keys: ["N"], label: "next: decide later, and it stays in the queue" },
-      { keys: ["E"], label: "write a note (Enter or leaving the field saves it, Esc cancels)" },
-      { keys: ["X"], label: "hide label: every record on this label leaves the queue" },
+      { keys: ["N"], label: "next: keep this record in the queue" },
+      { keys: ["E"], label: "edit note (Enter saves, Esc cancels)" },
+      { keys: ["X"], label: "hide all records on this label" },
       {
         keys: ["F"],
-        label: "dig one label, artist or seller: only their records stay in the queue",
+        label: "filter by label, artist, seller or latest load",
       },
-      { keys: ["Z"], label: "undo the last verdict, next or hidden label" },
-      { keys: ["Esc"], label: "back to the whole queue from snoozed records or a dig" },
+      { keys: ["Z"], label: "undo the last verdict, pass or hidden label" },
+      { keys: ["Esc"], label: "exit the current round or filter" },
     ],
   };
 }
@@ -170,16 +177,16 @@ function playerKeyGroup(seekStepSeconds: number): KeyGroup {
     title: "Player",
     keys: [
       { keys: ["Space"], label: "play / pause" },
-      { keys: ["J", "K"], label: "next / previous track (J skips heard tunes)" },
+      { keys: ["J", "K"], label: "next / previous track (J follows your skip settings)" },
       { keys: ["←", "→"], label: `seek ${seekStepSeconds} s` },
       { keys: ["1", "…", "9"], label: "jump to 10% … 90%" },
       { keys: ["O"], label: "open the release on discogs.com" },
       {
         keys: ["P"],
-        label: "ask Discogs for the release's lowest price, have/want and current videos",
+        label: "check Discogs prices, stats and videos",
       },
       { keys: ["S"], label: "search YouTube for the record" },
-      { keys: commandKeys("V"), label: "attach a copied YouTube link to the release, and play it" },
+      { keys: commandKeys("V"), label: "paste a YouTube link to save and play it" },
     ],
   };
 }
@@ -197,22 +204,23 @@ export const TWELVES_KEY_GROUPS: KeyGroup[] = [
   {
     title: "Twelves",
     keys: [
-      { keys: ["1", "…", "9"], label: "switch shelf (8 is your marked tracks, 9 is no audio)" },
-      { keys: ["J", "K"], label: "move down / up (also ↓ ↑), into the next page too" },
+      { keys: ["1", "…", "9"], label: "switch shelves (8 for marked tracks, 9 for No audio)" },
+      { keys: ["/"], label: "filter this shelf (Esc clears the filter)" },
+      { keys: ["J", "K"], label: "move down / up across pages (or use ↓ / ↑)" },
       { keys: ["←", "→"], label: "previous / next page of 500" },
       { keys: ["S"], label: "change the sort" },
       { keys: ["O"], label: "open the release on discogs.com" },
-      { keys: ["E"], label: "edit the note, on a record or a marked track" },
+      { keys: ["E"], label: "edit the selected record or track note" },
       { keys: ["A", "M", "C", "R", "L", "D"], label: "change the verdict (D is no audio)" },
       { keys: ["Y"], label: "search YouTube for the record" },
       { keys: commandKeys("V"), label: "attach a copied YouTube link to the record" },
-      { keys: ["A", "C"], label: "on a want or grail missing from your Discogs wantlist: add it" },
+      { keys: ["A", "C"], label: "retry a Discogs update with A for Want or C for Grail" },
       { keys: ["Enter"], label: "replay the selected record or marked track in Triage" },
       {
         keys: ["Shift", "Enter"],
         label: "replay from the selected record to the end of the shelf",
       },
-      { keys: ["I"], label: "check your Discogs Maybe list again" },
+      { keys: ["I"], label: "refresh your Discogs Maybe list" },
       { keys: ["Z"], label: "undo the last change" },
     ],
   },
@@ -314,16 +322,16 @@ export const SHOP_KEY_GROUPS: KeyGroup[] = [
   {
     title: "Shopping",
     keys: [
-      { keys: [SHOP_KEYS.keep], label: "shortlist or keep this copy, then next" },
+      { keys: [SHOP_KEYS.keep], label: "add to shortlist or keep it there" },
       {
         keys: [SHOP_KEYS.skip],
-        label: "skip or remove this copy, then next; leave the wantlist unchanged",
+        label: "skip this copy or remove it from the shortlist",
       },
       { keys: [SHOP_KEYS.undo], label: "undo the last shopping decision" },
       { keys: [SHOP_KEYS.refreshAudio], label: "refresh audio links from Discogs" },
       { keys: ["Space"], label: "play or pause" },
       { keys: ["J", "K"], label: "next or previous track" },
-      { keys: ["←", "→"], label: "seek by the configured step" },
+      { keys: ["←", "→"], label: "jump back / forward" },
       { keys: ["1–9"], label: "jump to 10–90%" },
       { keys: ["O"], label: "open this copy on Discogs" },
     ],

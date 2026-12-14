@@ -112,11 +112,8 @@
     display: grid;
     align-content: start;
     gap: 20px;
-    min-height: 0;
     padding: 28px 12px;
     overflow-y: auto;
-    border-right: 1px solid var(--rule);
-    background: var(--surface);
     user-select: none;
   }
   .sidebar :global(.art) {
@@ -160,6 +157,8 @@
     color: var(--fg-muted);
   }
   .steps [aria-current="step"] {
+    border-radius: var(--radius);
+    font-weight: 600;
     background: var(--bg);
     box-shadow: inset 3px 0 0 var(--accent-mark);
     color: var(--fg);

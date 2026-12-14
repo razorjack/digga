@@ -9,10 +9,10 @@ describe("the last load's missing releases", () => {
 
   it("counts one release in the singular and more in the plural", () => {
     expect(missingReleasesNote(1)).toBe(
-      "1 release from earlier loads was not in this one. It stays in your library.",
+      "Your library still includes 1 release missing from the latest load.",
     );
     expect(missingReleasesNote(1234)).toBe(
-      "1,234 releases from earlier loads were not in this one. They stay in your library.",
+      "Your library still includes 1,234 releases missing from the latest load.",
     );
   });
 });

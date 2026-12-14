@@ -54,7 +54,7 @@
       {/each}
     </fieldset>
     <p class="hint" id="{id}-appearance-hint">
-      System follows the light or dark setting of your computer. A change applies at once.
+      Choose System to match your computer. Changes take effect immediately.
     </p>
   </div>
 </section>

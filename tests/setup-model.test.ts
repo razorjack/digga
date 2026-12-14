@@ -226,10 +226,10 @@ describe("a download that stopped", () => {
     };
 
     expect(stoppedDownloadMessage(mismatched("failed", 2))).toBe(
-      "The download was damaged twice in a row: it did not match Discogs' checksum. Check your internet connection, then start again.",
+      "The file failed the Discogs checksum twice. Check your connection and start again.",
     );
     expect(checksumRetryNote(mismatched("running", 1))).toBe(
-      "The download was damaged (it did not match Discogs' checksum), so Digga is downloading it again.",
+      "The file didn’t match the Discogs checksum. Downloading it again…",
     );
     expect(checksumRetryNote(mismatched("running", 0))).toBeNull();
     expect(checksumRetryNote(mismatched("failed", 2))).toBeNull();

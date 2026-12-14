@@ -43,10 +43,10 @@
 
   const status = $derived.by(() => {
     if (search.error) return `The search failed: ${search.error}`;
-    if (!search.active) return recordScopes.length === 0 ? "Type two letters or more." : "";
+    if (!search.active) return recordScopes.length === 0 ? "Type at least two characters." : "";
     if (search.searching) return "Searching…";
     if (options.length === 0)
-      return `Nothing matches “${search.text.trim()}”. To dig a seller, read their shop first in Settings › Discogs.`;
+      return `Nothing matches “${search.text.trim()}”. To filter by seller, load their shop in Settings › Discogs first.`;
     return `${formatCounted(options.length, "match", "matches")}, most records first.`;
   });
 
@@ -218,9 +218,7 @@
     padding: 28px 32px 28px;
   }
   h2 {
-    font-family: var(--display);
     font-size: var(--text-xl);
-    font-weight: 400;
   }
   .search input {
     width: 100%;

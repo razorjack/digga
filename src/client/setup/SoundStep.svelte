@@ -84,15 +84,14 @@
 <form class="step" aria-labelledby="sound-title" onsubmit={fill}>
   <h1 id="sound-title">Pick your sound</h1>
   <p class="lead">
-    Digga keeps the releases in these styles and years. You can change both later in Settings and
-    load again.
+    Choose the styles and years you want to hear first. You can change them later in Settings.
   </p>
 
   {#if suggested.length > 0 && !confirmed}
     <p class="suggested">
-      Your Discogs records are mostly <b>{names.format(suggested.map((style) => style.name))}</b>,
-      so Digga picked
-      {suggested.length === 1 ? "it" : "them"}. Change your picks as you like.
+      Based on your Discogs collection and wantlist, try <b
+        >{names.format(suggested.map((style) => style.name))}</b
+      >.
     </p>
   {/if}
 
@@ -133,8 +132,8 @@
         {#if loadYears}
           <details class="load-years">
             <summary>
-              Digga loads {loadYears[0]}–{loadYears[1]}, some years either side, so you can widen
-              the range later without loading again.
+              Digga loads {loadYears[0]}–{loadYears[1]}. You can change the listening range within
+              those years without reloading.
             </summary>
             <div class="range">
               <label>
@@ -159,7 +158,7 @@
                 />
               </label>
             </div>
-            <p class="hint">Releases without a year, the last bar, are always kept.</p>
+            <p class="hint">The last bar shows releases with no year. Digga always keeps those.</p>
           </details>
         {/if}
       {:else}
@@ -175,10 +174,10 @@
       {#if estimate && span}
         About <b>{formatCount(estimatedReleases)}</b>
         {nounFor(estimatedReleases, "release")} ({formatBytes(estimate.bytes)}
-        on disk), {formatCount(roundEstimate(estimate.dug))} of them from {span[0]}–{span[1]}{vinylOnly
+        on disk). Your queue will include roughly {formatCount(roundEstimate(estimate.dug))} from {span[0]}–{span[1]}{vinylOnly
           ? " on vinyl"
-          : ""}. Loading reads all {formatCount(roundEstimate(census.releases))} Discogs releases whatever
-        you pick, so it takes 15 to 20 minutes either way.
+          : ""}. Scanning all {formatCount(roundEstimate(census.releases))} releases takes 15 to 20 minutes,
+        even for a small selection.
       {/if}
     </p>
   {:else}

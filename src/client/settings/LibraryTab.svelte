@@ -205,9 +205,8 @@
     <header>
       <h2>What to load</h2>
       <p>
-        These settings decide which releases future loads keep. Removing a style or narrowing the
-        years does not remove records already loaded. To narrow the queue, use the filters on the
-        Digging tab.
+        These choices apply the next time you load a catalogue. Records already in your library stay
+        there. To filter your queue now, go to Digging.
       </p>
     </header>
     <div class="fields">
@@ -220,7 +219,7 @@
           onchange={(event) => (draft.universe.styles = parseList(event.currentTarget.value))}
         />
         <span class="hint" id="{id}-universe-styles-hint">
-          Exact Discogs style names, comma separated.
+          Separate style names with commas. Use the spelling on Discogs.
         </span>
       </div>
       <fieldset class="field">
@@ -244,7 +243,9 @@
             oninput={(event) => setLoadYears(loadFrom, parseInteger(event.currentTarget.value))}
             {@attach reportProblem(issues, "universe.loadYears")}
           />
-          <span class="hint" id="{id}-load-years-hint">Leave either empty to load every year.</span>
+          <span class="hint" id="{id}-load-years-hint"
+            >Leave either field blank to load all years.</span
+          >
         </div>
         <span class="hint problem" id="{id}-load-years-problem" hidden={!loadYearsProblem}>
           {loadYearsProblem}
@@ -258,11 +259,11 @@
             aria-describedby="{id}-coverage-hint"
             bind:checked={draft.universe.coverage}
           />
-          Also load other styles from labels and artists you want or own
+          Include other styles from artists and labels in your collection or wantlist
         </label>
         <span class="hint" id="{id}-coverage-hint">
-          Only for a label or artist with at least a third of its releases in the load years in one
-          of the styles above.
+          For each artist or label, at least a third of their releases in this year range must match
+          your chosen styles.
         </span>
       </fieldset>
     </div>
@@ -274,9 +275,8 @@
     <h2 id="{id}-dump-title">Catalogue</h2>
     <p role="status" id="{id}-job-settings">{unsaved ? SAVE_BEFORE_JOB : ""}</p>
     <p>
-      Discogs publishes its whole catalogue once a month, over 10 GB compressed. “Update the
-      catalogue” downloads the newest one and loads it. Then press <Key label="F" size="sm" /> in Triage
-      to dig what it added.
+      Discogs publishes a new catalogue every month (over 10 GB). Update to download it and load
+      matching releases. Press <Key label="F" size="sm" /> in Triage to hear just the new records.
     </p>
   </header>
   <div class="fields">
@@ -377,15 +377,19 @@
   <details>
     <summary>How updates, downloads and loads work</summary>
     <p>
-      “Update the catalogue” downloads the newest catalogue into {#if dumpFiles.value}<code
+      <b>Update the catalogue</b> downloads the latest file to {#if dumpFiles.value}<code
           >{dumpFiles.value.directory}</code
-        >{:else}the catalogue folder{/if} unless it is already there, checks it against Discogs' checksum
-      and loads it. “Download only” and “Load” each do one of those steps. “Load” also takes a full path,
-      a number of releases to load and a trial run, for testing a file.
+        >{:else}the catalogue folder{/if}. If you already have the file, Digga reuses it. Digga
+      verifies the checksum before loading matching releases.
+    </p>
+    <p><b>Download only</b> saves the file for later.</p>
+    <p>
+      <b>Load</b> reads a file by name or full path. You can limit how many releases to scan or run a
+      trial without saving changes.
     </p>
     <p>
-      You can delete a file once it is loaded, or once a newer one is. Digga reads a file only while
-      loading it.
+      Once you’ve loaded a file or a newer version, you can delete the download without losing
+      records.
     </p>
   </details>
 </section>

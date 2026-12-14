@@ -119,25 +119,23 @@
     <p role="status">{message ?? ""}</p>
   </div>
   <details>
-    <summary>What each backup holds, and how to restore it</summary>
+    <summary>How to restore a backup</summary>
     <p>
-      <b>Your decisions</b>: once a day, Digga writes your verdicts, notes, track marks, listening
-      and decision histories, saved sessions, attached links and settings to
-      <code>decisions-YYYY-MM-DD.json.gz</code>. Days when nothing changed add none. To bring them
-      back into a library rebuilt from the catalogue, run
-      <code>npm run digga -- restore</code> with the file. Add <code>--config</code> to restore the settings
-      too.
+      Quit Digga first. Run <code>npm run digga -- restore</code> followed by the path to your backup
+      file.
     </p>
     <p>
-      <b>The database</b>: copied once a day while Digga runs. To restore a copy, quit Digga and run
-      <code>npm run digga -- restore</code> with the file. Digga keeps the database it replaces.
-      Before an update changes the database's structure, Digga also saves a
-      <code>before-migration</code> copy, which restores the same way.
+      Use <b>Your decisions</b> to restore your history after rebuilding a library from the
+      catalogue. Digga saves verdicts, notes, track marks, listening and decision histories,
+      sessions, attached links and settings in <code>decisions-YYYY-MM-DD.json.gz</code> once a day
+      if anything changed. Add <code>--config</code> to restore settings too.
     </p>
     <p>
-      <b>Recent changes</b>: every 15 minutes, and when Digga quits, Digga saves what changed since
-      the last save, on top of the daily backups.
+      <b>Database backups</b> include the whole library. Digga makes a copy daily while running and
+      a <code>before-migration</code> copy before changing the database structure. Restoring either keeps
+      a copy of the database it replaces.
     </p>
+    <p><b>Recent changes</b> are saved every 15 minutes and when you quit.</p>
   </details>
 </section>
 

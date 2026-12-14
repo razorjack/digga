@@ -2,12 +2,13 @@
   import { onMount } from "svelte";
   import type { MarkedTrack, TwelvesItem } from "../../shared/api.ts";
   import { discogsReleaseUrl } from "../../shared/discogs-urls.ts";
-  import { formatCount, formatDay } from "../../shared/display.ts";
+  import { formatCount, formatCounted, formatDay } from "../../shared/display.ts";
   import { normalizeNote } from "../../shared/notes.ts";
   import { type ReplayRequest, replayItemOf, replayTrack } from "../../shared/replay.ts";
   import Art from "../components/Art.svelte";
   import CommandKey from "../components/CommandKey.svelte";
   import Flash from "../components/Flash.svelte";
+  import Icon from "../components/Icon.svelte";
   import Key from "../components/Key.svelte";
   import Stamp from "../components/Stamp.svelte";
   import {
@@ -124,9 +125,7 @@
   function selectedTrackReplay(): ReplayRequest | null {
     const track = twelves.selectedTrack;
     if (!track?.release) {
-      twelves.showFlash(
-        "This track's release is not in your loaded catalogue, so Triage cannot play it.",
-      );
+      twelves.showFlash("Load this release into your library to play the track in Triage.");
       return null;
     }
     return replayTrack(track);
@@ -136,7 +135,7 @@
     const { visible, selectedIndex: index, shelf } = twelves;
     const items = replayedItems(visible, { index, shelf, range });
     if (items.length === 0) {
-      twelves.showFlash("This record is not in your loaded catalogue, so Triage cannot play it.");
+      twelves.showFlash("Load this record into your library to play it in Triage.");
       return null;
     }
     return { items: items.map(replayItemOf) };
@@ -252,7 +251,7 @@
       return true;
     }
     if (!verdictForKey(key)) return false;
-    twelves.showFlash("Mark tracks in Triage, while they play.");
+    twelves.showFlash("Mark tracks as you listen in Triage.");
     return true;
   }
 
@@ -284,7 +283,10 @@
   {:else}
     <div class="empty">
       <Art name="crate" size={160} />
-      <p>{EMPTY[twelves.shelf]}</p>
+      <p>
+        {#if twelves.shelf === "maybe" && hasMaybeList}No maybes yet. Press M in Triage to save one
+          here.{:else}{EMPTY[twelves.shelf]}{/if}
+      </p>
     </div>
   {/if}
 {/snippet}
@@ -306,7 +308,7 @@
     <fieldset class="shelves">
       <legend class="visually-hidden">Shelf</legend>
       {#each SHELVES as option, index (option.id)}
-        <label>
+        <label class="sidebar-item">
           <input
             type="radio"
             class="visually-hidden"
@@ -321,14 +323,17 @@
         </label>
       {/each}
     </fieldset>
-    <a class="shop-link" href="#/shop">Shop my wants <span>Find copies from one seller</span></a>
+    <a class="shop-link" href="#/shop">
+      <Icon name="shop" />
+      <span>Shop my wants <small>Find copies from one seller</small></span>
+    </a>
   </aside>
 
   <div class="pane">
     <div class="toolbar">
       <search class="tools">
         <label class="filter">
-          <Key label="/" size="sm" />
+          <Icon name="search" />
           <input
             type="search"
             bind:this={filterInput}
@@ -338,6 +343,7 @@
             aria-label="Filter"
             aria-keyshortcuts="/"
           />
+          <Key label="/" size="sm" aria-hidden="true" />
         </label>
         <fieldset class="sort" aria-keyshortcuts="S">
           <legend><Key label="S" size="sm" aria-hidden="true" /> Sort</legend>
@@ -371,7 +377,7 @@
             class="button"
             disabled={twelves.pendingChanges > 0}
             onclick={() => (alternativeItems = [...expandable])}
-            >Alternatives for {expandable.length} filtered records…</button
+            >Alternatives for {formatCounted(expandable.length, "filtered record")}…</button
           >
         </div>
       {/if}
@@ -390,10 +396,10 @@
                 {#if twelves.pending > 0}
                   <b>{formatCount(twelves.pending)}</b>
                   {twelves.pending === 1 ? "maybe is" : "maybes are"} not on your Discogs Maybe list yet.
-                  Digga can't add to Discogs lists, so press <Key label="O" /> to open the release and
-                  use “Add to list” there.
-                {:else}
-                  Every maybe here is on your Discogs Maybe list.
+                  Press <Key label="O" /> to open the release on Discogs, then choose “Add to list”.
+                {:else if twelves.visible.length > 0}
+                  Every maybe here is on your Discogs Maybe list.{:else}Check for new records on
+                  your Discogs Maybe list.
                 {/if}
               </p>
               <button
@@ -410,7 +416,7 @@
           </div>
         {/if}
 
-        {#if showWantlistHandoff}
+        {#if showWantlistHandoff && twelves.visible.length > 0}
           <div class="handoff">
             <p>
               {#if twelves.wantsPending.length > 0}
@@ -440,10 +446,10 @@
         {#if twelves.shelf === "no_audio" && twelves.counts.no_audio > 0}
           <div class="handoff">
             <p>
-              None of these records had a video that would play. Press <Key label="Y" /> to search YouTube,
-              copy a video's link and press <CommandKey key="V" /> here to attach it. The record then
-              goes back to the queue. Records that get a video on Discogs come back with the next catalogue
-              update.
+              Press <Key label="Y" /> to search YouTube. Copy a video link and paste it here with <CommandKey
+                key="V"
+              /> to return the record to the queue. A catalogue update can also bring it back if Discogs
+              has a new video.
             </p>
           </div>
         {/if}
@@ -451,8 +457,8 @@
         {#if twelves.shelf === "snoozed" && twelves.counts.snoozed > 0}
           <div class="handoff">
             <p>
-              Press <Key label="Enter" /> to hear the snoozed records again in Triage, starting from the
-              selected one. A verdict replaces the snooze, and <Key label="N" /> keeps it.
+              Press <Key label="Enter" /> to replay from the selected record in Triage. Choose a new verdict
+              or press <Key label="N" /> to keep it snoozed.
             </p>
           </div>
         {/if}
@@ -527,9 +533,7 @@
                         <span class="title">{release.title}</span>
                       </a>
                     {:else}
-                      <span class="title"
-                        >Not in your loaded catalogue ({discogsKeyName(item.key)})</span
-                      >
+                      <span class="title">Release not loaded ({discogsKeyName(item.key)})</span>
                     {/if}
                     {#if item.membership.wantlistReleaseIds.length > 1}
                       <details>
@@ -615,7 +619,8 @@
         <span><Key label="E" /> note</span>
         {#if !onTracks}
           <span
-            ><Key label="A" /><Key label="M" /><Key label="C" /><Key label="R" /><Key label="L" /> re-judge</span
+            ><Key label="A" /><Key label="M" /><Key label="C" /><Key label="R" /><Key label="L" /> change
+            verdict</span
           >
           {#if hasMaybeList && !showsMaybeNotice}
             <span class="extra"><Key label="I" /> check Maybe list</span>
@@ -627,7 +632,7 @@
         {/if}
         <span><Key label="Enter" /> hear again</span>
         {#if !onTracks && twelves.shelf !== "snoozed"}
-          <span class="extra"><Key label="⇧Enter" /> hear to the end</span>
+          <span class="extra"><Key label="⇧Enter" /> play from here</span>
         {/if}
         <span><Key label="Z" /> undo</span>
       </p>
@@ -655,34 +660,34 @@
     display: grid;
     align-content: start;
     gap: 16px;
-    min-height: 0;
     padding: 24px 12px;
     overflow-y: auto;
-    border-right: 1px solid var(--rule);
-    background: var(--surface);
     user-select: none;
   }
   /* A way into Shop from the wants it shops for; the toolbar has the page itself. */
   .shop-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     margin-top: 8px;
     padding: 14px 12px 0;
     border-top: 1px solid var(--rule-soft);
     color: var(--fg-muted);
     font-size: var(--text-sm);
-    text-underline-offset: 3px;
+    text-decoration: none;
+    cursor: default;
+    font-weight: 500;
     transition: color var(--ease);
   }
   .shop-link:hover {
     color: var(--fg);
   }
-  .shop-link span {
+  .shop-link small {
+    font-weight: 400;
+    font-size: var(--text-xs);
     display: block;
     margin-top: 2px;
     color: var(--fg-faint);
-  }
-  .sidebar h1 {
-    padding-inline: 12px;
-    font-size: var(--text-lg);
   }
   label:has(:focus-visible) {
     outline: 2px solid var(--accent-mark);
@@ -692,33 +697,11 @@
     display: grid;
     gap: 2px;
   }
-  .shelves label {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    padding: 6px 12px;
-    color: var(--fg-muted);
-    transition:
-      background-color var(--ease),
-      color var(--ease);
-  }
-  .shelves label:hover {
-    color: var(--fg);
-  }
-  .shelves label:active {
-    background: var(--control-active);
-  }
   .shelf-label {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .shelves label:has(:checked) {
-    background: var(--bg);
-    box-shadow: inset 3px 0 0 var(--accent-mark);
-    color: var(--fg);
   }
   .count {
     margin-left: auto;
@@ -749,7 +732,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px 28px;
+    gap: 12px 20px;
     color: var(--fg-muted);
   }
   .bulk {
@@ -761,13 +744,25 @@
     padding-block: 3px;
   }
   .filter {
-    display: inline-flex;
+    position: relative;
+    display: flex;
     align-items: center;
-    gap: 8px;
+  }
+  .filter :global(svg),
+  .filter :global(.key) {
+    position: absolute;
+    pointer-events: none;
+  }
+  .filter :global(svg) {
+    left: 9px;
+  }
+  .filter :global(.key) {
+    right: 6px;
   }
   .filter input {
     appearance: textfield;
     width: 21em;
+    padding-inline: 32px;
   }
   .sort {
     display: inline-flex;
@@ -779,36 +774,6 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-  }
-  .segments {
-    display: flex;
-  }
-  .segments label {
-    padding: 3px 10px;
-    border: 1px solid var(--rule);
-    color: var(--fg-muted);
-    transition:
-      background-color var(--ease),
-      color var(--ease);
-  }
-  .segments label:hover {
-    color: var(--fg);
-  }
-  .segments label:active {
-    background: var(--control-active);
-  }
-  .segments label + label {
-    border-left: 0;
-  }
-  .segments label:first-child {
-    border-radius: var(--radius) 0 0 var(--radius);
-  }
-  .segments label:last-child {
-    border-radius: 0 var(--radius) var(--radius) 0;
-  }
-  .segments label:has(:checked) {
-    background: var(--rule);
-    color: var(--fg);
   }
   .shelf-area {
     position: relative;
@@ -913,15 +878,15 @@
     justify-content: space-between;
     gap: 10px 28px;
     padding: 8px 12px 8px 16px;
-    margin-block: 16px 4px;
+    margin-block: 10px 0;
     background: var(--surface);
-    box-shadow: inset 3px 0 0 var(--accent-mark);
+    border-radius: var(--radius);
     color: var(--fg-muted);
     font-size: var(--text-sm);
   }
   /* A notice sits apart from the records below it, closer to the next notice. */
   .handoff + .handoff {
-    margin-top: var(--space-item);
+    margin-top: 6px;
   }
   .handoff p {
     max-width: 90ch;

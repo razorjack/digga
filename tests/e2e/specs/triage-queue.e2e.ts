@@ -48,13 +48,13 @@ test.describe("digging a label of two records", () => {
       const passed = await triage.currentKey();
       await triage.pass();
       await expect(triage.lastAction).toContainText("later");
-      await expect(triage.lastAction).toContainText("Stays in the queue for another go.");
+      await expect(triage.lastAction).toContainText("Still in the queue.");
       await triage.judge("rejected");
 
       await expect(triage.root.getByText("all dug", { exact: true })).toBeVisible();
       await expect(triage.root.getByText(endOfQueueHeadline(1), { exact: true })).toBeVisible();
       await expect(
-        triage.root.getByRole("button", { name: "Hear the 1 you passed again" }),
+        triage.root.getByRole("button", { name: "Revisit 1 passed record" }),
       ).toBeVisible();
       await triage.goRound();
       await expect(triage.record).toHaveAttribute("data-triage-key", passed);
@@ -255,7 +255,7 @@ test.describe("digging a compilation's label, then another", () => {
       await triage.pass();
       await triage.judge("rejected");
       await expect(nothingLeft).toBeVisible();
-      await expect(triage.goRoundButton).toHaveAccessibleName("Hear the 1 you passed again");
+      await expect(triage.goRoundButton).toHaveAccessibleName("Revisit 1 passed record");
 
       await triage.goRound();
       await expect(triage.record).toHaveAttribute("data-triage-key", passed);
@@ -605,7 +605,7 @@ test.describe("with a Discogs account and shopkeeper's shop read", () => {
       await triage.scopeSearch.focus();
       await triage.searchScopes("zzq");
       await expect(triage.scopeStatus).toHaveText(
-        "Nothing matches “zzq”. To dig a seller, read their shop first in Settings › Discogs.",
+        "Nothing matches “zzq”. To filter by seller, load their shop in Settings › Discogs first.",
       );
       await expect(triage.scopePicker.getByRole("radio")).toHaveCount(0);
       await triage.closeScopePicker();

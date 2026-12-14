@@ -127,21 +127,21 @@ test(
     const batchProblem = problemOf({ ...saved, queue: { ...saved.queue, limit: 0 } });
     await expectProblem(settings, settings.batch, batchProblem);
     await expect(settings.batch).toHaveAccessibleDescription(
-      `How many records Digga fetches from the queue at a time. ${batchProblem.message}`,
+      `Records to fetch at a time. ${batchProblem.message}`,
     );
 
     await settings.batch.fill("50");
     await expectNoProblem(settings.batch);
-    await expect(settings.batch).toHaveAccessibleDescription(
-      "How many records Digga fetches from the queue at a time.",
-    );
+    await expect(settings.batch).toHaveAccessibleDescription("Records to fetch at a time.");
     await expect(settings.saveButton).toBeEnabled();
 
     await settings.seekStep.fill("0");
     const seekProblem = problemOf({ ...saved, player: { ...saved.player, seekStepSeconds: 0 } });
     await expectProblem(settings, settings.seekStep, seekProblem);
     await expect(settings.seekStep).toHaveAccessibleDescription(
-      new RegExp(`^Seconds that .+ jump\\. ${escapeRegExp(seekProblem.message)}$`),
+      new RegExp(
+        `^Seconds to jump back with .+ or forward with .+\\. ${escapeRegExp(seekProblem.message)}$`,
+      ),
     );
   },
 );
@@ -394,7 +394,7 @@ test.describe("with the September dump listed", () => {
         `added ${SEPTEMBER_ADDITIONS.length} releases. Of these, ${SEPTEMBER_ADDITIONS.length} records are still to dig`,
       );
       await expect(settings.library).toContainText(
-        "1 release from earlier loads was not in this one. It stays in your library.",
+        "Your library still includes 1 release missing from the latest load.",
       );
       await expect(settings.dump(september.name)).toContainText(
         "your library was loaded from this file",

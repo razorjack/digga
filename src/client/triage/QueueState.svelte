@@ -71,12 +71,12 @@
 {:else if screen.kind === "waiting-for-load"}
   <div class="state">
     <Art name="press" size={160} />
-    <h1 class="headline">You have dug everything loaded so far.</h1>
+    <h1 class="headline">You’re caught up.</h1>
     <p class="quiet">
       {screen.percent === null
         ? "The catalogue is loading"
-        : `${screen.percent}% of the catalogue is loaded`}. New records join the queue as they load
-      and show up here.
+        : `${screen.percent}% of the catalogue is loaded`}. New records will appear here as they
+      load.
     </p>
   </div>
 {:else if screen.kind === "no-releases"}
@@ -84,8 +84,8 @@
     <Art name="press" size={160} />
     <h1 class="headline">No records loaded yet.</h1>
     <p class="quiet">
-      Digga digs the Discogs catalogue, a download of over 10 GB. Get it with “Update the catalogue”
-      in Settings › Library, where you also pick the styles and years to load.
+      Choose styles and years in Settings › Library, then select “Update the catalogue”. The
+      download is over 10 GB.
     </p>
     <p class="actions">
       <button
@@ -123,14 +123,14 @@
       Nothing is left to dig from {SCOPE_NOUN[screen.scope.kind]}
       {screen.scope.name}.
     </h1>
-    <p class="quiet">
-      This counts only records that match your filters. To dig further, widen the years, formats or
-      countries in Settings.
-    </p>
+    <p class="quiet">Try a wider year range or include more formats and countries in Settings.</p>
     <p class="actions">
       {#if passed > 0}
         <button type="button" class="button" aria-keyshortcuts="N" onclick={ongoround}>
-          <Key label="N" aria-hidden="true" /> Hear the {formatCount(passed)} you passed again
+          <Key label="N" aria-hidden="true" /> Revisit {formatCount(passed)} passed {nounFor(
+            passed,
+            "record",
+          )}
         </button>
       {/if}
       {#if screen.scope.kind === "seller"}
@@ -147,12 +147,15 @@
     <h1 class="headline">{endOfQueueHeadline(passed)}</h1>
     <p class="quiet">
       {screen.dug === null ? "" : `${formatCount(screen.dug)} dug so far.`}
-      Widen the years, formats or countries in Settings to dig further.
+      To hear more, expand your filters in Settings.
     </p>
     <p class="actions">
       {#if passed > 0}
         <button type="button" class="button" aria-keyshortcuts="N" onclick={ongoround}>
-          <Key label="N" primary aria-hidden="true" /> Hear the {formatCount(passed)} you passed again
+          <Key label="N" primary aria-hidden="true" /> Revisit {formatCount(passed)} passed {nounFor(
+            passed,
+            "record",
+          )}
         </button>
       {/if}
       {#if snoozed > 0}
@@ -187,7 +190,6 @@
     padding-top: 56px;
   }
   .headline {
-    font-family: var(--display);
     font-size: var(--text-xl);
     line-height: 1.3;
     max-width: 24em;

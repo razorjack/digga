@@ -190,10 +190,10 @@
       </select>
       {#if seller}
         <p class="quiet">
-          read <time datetime={seller.readAt}>{formatAge(seller.readAt)}</time>
+          updated <time datetime={seller.readAt}>{formatAge(seller.readAt)}</time>
           {#if partial}<span class="warning"
-              >· {formatCount(seller.listingsRead)} of {formatCount(seller.listings)} listings, some wants
-              may be missing</span
+              >· {formatCount(seller.listingsRead)} of {formatCount(seller.listings)} listings loaded.
+              Some matches may be missing.</span
             >{/if}
         </p>
       {/if}
@@ -244,13 +244,6 @@
             </li>
           {/each}
         </ul>
-        {#if session.items.length === 0}
-          <p class="quiet">
-            {session.view === "pending"
-              ? "No copies left to review. Refresh your wantlist or the shop, or look through your shortlist and the copies you skipped."
-              : "No copies here yet."}
-          </p>
-        {/if}
       </aside>
 
       <div class="subtotal" role="group" aria-label="Shortlist subtotal">
@@ -273,7 +266,7 @@
   <div class="pane">
     <header class="bar">
       <form onsubmit={readShop}>
-        <label for="shopping-username">Read a seller’s shop</label>
+        <label for="shopping-username">Discogs seller</label>
         <input
           id="shopping-username"
           bind:value={username}
@@ -283,7 +276,7 @@
           spellcheck="false"
           disabled={locked}
         />
-        <button type="submit" class="button" disabled={locked || !username.trim()}>Read shop</button
+        <button type="submit" class="button" disabled={locked || !username.trim()}>Load shop</button
         >
       </form>
       <div class="refresh">
@@ -313,7 +306,8 @@
             <Art name="crate" size={160} />
             <h2>Start with a seller</h2>
             <p>
-              Hear a seller’s copies of your wantlist, then review your shortlist before buying.
+              Enter a seller’s Discogs username or choose a saved shop. You’ll see exact matches for
+              the pressings on your Discogs wantlist.
             </p>
             {#if sellers.length > 0}
               <ul class="saved" aria-label="Saved shops">
@@ -326,7 +320,7 @@
                     >
                       <span class="name">{shop.username}</span>
                       <span class="quiet"
-                        >{formatCounted(shop.wants, "want")} · {shop.shortlisted} shortlisted · read
+                        >{formatCounted(shop.wants, "want")} · {shop.shortlisted} shortlisted · updated
                         <time datetime={shop.readAt}>{formatAge(shop.readAt)}</time></span
                       >
                     </button>
@@ -335,12 +329,11 @@
               </ul>
             {/if}
             <p class="quiet">
-              Choose a saved shop or read one by Discogs username. Digga matches the exact pressings
-              on your Discogs wantlist. Your digging filters and verdicts do not apply here.
+              Listen to the release, then check the seller’s grading and comments for the condition
+              of each copy. Your Triage filters and verdicts don’t affect matches.
             </p>
             <p class="quiet">
-              <a href="#/settings/discogs">Connect your Discogs account</a> if you have not imported your
-              wantlist yet.
+              <a href="#/settings/discogs">Import your wantlist</a> if you haven’t already.
             </p>
             {#if shops.error}<button type="button" class="button" onclick={() => void shops.load()}
                 >Reload saved shops</button
@@ -348,20 +341,33 @@
           </div>
         {:else if !current}
           <div class="state">
-            <h2>
-              {reviewing && session.items.length > 0
-                ? "Review complete"
-                : "Ready for another pass?"}
-            </h2>
-            <p class="quiet">
-              Your decisions are saved. Skipping a copy leaves your wantlist unchanged.
-            </p>
-            <button
-              type="button"
-              class="button"
-              disabled={locked}
-              onclick={() => session.switchView("shortlisted")}>Review shortlist</button
-            >
+            {#if session.items.length > 0}
+              <h2>Review complete</h2>
+              <p class="quiet">Select a copy to listen again.</p>
+            {:else if reviewing}
+              <h2>Your shortlist is empty</h2>
+              <p class="quiet">Press A on a copy to add it here.</p>
+            {:else if session.view === "skipped"}
+              <h2>No skipped copies</h2>
+              <p class="quiet">Press R to skip a copy without changing your Discogs wantlist.</p>
+            {:else if session.shop?.items.length === 0}
+              <h2>No matching copies</h2>
+              <p class="quiet">Refresh your wantlist or the shop to check for new listings.</p>
+            {:else}
+              <h2>You’ve reviewed every copy</h2>
+              <p class="quiet">
+                Your choices are saved in Digga. Skipping a copy leaves your Discogs wantlist
+                unchanged.
+              </p>
+            {/if}
+            {#if shortlist.length > 0 && !reviewing}
+              <button
+                type="button"
+                class="button"
+                disabled={locked}
+                onclick={() => session.switchView("shortlisted")}>Review shortlist</button
+              >
+            {/if}
           </div>
         {/if}
 
@@ -418,8 +424,8 @@
                     </p>{/if}
                   {#if current.availability !== "available"}<p class="warning">
                       {current.availability === "unknown"
-                        ? "Digga read only part of this shop, and this copy was not in it. Check on Discogs whether it is still for sale."
-                        : "The seller no longer lists this copy. Your decision on it stays here."}
+                        ? "Only part of this shop loaded. Check Discogs to see if this copy is still for sale."
+                        : "This copy is no longer listed. Your choice is saved."}
                     </p>{/if}
                 </div>
               </div>
@@ -447,8 +453,7 @@
                 {#if session.detailError}<button
                     type="button"
                     class="text"
-                    onclick={() => session.select(session.selectedId)}
-                    >Load the release again</button
+                    onclick={() => session.select(session.selectedId)}>Retry loading release</button
                   >{/if}
               </div>
             </div>
@@ -554,13 +559,9 @@
   .sidebar {
     display: flex;
     flex-direction: column;
-    min-height: 0;
-    border-right: 1px solid var(--rule);
-    background: var(--surface);
   }
-  h1 {
+  .sidebar h1 {
     padding: 24px 24px 16px;
-    font-size: var(--text-lg);
   }
   .seller {
     display: grid;
@@ -640,7 +641,8 @@
     color: var(--fg);
   }
   .views label:has(:checked) {
-    background: var(--rule);
+    background: var(--segment);
+    box-shadow: var(--relief);
     color: var(--fg);
   }
   .views label:has(:focus-visible) {
@@ -668,9 +670,7 @@
     overflow-y: auto;
     padding: 8px 0;
   }
-  aside > p {
-    margin: 12px 24px;
-  }
+
   ul {
     list-style: none;
     margin: 0;
@@ -692,7 +692,7 @@
     background: color-mix(in srgb, var(--bg) 50%, transparent);
   }
   aside li button[aria-current] {
-    background: var(--bg);
+    background: var(--selected);
     box-shadow: inset 3px 0 0 var(--accent-mark);
   }
   .artist,
@@ -787,9 +787,7 @@
     background: var(--control-active);
   }
   .state h2 {
-    font-family: var(--display);
     font-size: var(--text-xl);
-    font-weight: 400;
     line-height: 1.3;
   }
   .listening {
@@ -905,16 +903,9 @@
     flex-wrap: wrap;
     gap: 10px;
   }
-  /* Drawn like Triage's verdict buttons: the key, then what it does, on the ground. */
   .decision {
-    gap: 12px;
-    padding: 8px 18px 8px 8px;
-    background: var(--bg);
-  }
-  .decision span {
-    font-family: var(--display);
-    font-size: var(--text-md);
-    font-weight: 400;
+    padding: 7px 14px 7px 8px;
+    font-weight: 600;
   }
   .accent span {
     color: var(--fg-accent);

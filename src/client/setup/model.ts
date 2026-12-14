@@ -243,7 +243,7 @@ export function stoppedDownloadMessage(download: Job | null): string | null {
   if (download?.type !== "dump_download" || download.status !== "failed") return null;
   if (download.error === INTERRUPTED_JOB_ERROR) return null;
   if ((download.progress?.checksumMismatches ?? 0) > 0)
-    return "The download was damaged twice in a row: it did not match Discogs' checksum. Check your internet connection, then start again.";
+    return "The file failed the Discogs checksum twice. Check your connection and start again.";
   const reason = (download.error ?? "no reason given").replace(/\.$/, "");
   const received = download.progress?.receivedBytes ?? 0;
   if (received === 0) return `The download stopped: ${reason}.`;
@@ -288,7 +288,7 @@ export function checksumRetryNote(download: Job | null): string | null {
   if (download?.type !== "dump_download") return null;
   if (!isActiveJob(download)) return null;
   if ((download.progress?.checksumMismatches ?? 0) === 0) return null;
-  return "The download was damaged (it did not match Discogs' checksum), so Digga is downloading it again.";
+  return "The file didn’t match the Discogs checksum. Downloading it again…";
 }
 
 /** A load that finished without keeping a release: nothing in the catalogue matches the picks. */

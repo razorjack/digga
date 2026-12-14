@@ -119,8 +119,7 @@
             </a>
             {#if track.verdict}<span class="verdict">{STATUS_COPY[track.verdict.status]}</span>{/if}
           {:else}
-            <span class="quiet">Release {track.mark.releaseId} is not in your loaded catalogue</span
-            >
+            <span class="quiet">Release {track.mark.releaseId} not loaded</span>
           {/if}
         </td>
         <td class="mark">

@@ -113,14 +113,14 @@ test(
     const [pressureDrop, , lowTide] = FIRST_RECORD.tracks.map((track) => track.position);
     const held = fakes.hold("GET /releases/:id");
     await app.open();
-    await expect(triage.market).toHaveText("no price yet");
+    await expect(triage.market).toHaveText("Discogs");
     await expect(triage.currentTrack).toHaveAttribute("data-position", pressureDrop!);
     await expect(triage.track(lowTide!)).toContainText("no video");
 
     const asked = triage.askMarket();
     await held.received;
     await expect(triage.market).toHaveAttribute("aria-busy", "true");
-    await expect(triage.market).toHaveText("asking Discogs…");
+    await expect(triage.market).toHaveText("checking Discogs…");
     held.release();
     await asked;
 
@@ -186,7 +186,7 @@ test(
     fakes.fail("GET /releases/:id", { status: 404, times: 1 });
     await app.open();
     await expect(triage.record).toHaveAttribute("data-release-id", String(releaseId));
-    await expect(triage.market).toHaveText("no price yet");
+    await expect(triage.market).toHaveText("Discogs");
     const before = await app.api.get<ReleaseDetail>(`/api/releases/${releaseId}`);
 
     const asked = app.page.waitForResponse((response) =>
@@ -201,7 +201,7 @@ test(
       "The price did not load: Discogs did not return the release",
     );
     await expect(triage.market).toHaveAttribute("aria-busy", "false");
-    await expect(triage.market).toHaveText("no price yet");
+    await expect(triage.market).toHaveText("Discogs");
     const [playing, withVideo, withoutVideo] = FIRST_RECORD.tracks.map((track) => track.position);
     await expect(triage.currentTrack).toHaveAttribute("data-position", playing!);
     await expect(triage.track(withVideo!)).toContainText("has a video");
@@ -284,7 +284,7 @@ test.describe("with a Discogs account and the clock", () => {
 
       await expect(triage.lastAction).toContainText(SAVED_NOT_PUSHED);
       await expect(triage.messages).toHaveText(
-        /^Could not add .+ to your Discogs wantlist: .+\. Press A on it in Twelves to try again\.$/,
+        /^Could not add .+ to your Discogs wantlist: .+\. In Twelves, select the record and press A to retry\.$/,
       );
       await expect(triage.messages).toContainText(FIRST_RECORD.title);
       expect(fakes.requests("PUT /users/:user/wants/:id")).toHaveLength(4);

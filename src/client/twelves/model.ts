@@ -70,16 +70,16 @@ export function columnSort(
 }
 
 export const EMPTY: Record<ShelfId, string> = {
-  all: "Nothing here yet. Press A on a record in Triage, or import your Discogs wantlist and collection.",
-  accepted: "Nothing wanted yet. Press A on a record in Triage.",
-  wantlist: "No wantlist imported yet. Import it in Settings › Discogs.",
-  collection: "No collection imported yet. Import it in Settings › Discogs.",
-  maybe: "No maybes. Press M in Triage for a record that belongs on your Discogs Maybe list.",
-  candidate: "No grails yet. Press C in Triage for the one you've been hunting.",
-  snoozed: "Nothing snoozed. Press L in Triage to hear a record again later.",
+  all: "Press A in Triage to save your first want, or import your Discogs records in Settings.",
+  accepted: "No wants yet. Press A in Triage to save a record here.",
+  wantlist: "No records here yet. Import your wantlist in Settings › Discogs.",
+  collection: "No records here yet. Import your collection in Settings › Discogs.",
+  maybe: "No maybes yet. Choose a Maybe list in Settings › Discogs, then press M in Triage.",
+  candidate: "Found a record you’ve been hunting for? Press C in Triage to save it as a grail.",
+  snoozed: "No snoozed records. Press L in Triage to set one aside for later.",
   tracks:
-    "No marked tracks yet. In Triage, Shift+C marks the playing track as a grail and Shift+K as keep.",
-  no_audio: "Nothing here. In Triage, press D on a record whose videos don't play.",
+    "While a track plays in Triage, press Shift+K to keep it or Shift+C to mark it as a grail.",
+  no_audio: "If none of a record’s videos play, press D in Triage to move it here.",
 };
 
 /** The marks the Tracks shelf lists: the finds, not the tracks marked meh. */

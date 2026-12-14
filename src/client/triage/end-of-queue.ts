@@ -1,4 +1,4 @@
-import { formatCount } from "../../shared/display.ts";
+import { formatCounted } from "../../shared/display.ts";
 
 /**
  * The headline at the end of the queue. Records passed with N have no verdict and come round
@@ -6,5 +6,5 @@ import { formatCount } from "../../shared/display.ts";
  */
 export function endOfQueueHeadline(passed: number): string {
   if (passed === 0) return "Every record that matches your filters has a verdict.";
-  return `Every record that matches your filters has a verdict, except the ${formatCount(passed)} you passed.`;
+  return `You passed on ${formatCounted(passed, "record")}.`;
 }

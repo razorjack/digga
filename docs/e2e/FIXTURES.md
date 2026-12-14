@@ -57,7 +57,7 @@ Per-test state goes on top, through documented paths only:
   dumps folder is otherwise empty. `diggaOptions.dumpsDirFromApp` leaves `DIGGA_DUMPS_DIR` out,
   so the app resolves the dumps folder itself, `dumps` in the library's data folder until a
   folder is chosen in it; `library.dumpsDir` names that folder (ELEC-15).
-- **Jobs as given state.** A seller's shop is read through the job Settings' "Read shop" starts
+- **Jobs as given state.** A seller's shop is read through the job Settings' "Load shop" starts
   (`POST /api/jobs/import/seller`), and `given.sellerShop()` returns once `GET /api/jobs/:id`
   says `done`; a job that ends otherwise fails the test with its error.
 - **Bulk decisions** (1,200 verdicts for paging) go through `digga restore` with a generated

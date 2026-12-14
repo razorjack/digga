@@ -286,7 +286,7 @@ export class SettingsPage {
   async saveToken(token: string | null): Promise<Response> {
     const saved = this.#response("PUT", "/api/discogs/token");
     if (token === null) {
-      await this.discogs.getByRole("button", { name: "Remove", exact: true }).click();
+      await this.discogs.getByRole("button", { name: "Remove token", exact: true }).click();
     } else {
       await this.token.fill(token);
       await this.saveTokenButton.click();
@@ -361,7 +361,7 @@ export class SettingsPage {
   }
 
   /**
-   * The Username field's "Remove them", the confirmation accepted; returns the confirmation's
+   * The Username field's "Remove imported data", the confirmation accepted; returns the confirmation's
    * message once the server has forgotten the account's data and the page says how much.
    */
   async forgetDiscogsData(): Promise<string> {
@@ -371,7 +371,7 @@ export class SettingsPage {
       await dialog.accept();
     });
     const forgotten = this.#response("DELETE", "/api/discogs/data");
-    await this.discogs.getByRole("button", { name: "Remove them" }).click();
+    await this.discogs.getByRole("button", { name: "Remove imported data" }).click();
     const message = await asked.promise;
     await this.#completed(await forgotten);
     await expect(

@@ -4,7 +4,7 @@ import type { QueueItem } from "../../shared/api.ts";
 import { isWantlistVerdict } from "../../shared/wantlist.ts";
 import { type Api, ApiRequestError } from "../api.ts";
 import { SerialQueue } from "../async.ts";
-import type { TriageStatus } from "../keymap.ts";
+import { wantlistRetry, type TriageStatus } from "../keymap.ts";
 import { errorMessage } from "../stores.svelte.ts";
 
 /** How a push ended: on the wantlist, given up, or moot because the record is no longer a want. */
@@ -87,7 +87,7 @@ export class WantlistSync {
         const delayMs = this.#options.retryDelaysMs[tries];
         if (delayMs === undefined || !mayPassLater(error)) {
           this.#options.flash(
-            `Could not add ${item.artistDisplay} – ${item.title} to your Discogs wantlist: ${errorMessage(error)}. Press A on it in Twelves to try again.`,
+            `Could not add ${item.artistDisplay} – ${item.title} to your Discogs wantlist: ${errorMessage(error)}. ${wantlistRetry(this.#options.latestVerdict(item.triageKey))}`,
           );
           return "failed";
         }

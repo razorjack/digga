@@ -158,7 +158,7 @@ The completion contracts for each page are kept with its scenarios: [triage](sce
   transitions, so a computed style changes with the state it follows.
 - `colorScheme: "dark"` unless the test is about the scheme.
 - Fonts ship in `dist/` and the stamps are seeded, so screenshots attached to failures are
-  comparable; the background grain is not seeded.
+  comparable.
 - Assertions that involve dates match a pattern or a relative phrase, never today's date. The
   `random` strategy is checked for stability across reloads, not for a fixed order.
 

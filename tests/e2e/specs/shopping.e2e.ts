@@ -34,8 +34,8 @@ test(
     await app.open("#/twelves");
     await app.page.getByRole("link", { name: /Shop my wants/ }).click();
     await expect(app.page.getByRole("heading", { name: "Shop my wants" })).toBeVisible();
-    await app.page.getByLabel("Read a seller’s shop").fill(SHOPKEEPER.username);
-    await app.page.getByRole("button", { name: "Read shop", exact: true }).click();
+    await app.page.getByLabel("Discogs seller").fill(SHOPKEEPER.username);
+    await app.page.getByRole("button", { name: "Load shop", exact: true }).click();
     const review = app.page.getByRole("region", { name: "Shopping review" });
     const copies = app.page.getByRole("complementary", { name: "Shopping copies" });
     await expect(copies.getByRole("button")).toHaveCount(2);

@@ -4,10 +4,15 @@ Status: built on 2026-09-30, except the Electron parts and the style picker in S
 the design of Digga's first launch, from an empty library to the first record playing in Triage,
 without a terminal. The CLI keeps working as it does; this flow is for people who open the app.
 
+The sketches below preserve the original wording. The current setup uses “Get the catalogue”,
+“Connect to Discogs”, “Pick your sound” and “Fill the crate”. It explains when listening can start
+and which actions update Discogs. The player starts at the configured point in a track and lets
+the listener decide when to move on.
+
 Where the build differs from the design below:
 
 - The setup's token form is its own component. Settings keeps its form, and both show the same
-  "Every request Digga makes" list (`src/client/setup/RequestList.svelte`).
+  "How Digga uses your Discogs account" section (`src/client/setup/RequestList.svelte`).
 - The step is in the address (`#/setup/sound`), so a reload stays on it and the browser's Back
   goes a step back. Once the load runs, its screen stays; "Change your picks" leads back.
 - "No token? Use your username" is built: it reads the public profile and saves

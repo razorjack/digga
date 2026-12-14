@@ -348,7 +348,7 @@ test.describe("with a Discogs Maybe list", () => {
       await triage.judge("maybe");
       await expect(triage.lastAction).toContainText(STATUS_COPY.maybe);
       await expect(triage.lastAction).toContainText(
-        "On the Maybe shelf. Twelves shows which maybes to add to your Discogs list.",
+        "Saved in Twelves. Add it to your Maybe list on Discogs manually.",
       );
       await expect(triage.record).not.toHaveAttribute("data-triage-key", key);
       const exported = await app.api.get<DecisionsExport>("/api/export/decisions.json");

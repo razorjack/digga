@@ -32,7 +32,7 @@
       {#if (nextVideos ?? next.videoCount) === 0}
         no videos
       {:else if nextReady}
-        buffered, starts at once
+        ready to play
       {:else}
         buffering…
       {/if}
@@ -46,20 +46,31 @@
   .next {
     flex: none;
     min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 4px 12px;
+    min-height: 64px;
     padding-top: 12px;
-    border-top: 1px dashed var(--rule);
+    border-top: 1px solid var(--rule);
   }
   .what {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .quiet {
-    color: var(--fg-muted);
+    grid-column: 2;
+    grid-row: 1;
+    color: var(--fg-faint);
     font-size: var(--text-sm);
   }
   .label {
-    color: var(--fg-faint);
+    font-weight: 600;
+    color: var(--fg-muted);
     font-size: var(--text-sm);
   }
   .catno {

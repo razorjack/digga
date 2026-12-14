@@ -29,10 +29,10 @@
   const filterPreview = new FilterPreview();
 
   const STRATEGY_COPY: Record<QueueStrategy, { label: string; hint: string }> = {
-    label_sweep: { label: "By label", hint: "label by label, in catalogue order" },
+    label_sweep: { label: "By label", hint: "in catalogue number order" },
     country: { label: "By country", hint: "then label and catalogue number" },
     year: { label: "By year", hint: "oldest first, then label" },
-    random: { label: "Shuffled", hint: "a new order each day, stable within the day" },
+    random: { label: "Shuffled", hint: "reshuffles once a day" },
   };
 
   const yearsProblem = $derived(problemAt(issues, "filters.yearTo"));
@@ -75,7 +75,7 @@
   <section>
     <header>
       <h2>What to dig</h2>
-      <p>These filters narrow the loaded records. The queue updates when you save.</p>
+      <p>Filter records already in your library. Save to update the queue.</p>
     </header>
     <div class="fields">
       <fieldset class="field">
@@ -100,7 +100,7 @@
           />
           <label class="check">
             <input type="checkbox" bind:checked={draft.filters.includeUnknownYear} />
-            Include releases without a year
+            Include all undated releases
           </label>
           <label class="check">
             <input
@@ -108,7 +108,7 @@
               disabled={draft.filters.includeUnknownYear}
               bind:checked={draft.filters.includeUnknownYearOnCoverage}
             />
-            or only those from labels and artists you want or own
+            Include undated releases from artists and labels in your collection or wantlist
           </label>
         </div>
         <span class="hint problem" id="{id}-years-problem" hidden={!yearsProblem}
@@ -125,7 +125,7 @@
           placeholder="any format"
         />
         <span class="hint" id="{id}-formats-hint">
-          Discogs format names, comma separated: Vinyl, CD, Cassette. Empty means any.
+          Separate Discogs formats with commas, e.g. Vinyl, CD. Leave blank for all formats.
         </span>
       </div>
       <div class="field">
@@ -138,7 +138,8 @@
           placeholder="any country"
         />
         <span class="hint" id="{id}-countries-hint"
-          >As Discogs writes them: UK, Germany, US. Empty means any.</span
+          >Use Discogs names separated by commas, e.g. UK, Germany, US. Leave blank for all
+          countries.</span
         >
       </div>
       <fieldset class="field">
@@ -150,7 +151,7 @@
             value={joinList(draft.filters.includeDescriptions)}
             onchange={(event) =>
               (draft.filters.includeDescriptions = parseList(event.currentTarget.value))}
-            placeholder="only with: any"
+            placeholder="Only with…"
           />
           <input
             aria-label="Leave out"
@@ -158,11 +159,11 @@
             value={joinList(draft.filters.excludeDescriptions)}
             onchange={(event) =>
               (draft.filters.excludeDescriptions = parseList(event.currentTarget.value))}
-            placeholder="leave out: none"
+            placeholder="Leave out…"
           />
         </div>
         <span class="hint" id="{id}-descriptions-hint">
-          Discogs format descriptions, comma separated: 12", EP, Promo, Test Pressing.
+          Separate descriptions with commas, e.g. 12", EP, Promo, Test Pressing.
         </span>
       </fieldset>
       <div class="field">
@@ -192,7 +193,7 @@
               Records without videos
             </label>
             <span class="hint" id="{id}-videos-hint"
-              >No playable YouTube video on any pressing. A later catalogue update may add one.</span
+              >Skip a record if none of its pressings have a playable YouTube video.</span
             >
           </div>
           {#if hasSeenRecords}
@@ -206,8 +207,7 @@
                 Records from your browser history
               </label>
               <span class="hint" id="{id}-history-hint"
-                >An earlier version of Digga found these in your browser history. Turn off to dig
-                them.</span
+                >Uncheck to include records found in your history by an earlier version of Digga.</span
               >
             </div>
           {/if}
@@ -221,8 +221,8 @@
               Tunes heard before
             </label>
             <span class="hint" id="{id}-heard-hint"
-              >The player skips them when a record starts and when it moves on. You can still play
-              any track.</span
+              >When choosing the next track, Digga skips tunes you’ve heard. You can still play them
+              manually.</span
             >
           </div>
         </div>
@@ -289,9 +289,7 @@
           bind:value={draft.queue.limit}
           {@attach reportProblem(issues, "queue.limit")}
         />
-        <span class="hint" id="{id}-batch-hint"
-          >How many records Digga fetches from the queue at a time.</span
-        >
+        <span class="hint" id="{id}-batch-hint">Records to fetch at a time.</span>
         <span class="hint problem" id="{id}-batch-problem" hidden={!batchProblem}
           >{batchProblem}</span
         >
@@ -329,7 +327,10 @@
           {@attach reportProblem(issues, "player.seekStepSeconds")}
         />
         <span class="hint" id="{id}-seek-hint"
-          >Seconds that <Key label="←" size="sm" /> and <Key label="→" size="sm" /> jump.</span
+          >Seconds to jump back with <Key label="←" size="sm" /> or forward with <Key
+            label="→"
+            size="sm"
+          />.</span
         >
         <span class="hint problem" id="{id}-seek-problem" hidden={!seekProblem}>{seekProblem}</span>
       </div>

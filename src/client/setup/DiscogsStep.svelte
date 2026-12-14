@@ -81,24 +81,21 @@
 
 <section class="step" aria-labelledby="discogs-title">
   <header>
-    <h1 id="discogs-title">Connect your Discogs</h1>
+    <h1 id="discogs-title">Connect to Discogs</h1>
     <span class="optional">optional</span>
   </header>
 
   <div class="why">
-    <p>With a Discogs token Digga can:</p>
+    <p>Connect with a token to keep your Discogs wantlist up to date as you dig.</p>
     <ul>
-      <li>leave records you own or already want out of the queue</li>
+      <li>Import your collection and wantlist to skip records you already own or want.</li>
       <li>
-        put a record on your wantlist when you press <kbd>A</kbd> (<kbd>Z</kbd> takes it back)
+        Press <kbd>A</kbd> (Want) or <kbd>C</kbd> (Grail) to add a record to your Discogs wantlist.
+        Press <kbd>Z</kbd> to undo.
       </li>
-      <li>ask for the lowest price when you press <kbd>P</kbd></li>
+      <li>Press <kbd>P</kbd> to check the lowest price on Discogs.</li>
     </ul>
-    <p>
-      Digga reads the catalogue from the file, not through your account. It uses the token only for
-      the things above and for showing your account in Settings, one request at a time and within
-      Discogs' rate limit.
-    </p>
+    <p>You can also connect later in Settings.</p>
     <RequestList />
   </div>
 
@@ -122,7 +119,7 @@
     {#if !connectedAs && !flow.accountChecking}
       <form class="token" onsubmit={connect}>
         <p class="hint" id="token-hint">
-          The token stays on this computer. Get one on discogs.com under Settings › Developers ›
+          Digga saves your token on this computer. On discogs.com, go to Settings › Developers ›
           Generate new token.
           <a
             href="https://www.discogs.com/settings/developers"
@@ -153,8 +150,8 @@
         <summary>No token? Use your username</summary>
         <form onsubmit={useUsername}>
           <p class="hint" id="username-hint">
-            Without a token, Digga reads a public collection and wantlist by username, more slowly.
-            Wants you add with <kbd>A</kbd> stay in Digga, and Twelves marks them for you to add on discogs.com.
+            Enter your username to import a public collection and wantlist. Imports take longer
+            without a token. New wants stay in Twelves until you add them to Discogs yourself.
           </p>
           <label for="username">Discogs username</label>
           <div class="field">

@@ -108,9 +108,7 @@ test.describe("with the clock", () => {
         passed.push(await triage.currentKey());
         await triage.pass();
       }
-      await expect(
-        triage.root.getByText("You have dug everything loaded so far.", { exact: true }),
-      ).toBeVisible();
+      await expect(triage.root.getByText("You’re caught up.", { exact: true })).toBeVisible();
 
       // Paused, only runFor() can make Triage look again.
       await app.clock.pause();
@@ -344,10 +342,10 @@ test(
     fakes.dumps.holdAt(point.name, { transfer: 2 });
 
     await expect(setup.checksumRetry).toContainText(
-      "The download was damaged (it did not match Discogs' checksum), so Digga is downloading it again.",
+      "The file didn’t match the Discogs checksum. Downloading it again…",
     );
     expect(await regions.insertedWithText()).not.toContainEqual(
-      expect.stringContaining("was damaged"),
+      expect.stringContaining("didn’t match the Discogs checksum"),
     );
     await expect.poll(() => jobStatuses(app, "dump_load")).toEqual(["running", "failed"]);
     fakes.dumps.release();
@@ -381,7 +379,7 @@ test(
     fakes.dumps.release();
 
     await expect(setup.downloadStopped).toContainText(
-      "The download was damaged twice in a row: it did not match Discogs' checksum. Check your internet connection, then start again.",
+      "The file failed the Discogs checksum twice. Check your connection and start again.",
     );
     expect(fakes.dumps.transfers).toBe(2);
     expect(await jobStatuses(app, "dump_download")).toEqual(["failed"]);
@@ -430,7 +428,7 @@ test(
 );
 
 test(
-  "SETUP-23 the finished load: READY TO DIG, the heading that names the crate, one announcement, and Delete it",
+  "SETUP-23 the finished load: READY TO DIG, the heading that names the crate, one announcement, and Delete file",
   { tag: ["@SETUP-23", "@P1"] },
   async ({ app, fakes }) => {
     test.slow();
@@ -454,17 +452,17 @@ test(
       consoleErrors: [/^Failed to load resource: net::ERR_FAILED/],
     });
     await app.abortRequests({ method: "DELETE", path: dumpPath });
-    await setup.button("Delete it").click();
+    await setup.button("Delete file").click();
     await expect(setup.alert("Can't reach Digga's server")).toBeVisible();
     expect(await regions.insertedWithText()).not.toContainEqual(
       expect.stringContaining("Can't reach Digga's server"),
     );
 
     const deleted = app.page.waitForResponse((response) => isRequest(response, "DELETE", dumpPath));
-    await setup.button("Delete it").click();
+    await setup.button("Delete file").click();
     expect((await deleted).ok()).toBe(true);
     await expect(
-      setup.root.getByText("The catalogue file is deleted.", { exact: true }),
+      setup.root.getByText("Catalogue file deleted. Your library is unchanged.", { exact: true }),
     ).toBeVisible();
     await expect(setup.alert("Can't reach Digga's server")).toBeHidden();
     expect((await app.api.get<DumpsResponse>("/api/dumps")).files).toEqual([]);

@@ -3,7 +3,7 @@
   import { formatWait } from "../../shared/display.ts";
   import Key from "../components/Key.svelte";
   import Stamp from "../components/Stamp.svelte";
-  import { STATUS_COPY, STATUS_TONE, type TriageStatus } from "../keymap.ts";
+  import { STATUS_COPY, STATUS_TONE, wantlistRetry, type TriageStatus } from "../keymap.ts";
   import type { Slip } from "./session.svelte.ts";
 
   let {
@@ -18,15 +18,15 @@
   const name = (i: QueueItem) => `${i.artistDisplay} – ${i.title}`;
 
   const PASS_TEXT: Record<Extract<Slip, { kind: "pass" }>["stays"], string> = {
-    queue: "Stays in the queue for another go.",
+    queue: "Still in the queue.",
     snoozed: "Stays snoozed.",
-    saved: "Its saved verdict stays unchanged.",
+    saved: "Verdict unchanged.",
   };
 
   function undoneText(undone: TriageStatus | "pass" | "label"): string {
     if (undone === "label") return "The label's records are back in the queue.";
     if (undone === "pass") return "Undone. The record is back.";
-    return `The ${STATUS_COPY[undone]} is undone.`;
+    return `Undid “${STATUS_COPY[undone]}”.`;
   }
 </script>
 
@@ -34,7 +34,7 @@
 <div class="slip" role="group" aria-label="Last action" aria-live="polite" aria-busy={busy}>
   {#if slip === null}
     <p class="quiet">
-      Your verdicts show up here. Press <Key label="Z" /> to take the last one back.
+      Press <Key label="Z" /> to undo your last action.
     </p>
   {:else}
     {#key slip.id}
@@ -65,11 +65,11 @@
         {:else if slip.kind === "verdict" && slip.push === "done"}
           Added to your Discogs wantlist.
         {:else if slip.kind === "verdict" && slip.push === "failed"}
-          Saved in Digga, but not on your Discogs wantlist. Press A on it in Twelves to try again.
+          Saved in Digga, but not on your Discogs wantlist. {wantlistRetry(slip.status)}
         {:else if slip.kind === "verdict" && slip.status === "maybe"}
-          On the Maybe shelf. Twelves shows which maybes to add to your Discogs list.
+          Saved in Twelves. Add it to your Maybe list on Discogs manually.
         {:else if slip.kind === "verdict" && slip.status === "snoozed"}
-          On the Snoozed shelf, out of the queue.
+          Moved to Snoozed in Twelves.
         {:else if slip.kind === "pass"}
           {PASS_TEXT[slip.stays]}
         {:else if slip.kind === "label"}
@@ -95,11 +95,11 @@
     min-width: 0;
     min-height: 64px;
     padding-top: 12px;
-    border-top: 1px dashed var(--rule);
+    border-top: 1px solid var(--rule);
   }
   .stamp {
     flex: none;
-    width: 124px;
+    width: 112px;
     display: grid;
     place-items: center;
   }
@@ -108,6 +108,7 @@
     min-width: 0;
   }
   .what {
+    font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

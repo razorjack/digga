@@ -1599,3 +1599,13 @@ Chronological. Each entry records a choice made without asking and why.
      segment now has the groove (`--rule`) as its face and paper text, with no underline; the key
      cap on it takes the ground's colour, since a cap's own face is the groove. Rows keep the
      flyer bar: the selected shelf, settings tab, record and track are places in the content.
+213. **Keep the record detail distinctive and the window controls quiet.** The grain across
+     the whole window and the recessed readout made the toolbar look like part of a printed
+     sleeve. Grain now stays on the stamps. The toolbar puts the counts directly on its
+     background in Martian Mono. Page links and Settings sections pair small line icons with
+     their labels. The selected segment and ordinary buttons have a shallow shadow.
+     IBM Plex Sans sets page and dialog headings, verdict buttons and flat stamps. Michroma
+     still identifies the artist and the inked stamps. A faint tint follows the current track,
+     record or copy across its row, and notices in Twelves leave the accent bar to the selection.
+     Moving verdict explanations into tooltips and the Keys dialog gives the player more room
+     in a short window. The last verdict and the next record line up above the controls.

@@ -289,18 +289,21 @@ describe("triage session", () => {
     expect(session.flash).toBeNull();
   });
 
-  it("gives up after the last retry, naming the record", async () => {
+  it.each([
+    ["accepted", "A"],
+    ["candidate", "C"],
+  ] as const)("names the record and the retry key after a failed %s push", async (status, key) => {
     const { session, http } = await started([1, 2]);
     const pushes = vi
       .spyOn(http, "pushToWantlist")
       .mockRejectedValue(
         new ApiRequestError(502, "Discogs returned an error (503). Try again later"),
       );
-    session.judge("accepted");
+    session.judge(status);
     await until(() => session.slip?.kind === "verdict" && session.slip.push === "failed");
     expect(pushes).toHaveBeenCalledTimes(4);
     expect(session.flash).toBe(
-      `Could not add ${queueItem(1).artistDisplay} – ${queueItem(1).title} to your Discogs wantlist: Discogs returned an error (503). Try again later. Press A on it in Twelves to try again.`,
+      `Could not add ${queueItem(1).artistDisplay} – ${queueItem(1).title} to your Discogs wantlist: Discogs returned an error (503). Try again later. In Twelves, select the record and press ${key} to retry.`,
     );
   });
 
@@ -316,7 +319,7 @@ describe("triage session", () => {
     await wait(20);
     expect(pushes).toHaveBeenCalledTimes(1);
     expect(session.flash).toBe(
-      `Could not add ${queueItem(1).artistDisplay} – ${queueItem(1).title} to your Discogs wantlist: ${refusal}. Press A on it in Twelves to try again.`,
+      `Could not add ${queueItem(1).artistDisplay} – ${queueItem(1).title} to your Discogs wantlist: ${refusal}. In Twelves, select the record and press A to retry.`,
     );
   });
 

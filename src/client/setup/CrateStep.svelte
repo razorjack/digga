@@ -25,7 +25,7 @@
   );
   const toDig = $derived(stats.value?.remaining ?? 0);
   /** At 20 seconds a record. */
-  const digHours = $derived(Math.max(1, Math.round((toDig * 20) / 3600)));
+  const digHours = $derived(Math.round((toDig * 20) / 3600));
   const releasesKept = $derived((loadProgress?.matched ?? 0) + (loadProgress?.coverage ?? 0));
   const picks = $derived(settings.value?.universe.styles ?? []);
   const span = $derived<[number, number] | null>(
@@ -103,8 +103,7 @@
   {#if flow.cratePhase === "nothing-matches"}
     <h1 id="crate-title">Nothing in the catalogue matches these picks</h1>
     <p class="lead">
-      Digga read every release and found none in these styles and years. Pick others, and Digga
-      reads the catalogue again from the file it already has.
+      Try different styles or a wider year range. You can reuse the same catalogue file.
     </p>
     <div class="actions">
       <Action primary onclick={() => void flow.changePicks()} disabled={flow.busy}
@@ -124,16 +123,16 @@
     </div>
   {:else}
     <h1 id="crate-title">Fill the crate</h1>
-    <p class="lead">Digga reads every release on Discogs and keeps the ones in your sound.</p>
+    <p class="lead">Digga scans the catalogue for releases that match your picks.</p>
   {/if}
 
   {#if flow.waitingForImports}
     <div class="notice">
       <p>
-        Importing your collection and wantlist first, so Digga also keeps other records from your
-        labels and artists.
+        Importing your collection and wantlist. Wait for the import to include more releases from
+        the same artists and labels.
       </p>
-      <Action onclick={() => void flow.startWithoutImports()}>Start without them</Action>
+      <Action onclick={() => void flow.startWithoutImports()}>Start loading now</Action>
     </div>
   {/if}
 
@@ -143,15 +142,15 @@
       <div class="notice">
         <p>{flow.crateStop.note}</p>
         <p class="quiet">
-          What loaded so far stays; the load reads the new download from the start.
+          Digga keeps the releases already loaded and scans the new file from the beginning.
         </p>
       </div>
     {:else if flow.crateStop?.kind === "download-stopped"}
       <div class="notice">
         <p>{flow.crateStop.message}</p>
         <p class="quiet">
-          What loaded so far stays, and so does anything you dug. Starting again downloads the
-          catalogue and reads it from the start.
+          Your records and verdicts are saved. Starting again downloads a fresh copy and scans it
+          from the beginning.
         </p>
         <div class="actions">
           <Action primary onclick={() => void flow.resumeAfterInterruption()} disabled={flow.busy}
@@ -166,8 +165,8 @@
       <div class="notice">
         <p>{flow.crateStop.message}</p>
         <p class="quiet">
-          What loaded so far stays, and so does anything you dug. Loading again reads the catalogue
-          from the start, and downloads it again if the file is incomplete.
+          Your records and verdicts are saved. Digga will scan the file from the beginning and
+          download it again if it’s incomplete.
         </p>
         <div class="actions">
           <Action primary onclick={() => void flow.resumeAfterInterruption()} disabled={flow.busy}
@@ -195,10 +194,8 @@
     <p class="counts">
       <span><b>{formatCount(releasesKept)}</b> {nounFor(releasesKept, "release")} kept</span>
       <span><b>{formatCount(toDig)}</b> {nounFor(toDig, "record")} to dig</span>
-      {#if toDig > 0}
-        <span class="quiet"
-          >At 20 seconds a record, that is {formatCounted(digHours, "hour")}. Pace yourself.</span
-        >
+      {#if digHours > 0}
+        <span class="quiet">About {formatCounted(digHours, "hour")} at 20 seconds per record.</span>
       {/if}
     </p>
   </div>
@@ -214,7 +211,9 @@
           .reduce((sum, style) => sum + style.undated, 0) ?? 0}
         filledUndated={loadProgress?.keptByYear[UNDATED_YEAR] ?? 0}
       />
-      <figcaption>What Digga expects in outline, what it has kept in ink.</figcaption>
+      <figcaption>
+        Outlines show estimated releases. Filled bars show how many have loaded.
+      </figcaption>
     </figure>
   {/if}
 
@@ -232,7 +231,8 @@
   {#if flow.cratePhase !== "nothing-matches"}
     {#if flow.account?.tokenUsername}
       <p class="quiet">
-        A want goes on your Discogs wantlist when you press <kbd>A</kbd>. <kbd>Z</kbd> takes it off again.
+        <kbd>A</kbd> and <kbd>C</kbd> add the record to your Discogs wantlist. <kbd>Z</kbd> undoes the
+        last verdict.
       </p>
     {/if}
 
@@ -251,26 +251,25 @@
   {#if flow.loadDone}
     {#if flow.pickedDump}
       <p class="quiet">
-        Digga read the catalogue from <code>{homeRelative(flow.pickedDump)}</code>, the file you
-        chose, and leaves it where it is.
+        Your original file is still at <code>{homeRelative(flow.pickedDump)}</code>.
       </p>
     {:else if flow.dumpFile && !flow.dumpDeleted}
       <div class="dump">
         <p class="quiet">
           The catalogue file uses {downloadProgress
             ? formatBytes(downloadProgress.receivedBytes)
-            : "about 10 GB"} in the catalogue folder. Keep it to change your styles without downloading
-          again this month.
+            : "about 10 GB"} of disk space. Keep it to load other styles without downloading it again.
+          Deleting the file won’t remove any records from your library.
         </p>
-        <Action onclick={() => void flow.deleteDump()} disabled={flow.busy}>Delete it</Action>
+        <Action onclick={() => void flow.deleteDump()} disabled={flow.busy}>Delete file</Action>
       </div>
     {:else if flow.dumpDeleted}
-      <p class="quiet">The catalogue file is deleted.</p>
+      <p class="quiet">Catalogue file deleted. Your library is unchanged.</p>
     {/if}
   {:else if flow.setup?.desktop}
-    <p class="quiet">Quitting Digga stops the load, so it asks first.</p>
+    <p class="quiet">Keep Digga open until the catalogue finishes loading.</p>
   {:else}
-    <p class="quiet">Closing this page does not stop the load while Digga's server runs.</p>
+    <p class="quiet">You can close this page. Loading continues while the Digga server runs.</p>
   {/if}
 
   <div class="outcome">

@@ -41,7 +41,8 @@
     {#each judged as verdict (verdict.status)}
       <button
         type="button"
-        class="verdict {STATUS_TONE[verdict.status]}"
+        class="button verdict {STATUS_TONE[verdict.status]}"
+        title={verdict.hint}
         class:pressed={isPressed(verdict.key)}
         tabindex="-1"
         {disabled}
@@ -51,7 +52,6 @@
       >
         <Key label={verdict.key} primary size="lg" aria-hidden="true" />
         <span class="copy">{STATUS_COPY[verdict.status]}</span>
-        <span class="hint">{verdict.hint}</span>
       </button>
     {/each}
   </div>
@@ -132,16 +132,29 @@
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    padding: 14px 40px 16px;
+    padding: 10px 40px;
     border-top: 1px solid var(--rule);
     background: var(--surface);
   }
   .verdicts {
     flex: none;
     display: flex;
-    gap: 10px;
+    gap: 8px;
   }
-  button {
+  .verdict {
+    min-width: 100px;
+    justify-content: flex-start;
+    padding: 7px 14px 7px 8px;
+    font-weight: 600;
+  }
+  .accent .copy {
+    color: var(--fg-accent);
+  }
+  .verdict:not(:disabled).pressed {
+    background: var(--control-active);
+    transform: translateY(1px);
+  }
+  .aside button {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -150,57 +163,18 @@
     color: var(--fg-muted);
     padding: 6px 4px;
     transition:
-      background-color var(--ease),
-      border-color var(--ease),
       color var(--ease),
       transform 60ms;
   }
-  button:disabled {
+  .aside button:disabled {
     opacity: 0.4;
   }
-  .verdict {
-    display: grid;
-    grid-template-columns: auto auto;
-    grid-template-rows: auto auto;
-    column-gap: 12px;
-    align-items: center;
-    padding: 8px 18px 8px 8px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--bg);
-    color: var(--fg);
-    text-align: left;
-  }
-  .verdict :global(.key) {
-    grid-row: 1 / span 2;
-  }
-  .verdict:not(:disabled):hover {
-    border-color: var(--fg-muted);
-  }
-  /* A press, by the pointer or by the button's key, which Triage reports for a moment. */
-  .verdict:not(:disabled):is(:active, .pressed) {
-    border-color: var(--fg-muted);
-    background: var(--control-active);
-    transform: translateY(1px);
-  }
-  .copy {
-    font-family: var(--display);
-    font-size: var(--text-lg);
-    line-height: 1.1;
-  }
-  .accent .copy {
-    color: var(--fg-accent);
-  }
-  .hint {
-    color: var(--fg-faint);
-    font-size: var(--text-xs);
-  }
-  /* In a narrow window these wrap beside the verdicts, so the bar keeps its height. */
+  /* In a narrow window the secondary keys wrap beside the verdicts. */
   .aside {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 0 14px;
+    gap: 0 10px;
     min-width: 0;
     font-size: var(--text-sm);
   }
@@ -211,9 +185,21 @@
     color: var(--fg);
     transform: translateY(1px);
   }
-  @media (max-width: 1180px) {
-    .hint {
-      display: none;
+  @media (max-width: 1240px) {
+    .bar {
+      gap: 12px;
+      padding-inline: 24px;
+    }
+    .aside {
+      column-gap: 6px;
+    }
+    .aside button {
+      gap: 6px;
+      padding-inline: 2px;
+    }
+    .verdict {
+      min-width: 0;
+      padding-right: 10px;
     }
   }
   @media (max-width: 980px) {

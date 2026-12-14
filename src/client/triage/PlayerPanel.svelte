@@ -66,8 +66,8 @@
         kind: "no_audio",
         title:
           videoCount === 1
-            ? "This release's only video won't play here."
-            : `None of this release's ${videoCount} videos will play here.`,
+            ? "This video won’t play in Digga."
+            : `None of the ${videoCount} videos play in Digga.`,
       };
     if (player.status === "starting") return { kind: "message", title: "Starting the player…" };
     if (mine && player.status === "needs_gesture") return { kind: "gesture" };
@@ -94,7 +94,6 @@
       <div class="overlay" class:solid={overlay.kind !== "gesture"}>
         {#if overlay.kind === "gesture"}
           <p class="big"><Key label="Space" primary size="lg" /> start listening</p>
-          <p class="small">The browser holds back sound until you press a key here.</p>
         {:else if overlay.kind === "no_audio"}
           <p class="title">{overlay.title}</p>
           {#if mode === "triage"}
@@ -184,6 +183,7 @@
     aspect-ratio: 16 / 9;
     background: var(--surface);
     border: 1px solid var(--rule);
+    border-radius: var(--radius);
     overflow: hidden;
   }
   .deck {
@@ -208,21 +208,24 @@
     justify-items: start;
     gap: 12px;
     padding: 28px;
-    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+  }
+  .overlay:not(.solid) {
+    justify-items: center;
   }
   .overlay.solid {
     background: var(--surface);
   }
   .title {
-    font-family: var(--display);
+    font-weight: 600;
     font-size: var(--text-lg);
     line-height: 1.3;
   }
   .big {
     display: flex;
     align-items: center;
-    gap: 14px;
-    font-family: var(--display);
+    gap: 10px;
+    font-weight: 600;
     font-size: var(--text-xl);
   }
   .small {
@@ -259,6 +262,7 @@
     margin-right: 0.8em;
   }
   .time {
+    font-size: var(--text-sm);
     flex: none;
     color: var(--fg);
   }
@@ -311,8 +315,8 @@
   .keys {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 18px;
-    margin-top: 8px;
+    gap: 8px 14px;
+    margin-top: 4px;
     color: var(--fg-muted);
     font-size: var(--text-sm);
   }

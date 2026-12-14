@@ -39,9 +39,11 @@ fast and safe: every action is undoable with `Z`.
 Minimal but dirty, in a techstep way. Raw form that fits jungle, techstep and neurofunk: white
 labels and test pressings, stamped and hand-written catalogue numbers, deadwax etchings,
 photocopied flyers, grain and distortion used sparingly, industrial or monospace type, one harsh
-accent colour. Slightly courageous and whimsical: the app should have a personality and one or two
-signature elements that make it distinct and fun. The whimsy lives in copy and micro-details
-(verdict copy: skip, want, maybe, grail, snooze), not in motion that costs attention.
+accent colour. The stamps, illustrations and verdict names give Digga its character.
+
+Keep instructions short enough to read between records. Name the action and what it changes.
+Distinguish a verdict saved in Digga from a change to the Discogs wantlist. If a change fails,
+say what was saved and how to retry. Use the same key and label the user sees on screen.
 
 Avoid: generic SaaS cards, gradients, glassmorphism, rounded pastel, neon-cyberpunk clichés, anything
 that reads as a music streaming app. Ergonomics win every tie.
@@ -57,34 +59,33 @@ that reads as a music streaming app. Ergonomics win every tie.
   Discogs the account, the imports and the seller shop; Backups the backups and exports; General
   the appearance. Each tab lists its own recent jobs with progress.
 
-## The design as built (session 2)
+## The design as built
 
-Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (30 to 38).
+See `src/client/styles.css` for shared styles and `docs/DECISIONS.md` for the rationale
+(decisions 30 to 38, 203 and 206 to 213).
 
-- **Palette** (dark; the token for each role in brackets): ground `#161618` (`--bg`), sleeve `#222226`
-  (`--surface`, the chrome), groove `#3a3a42` (`--rule`), dust `#959084` (`--fg-faint`, hints, heard
-  tunes, what is inactive), faded `#bdb7a8` (`--fg-muted`, labels and secondary facts), paper
+- **Palette** (dark; the token for each role in brackets): ground `#161618` (`--bg`), sleeve `#222225`
+  (`--surface`, the chrome), groove `#39393e` (`--rule`), dust `#9b9993` (`--fg-faint`, hints, heard
+  tunes, what is inactive), faded `#c0beb8` (`--fg-muted`, labels and secondary facts), paper
   `#ebe5d4` (`--fg`, what is read), flyer `#ffd21a` (`--accent`, used as a fill) on flyer-ink
-  `#17150d` (`--on-accent`). The three text tiers are each about 1.6 times the contrast of the
-  next (decision 206). The flyer also draws bars, underlines, outlines and progress
+  `#17150d` (`--on-accent`). The flyer also draws bars, underlines, outlines and progress
   (`--accent-mark`) and sets accented text (`--fg-accent`). It marks what is current in the
   content (the selected row, shelf or settings tab, the playing track, progress) and a want or a
-  grail, and nothing else (decision 208); the chosen segment of a segmented control is filled
-  with groove instead (decision 212). A note is the user's own words in italic paper, and a message
-  is plain paper. Text fields are set into the ground (`--field`, `#111113`) inside an outline that
+  grail (decision 208). The selected segment has a raised face (`--segment`).
+  Notes use italic text and messages use upright text.
+  Text fields are set into the ground (`--field`, `#111113`) inside an outline that
   reaches 3:1 (`--rule-strong`, `#6a6a72`). Failures, and nothing else, are set in `--fg-error`
-  (`#ff7a66`). A static photocopy grain covers the page at low opacity.
-- **Light palette:** paper `#eee9dc` ground, a darker sleeve `#dfd8c7`, rules `#c2baa6`, ink
-  `#1c1a15` text with `#423e37` for secondary and `#5e5a51` for faint text. The flyer stays the
+  (`#ff7a66`). Only the inked stamps carry a grain.
+- **Light palette:** paper `#eee9dc` ground, a darker sleeve `#dfdbd0`, rules `#cdc7b9`, ink
+  `#1c1a15` text with `#46433c` for secondary and `#625f56` for faint text. The flyer stays the
   fill under flyer-ink; marks and accented text turn dark amber `#7d4b00`, since yellow is 1.2:1
   on paper. Text fields are a lighter paper (`#f6f2e8`) inside a `#857f70` outline, and failures
-  are `#a3261a`. The grain darkens paper where it lightens the dark ground.
-- **Type:** Michroma for artist names, page and dialog titles, counters, verdict copy and stamps;
-  IBM Plex Sans for the interface: text, controls and section headings (decision 197); Martian
-  Mono (87.5% width) for identifiers and figures: key caps, paths, catalogue numbers, track
-  positions, durations, counts and prices, which the `figures` class marks. Sizes run 11 / 12 /
-  13 / 14 / 17 / 22 / 30 / 40 / 64 px. Column headers and controls are in sentence case; the
-  readout separates its counts with thin rules.
+  are `#a3261a`.
+- **Type:** Michroma sets artist names in Triage and Shop, inked stamps, and a few details
+  such as the setup step numbers. IBM Plex Sans sets interface text, headings, verdict buttons
+  and flat stamps. Martian Mono sets key caps and figures, including the toolbar counts, track
+  positions, durations, catalogue numbers and prices. Sizes run 11 / 12 / 13 / 14 / 17 / 22 /
+  30 / 40 / 64 px.
 - **Buttons:** three kinds, defined once in `styles.css` (decision 207). `button` has a face
   lighter than what it sits on; `primary` fills it with the flyer, for a view's one main action;
   `quiet` shows its face only under the pointer. Every control answers the pointer within
@@ -92,34 +93,35 @@ Tokens live in `src/client/styles.css`; the reasons are in `docs/DECISIONS.md` (
   tabs do the same with their background. A bare `<button>` is for rows and key legends.
 - **Toolbar:** one bar on sleeve across the top of every page, which is also the window's title
   bar in the desktop app (the traffic lights sit in its left end, and its empty space drags the
-  window). Triage, Twelves and Shop form a segmented control with their keys, the current page's
-  segment filled with groove; the counts (dug / to go /
-  ETA / session) sit in a recessed readout in the middle; a running dump job shows a label and a
-  small meter, and Settings has its own button at the right end. There is no wordmark: the app
-  icon and the stamps carry the name. Chrome (toolbar, sidebars, bars pinned to the bottom) is on
+  window). Triage, Twelves and Shop form a segmented control. Each page has an icon,
+  label and key. Thin rules separate the counts (dug / to go / ETA / session) in the middle
+  of the toolbar. A running dump job shows a label and a small meter. Settings has its own
+  button at the right end. The app icon and the stamps carry the name.
+  Chrome (toolbar, sidebars, bars pinned to the bottom) is on
   sleeve, content on the ground.
 - **Drawings:** the drawings in `docs/assets` (the mole, crate, press, safe), each in a dark and a
   light version, mark the app's empty and waiting states: the mole heads the setup's sidebar,
   the crate an empty Twelves shelf, the press Triage while nothing is loaded yet or the queue has
   caught up with a load, and the safe the Backups tab. They are decorative (`Art.svelte`) and
   never stand in for text.
-- **Dialogs:** a sleeve panel over the dimmed page, with the one shadow in the app (`--shadow`),
-  since a dialog is the only thing that floats above the page besides a shelf message. The Keys
+- **Dialogs:** a sleeve panel over the dimmed page. Dialogs and shelf messages use a deeper
+  shadow (`--shadow`) than buttons and selected segments (`--relief`). The Keys
   dialog sets its groups in up to three balanced columns, three of them at the smallest window
   too, and each group's labels start just after that group's widest keys.
-- **Triage layout:** the toolbar; left column with the catalogue-number stamp, label, artist, title, facts,
-  market line (each fact starting at the same place on every record), other versions and the
-  scrolling tracklist, and at its foot the slip with the last verdict, just above the keys that
-  gave it; right column with the player, the now-playing line and progress bar (the start point
-  is marked), player keys and "up next"; a verdict bar pinned to the bottom with filled key caps
-  for R / A / M / C and quiet ones for N / D / Z / ?. A key press draws its button pressed for a
-  moment. The layout holds at the desktop app's smallest window, 1080 by 680: the player gives
-  up height first, and the bar's secondary keys wrap beside the verdicts (decision 209). Below
-  980 px the columns stack.
+- **Triage layout:** the left column holds the catalogue stamp, label, artist, title, release
+  facts, market data, other versions and the scrolling tracklist. Market facts start at the
+  same positions on each record. The right column holds the player, current track, progress
+  bar with the start point marked, and playback keys. The last verdict and "Up next" sit at
+  the foot of their respective columns. The verdict bar below them has filled key caps for
+  R / A / M / C and quiet ones for secondary actions. The Keys dialog and tooltips explain
+  the verdicts. A key press briefly depresses its button. To fit the smallest desktop window
+  (1080 by 680), the player gives up height first. The secondary keys can wrap beside the
+  verdicts (decision 209). At 980 px and below, the columns stack.
 - **Tracklist rows:** position, a glyph (▶ playing, ● has a video or is cued, × won't embed,
   blank for no video), `artist – title` for compilation credits, notes (heard, played, no embed,
   no video), the track mark as a small stamp, and the duration. Heard tunes are set in dust; the
-  current row, playing or cued, gets the flyer bar.
+  current row, playing or cued, gets the flyer bar and a faint tint (`--selected`), as do the
+  selected record in Twelves and the selected copy in Shop.
 - **States:** loading, "Space: start listening" before the first gesture, no videos / none will
   play (with `S` and `D`), a notice for a skipped embed, pending, retried and done wantlist pushes on
   the slip, undo ("undone" stamp), queue failed (`Enter` retries), no records loaded, filters

@@ -14,7 +14,12 @@ export interface Destination {
 export const PAGES: Destination[] = [
   { route: "triage", label: "Triage", key: "T", help: "Triage" },
   { route: "twelves", label: "Twelves", key: "W", help: "Twelves" },
-  { route: "shop", label: "Shop", key: "H", help: "Shop: your wants on sale from one seller" },
+  {
+    route: "shop",
+    label: "Shop",
+    key: "H",
+    help: "Shop: match a seller’s listings to your wantlist",
+  },
 ];
 
 /** Settings has its own button at the toolbar's end, where apps keep it. */

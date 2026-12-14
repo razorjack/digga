@@ -1,31 +1,32 @@
-<script lang="ts">
-  /** Every request Digga makes with the Discogs token, so the claim above it can be checked. */
-</script>
-
 <details>
-  <summary>Every request Digga makes</summary>
+  <summary>How Digga uses your Discogs account</summary>
   <ul>
     <li>
-      Your account: about two requests when you connect and each time you open Settings, to show
-      whose token is saved and to list your Discogs lists.
+      Digga checks your username and fetches your lists when you connect or open Settings. This
+      usually takes two requests.
     </li>
-    <li>Your collection and wantlist: one request per 100 records, when you import them.</li>
-    <li>The Maybe list: when you import it, or press <kbd>I</kbd> in Twelves.</li>
     <li>
-      A want: one request when you press <kbd>A</kbd> or <kbd>C</kbd>, and one more when
-      <kbd>Z</kbd> takes it back. In Twelves, one request each time a new verdict adds a record to the
-      wantlist or removes it.
+      Importing your collection, wantlist or a seller’s shop takes one request per 100 items. Press <kbd
+        >I</kbd
+      > in Twelves to import your Maybe list.
     </li>
-    <li>A price: one request when you press <kbd>P</kbd>, for the record on screen.</li>
-    <li>A seller's shop: one request per 100 listings, when you read it.</li>
+    <li>
+      Want and Grail add records to your Discogs wantlist. Undoing or changing a verdict can remove
+      them. Adding other pressings in Twelves also updates your wantlist.
+    </li>
+    <li>Press <kbd>P</kbd> to look up the price of the current release.</li>
   </ul>
   <p>
-    Digga leaves 1.1 s between requests, which keeps it under Discogs' limit of 60 a minute. It
-    pauses when Discogs says the limit is nearly used. When Discogs reports too many requests, Digga
-    waits as long as Discogs asks. Nothing runs in the background. Digga never changes your
-    collection or lists, and never reads orders or messages. A Discogs token cannot be limited to
-    some actions, so Digga saves it only on this computer and sends it only to api.discogs.com. You
-    can revoke it on discogs.com at any time.
+    Digga waits at least 1.1 seconds between requests to stay under the limit of 60 per minute. If
+    you’re close to the limit, requests pause. If a wantlist update fails, Digga may try again
+    automatically.
+  </p>
+  <p>
+    Digga saves your token on this computer and sends it only to api.discogs.com. Discogs doesn’t
+    let you limit what a token can do. You can revoke it on discogs.com at any time.
+  </p>
+  <p>
+    Digga leaves your collection and custom lists unchanged. It doesn’t read orders or messages.
   </p>
 </details>
 

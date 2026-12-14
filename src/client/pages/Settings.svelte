@@ -3,6 +3,7 @@
   import { type Config, validateConfig } from "../../shared/config.ts";
   import { JOB_LABEL } from "../../shared/job-display.ts";
   import type { Job } from "../../shared/types.ts";
+  import Icon from "../components/Icon.svelte";
   import { commandShortcut } from "../keymap.ts";
   import { loadStatus } from "../load-status.svelte.ts";
   import { getAnchor, guardLeaving, navigate } from "../router.svelte.ts";
@@ -180,10 +181,12 @@
           {#each SETTINGS_TABS as destination (destination)}
             <li>
               <a
+                class="sidebar-item"
                 href="#/settings/{destination}"
                 aria-current={tab === destination ? "page" : undefined}
                 aria-describedby={unsaved.includes(destination) ? `${id}-unsaved` : undefined}
               >
+                <Icon name={destination} />
                 {SETTINGS_TAB_LABEL[destination]}
                 {#if unsaved.includes(destination)}<span class="unsaved" aria-hidden="true"
                   ></span>{/if}
@@ -302,16 +305,9 @@
     display: grid;
     align-content: start;
     gap: 16px;
-    min-height: 0;
     padding: 24px 12px;
     overflow-y: auto;
-    border-right: 1px solid var(--rule);
-    background: var(--surface);
     user-select: none;
-  }
-  .sidebar h1 {
-    padding-inline: 12px;
-    font-size: var(--text-lg);
   }
   .tabs ul {
     display: grid;
@@ -320,34 +316,12 @@
     padding: 0;
     list-style: none;
   }
-  .tabs a {
-    display: flex;
-    align-items: center;
-    padding: 6px 12px;
-    color: var(--fg-muted);
-    text-decoration: none;
-    cursor: default;
-    transition:
-      background-color var(--ease),
-      color var(--ease);
-  }
-  .tabs a:hover {
-    color: var(--fg);
-  }
-  .tabs a:active {
-    background: var(--control-active);
-  }
   .unsaved {
     width: 6px;
     height: 6px;
-    margin-left: 8px;
+    margin-left: auto;
     border-radius: 50%;
     background: var(--accent-mark);
-  }
-  .tabs a[aria-current="page"] {
-    background: var(--bg);
-    box-shadow: inset 3px 0 0 var(--accent-mark);
-    color: var(--fg);
   }
   .pane {
     display: grid;

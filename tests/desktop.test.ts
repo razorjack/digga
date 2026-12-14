@@ -334,9 +334,9 @@ describe("the downloads and loads the app follows", () => {
 });
 
 describe("quitting", () => {
-  const resume = "Discogs does not resume downloads, so the next one starts from the beginning.";
+  const resume = "You’ll need to download the whole file again.";
   const keep =
-    "The releases it has kept stay, and the next load reads the catalogue from the start.";
+    "Releases already loaded stay in your library. The next scan starts at the beginning.";
 
   it("asks nothing while no download or load runs", () => {
     expect(quitQuestion([])).toBeNull();

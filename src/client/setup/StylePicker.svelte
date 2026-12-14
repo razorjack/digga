@@ -71,7 +71,9 @@
     onkeydown={onSearchKey}
     {@attach reportProblem(problem)}
   />
-  <p class="hint" id="style-search-hint">Enter picks the first match. Pick as many as you like.</p>
+  <p class="hint" id="style-search-hint">
+    Press Enter to add the first match. You can pick more than one style.
+  </p>
   <p class="problem" id="style-search-problem" hidden={!problem}>{problem}</p>
 
   {#if picks.length > 0}
@@ -90,7 +92,7 @@
 
   {#if together.length > 0}
     <p class="together">
-      Often tagged with {picks.length === 1 ? "it" : "these"}:
+      Related styles
       {#each together as name (name)}
         <button type="button" class="add" onclick={() => toggle(name, true)}>+ {name}</button>
       {/each}
@@ -112,7 +114,7 @@
           <span class="genre">{style.genre}</span>
         </label>
       {:else}
-        <p class="hint">No style is called that on Discogs.</p>
+        <p class="hint">No matching styles.</p>
       {/each}
     </fieldset>
   {:else}

@@ -7,11 +7,7 @@ describe("endOfQueueHeadline", () => {
   });
 
   it("leaves out the records passed with N, which have none", () => {
-    expect(endOfQueueHeadline(1)).toBe(
-      "Every record that matches your filters has a verdict, except the 1 you passed.",
-    );
-    expect(endOfQueueHeadline(1200)).toBe(
-      "Every record that matches your filters has a verdict, except the 1,200 you passed.",
-    );
+    expect(endOfQueueHeadline(1)).toBe("You passed on 1 record.");
+    expect(endOfQueueHeadline(1200)).toBe("You passed on 1,200 records.");
   });
 });

@@ -9,7 +9,7 @@
  * bars, underlines, outlines and progress; --fg-accent sets text. On paper the last two are a
  * dark amber that keeps 3:1 for marks and 4.5:1 for text.
  *
- * Text has three tiers, each about 1.6 times the contrast of the next: --fg for what is read,
+ * Text has three tiers: --fg for what is read,
  * --fg-muted for labels and secondary facts, --fg-faint for hints, heard tunes and what is
  * inactive. --fg-error is for failures only.
  */
@@ -17,23 +17,22 @@
   color-scheme: light dark;
 
   --bg: light-dark(#eee9dc, #161618);
-  --surface: light-dark(#dfd8c7, #222226);
-  --rule: light-dark(#c2baa6, #3a3a42);
+  --surface: light-dark(#dfdbd0, #222225);
+  --rule: light-dark(#cdc7b9, #39393e);
   --rule-soft: color-mix(in srgb, var(--rule) 60%, transparent);
   /* The outline of a text field or select, which has to reach 3:1 on the ground. */
   --rule-strong: light-dark(#857f70, #6a6a72);
   --fg: light-dark(#1c1a15, #ebe5d4);
-  --fg-muted: light-dark(#423e37, #bdb7a8);
-  --fg-faint: light-dark(#5e5a51, #959084);
+  --fg-muted: light-dark(#46433c, #c0beb8);
+  --fg-faint: light-dark(#625f56, #9b9993);
   --fg-error: light-dark(#a3261a, #ff7a66);
   --accent: #ffd21a;
   --on-accent: #17150d;
   --accent-mark: light-dark(#7d4b00, #ffd21a);
   --fg-accent: light-dark(#7d4b00, #ffd21a);
-  --grain: light-dark(#000000, #bcbcbc);
-  /* The toolbar's recessed readout, set into the sleeve. */
-  --sunken: light-dark(#d8d1be, #111113);
-  --sunken-shadow: light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.6));
+  --selected: color-mix(in srgb, var(--accent-mark) 8%, var(--bg));
+  --segment: light-dark(#faf7ef, #414145);
+  --relief: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.12);
   /* Where text is typed: lighter than paper in the light scheme, set into the ground in the dark. */
   --field: light-dark(#f6f2e8, #111113);
   /* Under what floats above the page: a dialog, a message. */
@@ -41,8 +40,8 @@
   --shadow-far: light-dark(rgb(40 30 10 / 0.24), rgb(0 0 0 / 0.6));
   --shadow: 0 2px 6px var(--shadow-near), 0 18px 48px var(--shadow-far);
   /* A button's face, lighter than what it sits on; under the pointer; and while pressed. */
-  --control: light-dark(#f3efe4, #2a2a30);
-  --control-hover: light-dark(#f9f6ee, #33333a);
+  --control: light-dark(#f8f5ed, #303034);
+  --control-hover: light-dark(#fcfaf4, #3a3a3f);
   --control-active: light-dark(#e3dccb, #1e1e22);
   /* How long a control takes to answer the pointer. */
   --ease: 100ms;
@@ -71,7 +70,7 @@
   --space-block: 32px; /* blocks of a section */
   --space-section: 36px; /* a section's padding, on each side of its rule */
 
-  --radius: 2px;
+  --radius: 6px;
 }
 
 /*
@@ -107,22 +106,6 @@ body {
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
-}
-
-/*
- * Photocopy grain: static, faint, never animated. The noise masks a layer of --grain, which
- * soft-light turns into lighter specks on the dark scheme and darker ones on paper.
- */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 100;
-  opacity: 0.5;
-  mix-blend-mode: soft-light;
-  background: var(--grain);
-  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 #app {
@@ -211,6 +194,7 @@ a {
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   background: var(--control);
+  box-shadow: var(--relief);
   color: var(--fg);
   font-weight: 500;
   text-decoration: none;
@@ -257,6 +241,7 @@ a {
   color: inherit;
 }
 .button.quiet {
+  box-shadow: none;
   border-color: transparent;
   background: none;
   color: var(--fg-muted);
@@ -270,6 +255,74 @@ a {
   background: var(--control-active);
 }
 
+/* The page switcher and sort order share one track with a raised selection. */
+.segments {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--radius) + 2px);
+  background: light-dark(rgb(45 39 25 / 0.08), rgb(0 0 0 / 0.26));
+}
+.segments :is(a, label) {
+  padding: 3px 10px;
+  border-radius: var(--radius);
+  color: var(--fg-muted);
+  font-weight: 500;
+  transition:
+    background-color var(--ease),
+    color var(--ease);
+}
+.segments :is(a, label):hover {
+  color: var(--fg);
+  background: var(--rule-soft);
+}
+.segments :is(a[aria-current], label:has(:checked)) {
+  color: var(--fg);
+  background: var(--segment);
+  box-shadow: var(--relief);
+}
+
+.segments :is(a, label):active {
+  background: var(--control-active);
+}
+
+.sidebar {
+  min-height: 0;
+  border-right: 1px solid var(--rule);
+  background: var(--surface);
+}
+.sidebar h1 {
+  padding-inline: 12px;
+  font-size: var(--text-lg);
+}
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 12px;
+  border-radius: var(--radius);
+  color: var(--fg-muted);
+  text-decoration: none;
+  cursor: default;
+  transition:
+    background-color var(--ease),
+    color var(--ease);
+}
+.sidebar-item:hover {
+  background: var(--rule-soft);
+  color: var(--fg);
+}
+.sidebar-item:active {
+  background: var(--control-active);
+}
+.sidebar-item:is([aria-current], :has(:checked)) {
+  background: var(--bg);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--accent-mark);
+}
+
 h1,
 h2,
 h3,
@@ -277,11 +330,9 @@ p {
   margin: 0;
 }
 
-/* Michroma names the page; a section inside it is headed in the interface face. */
 h1 {
-  font-family: var(--display);
   font-size: var(--text-2xl);
-  font-weight: 400;
+  font-weight: 600;
 }
 
 h2 {
@@ -291,6 +342,7 @@ h2 {
 
 /* A dialog floats above the page, which it veils in the ground's colour. */
 dialog {
+  border-radius: 12px;
   box-shadow: var(--shadow);
 }
 dialog::backdrop {

@@ -159,7 +159,7 @@
   .tracklist {
     list-style: none;
     margin: 0;
-    padding: 0 8px 0 0;
+    padding: 0;
     overflow-y: auto;
     min-height: 0;
     border-top: 1px solid var(--rule);
@@ -180,7 +180,7 @@
     grid-template-columns: 3.4em 1.6em minmax(0, 1fr) auto 3.6em;
     align-items: baseline;
     width: 100%;
-    padding: 7px 0;
+    padding: 9px 10px 9px 0;
     border: 0;
     border-bottom: 1px solid var(--rule-soft);
     background: none;
@@ -188,8 +188,11 @@
     line-height: 1.35;
     transition: background-color var(--ease);
   }
-  .row button:not(:disabled):hover {
+  .row button:not(:disabled):not([aria-current]):hover {
     background: color-mix(in srgb, var(--surface) 60%, transparent);
+  }
+  .row button[aria-current]:hover {
+    background: color-mix(in srgb, var(--accent-mark) 5%, var(--selected));
   }
   .row button:not(:disabled):active {
     background: var(--surface);
@@ -230,6 +233,7 @@
   .dur {
     color: var(--fg-muted);
     text-align: right;
+    font-size: var(--text-sm);
   }
   .heard .pos,
   .heard .name,
@@ -243,6 +247,7 @@
     color: var(--fg-faint);
   }
   button[aria-current="true"] {
+    background: var(--selected);
     box-shadow: inset 3px 0 0 var(--accent-mark);
   }
   button[aria-current="true"] .glyph {

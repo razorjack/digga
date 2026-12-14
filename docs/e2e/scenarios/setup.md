@@ -19,7 +19,7 @@ shows a record
 Priority: **P1**.
 
 An empty library opens `#/setup/catalogue`; the toolbar has no links; `T`, `W` and `,` do
-nothing; the step list marks step 1; the title is "Fetch the catalogue – Digga setup"
+nothing; the step list marks step 1; the title is "Get the catalogue – Digga setup"
 
 ## SETUP-03
 
@@ -88,8 +88,8 @@ with the declared `400` ("Set your Discogs token in Settings first") and is not 
 refusal will not pass later, `mayPassLater` in `triage/session.svelte.ts`: one push request after
 the clock has run past the first retry delay, and nothing reaches the fake's wantlist); the slip
 says "Saved in Digga, but not on your Discogs wantlist.", the flash "Could not add <artist> –
-<title> to your Discogs wantlist: Set your Discogs token in Settings first. Press A on it in Twelves
-to try again.", and
+<title> to your Discogs wantlist: Set your Discogs token in Settings first. In Twelves, select the
+record and press A to retry.", and
 Twelves marks it "not on your Discogs wantlist" on the Want shelf, which counts 1 such record
 
 ## SETUP-11
@@ -115,7 +115,7 @@ logged one page of each for `dj`
 
 Priority: **P1**.
 
-Step 3 with imports: the account's styles that the census knows are picked ("mostly Drum n Bass";
+Step 3 with imports: the account's styles that the census knows are picked ("try Drum n Bass";
 the fixture's Techstep is not a Discogs style); with 3 imported releases the years default to the
 middle 80% of the census's releases for the picks; the estimate is a `status` line with the census's
 count
@@ -124,7 +124,7 @@ count
 
 Priority: **P1**.
 
-Style picker: "jung" then Enter picks Jungle; "Often tagged with" adds Drum n Bass; "Remove Jungle"
+Style picker: "jung" then Enter picks Jungle; "Related styles" adds Drum n Bass; "Remove Jungle"
 removes it; a genre opens as `<details>` with its styles as checkboxes (Electronic: Drum n Bass
 checked, Breakbeat picked); Vinyl only changes the estimate; the load-years disclosure shows the
 span widened by 3 years each side, and a change shows in its summary
@@ -166,8 +166,9 @@ both download and load jobs are running, and `/api/dumps` lists no completed fil
 Priority: **P2**.
 
 Imports slower than the load's start (the wantlist pages held at the fake): "Importing your
-collection and wantlist first, so Digga also keeps other records from your labels and artists." and
-"Start without them", with no load job yet; "Start without them" starts the load while the
+collection and wantlist. Wait for the import to include more releases from the same artists and
+labels." and
+"Start loading now", with no load job yet; "Start loading now" starts the load while the
 wantlist import still runs, and once released the imports end `done` and the catalogue is in
 
 ## SETUP-21
@@ -189,9 +190,9 @@ Priority: **P1**.
 
 The load finishes: the "ready to dig" stamp and the `h1` "The catalogue is in: …", which names the
 crate's region (markup item 1); the header status says "The catalogue is in: …" once, the indicator
-goes. "Delete it" with its request aborted shows the reason in the crate's alert, in the page
-before its text (markup item 4); again, it deletes the dump (`/api/dumps` is empty), says "The
-catalogue file is deleted." and clears the alert
+goes. "Delete file" with its request aborted shows the reason in the crate's alert, in the page
+before its text (markup item 4); again, it deletes the dump (`/api/dumps` is empty), says "Catalogue
+file deleted. Your library is unchanged." and clears the alert
 
 ## SETUP-24
 
@@ -221,11 +222,11 @@ Priority: **P2**.
 
 Wrong checksum (fake `set({ wrongChecksums })`), the first transfer held at `100-to-dig` while the
 load reads it, then the second (`holdAt(name, { transfer: 2 })`). Once: the crate's alert, in the
-page before its text, reads "The download was damaged (it did not match Discogs' checksum), so
-Digga is downloading it again."; the load that read the rejected file fails with that reason, a
-second load reads the new download, and the catalogue is in after two transfers. Twice: "The
-download was damaged twice in a row: it did not match Discogs' checksum. Check your internet
-connection, then start again." with "Start again", which downloads a third time
+page before its text, reads "The file didn’t match the Discogs checksum. Downloading it again…"; the
+load that read the rejected file fails with that reason, a
+second load reads the new download, and the catalogue is in after two transfers. Twice: "The file
+failed the Discogs checksum twice. Check your connection and start again." with "Start again", which
+downloads a third time
 
 ## SETUP-27
 
@@ -271,8 +272,8 @@ A library with a finished load never shows the setup; `#/setup` goes to Triage [
 Priority: **P1**.
 
 Digging during the load, held at `100-to-dig`, with Drum n Bass from 1998 alone picked, so 18
-records are to dig: once N has passed them, the end of the queue says "You have dug everything
-loaded so far."; the clock paused, the transfer released to `600-to-dig`, and `/api/stats` counting
+records are to dig: once N has passed them, the end of the queue says "You’re caught up."; the clock
+paused, the transfer released to `600-to-dig`, and `/api/stats` counting
 its 108 records to dig, `runFor(10_000)` makes Triage look again and a record not passed shows
 
 ## SETUP-32
@@ -314,6 +315,6 @@ username stays empty
   crate" with no style picked sends nothing and ends once the search field has `aria-invalid`. A
   year ends once Tab has left its field, which commits it (`change`), and the field shows it.
 - "Load again" ends once `POST /api/jobs/dump-download` and
-  `POST /api/jobs/dump-load` have answered and the button has gone. "Start without them" ends once
+  `POST /api/jobs/dump-load` have answered and the button has gone. "Start loading now" ends once
   `POST /api/jobs/dump-load` has answered and the notice has gone. The finished load ends once
   the crate's `h1` reads "The catalogue is in: …" (`waitForCatalogue()`).

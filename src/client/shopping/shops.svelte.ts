@@ -51,7 +51,7 @@ export class ShoppingShops {
       this.#controller.signal.throwIfAborted();
       this.message =
         kind === "seller"
-          ? "Shop refreshed. Your shopping decisions are saved."
+          ? "Shop updated. Your shortlist and skips are saved."
           : "Wantlist refreshed.";
       return (
         this.sellers.find((seller) => seller.username.toLowerCase() === username?.toLowerCase())

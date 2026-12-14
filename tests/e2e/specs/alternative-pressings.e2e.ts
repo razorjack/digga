@@ -39,7 +39,7 @@ test(
     const twelves = new TwelvesPage(app);
     await twelves.showShelf("wantlist");
     await twelves.filterBy(FIRST_RECORD.title);
-    await app.page.getByRole("button", { name: "Alternatives for 1 filtered records…" }).click();
+    await app.page.getByRole("button", { name: "Alternatives for 1 filtered record…" }).click();
     const dialog = app.page.getByRole("dialog", { name: "Add alternative pressings", exact: true });
     await expect(dialog.getByRole("status")).toHaveText(
       "Preview ready. Existing wants will be kept.",
@@ -60,7 +60,9 @@ test(
     await expect(whiteLabel).toBeChecked();
     await expect(promo).toBeChecked();
     await expect(remix).not.toBeChecked();
-    await expect(remix).toHaveAccessibleDescription(/Review: different or incomplete tracklist/);
+    await expect(remix).toHaveAccessibleDescription(
+      /Check the tracklist\. It differs or is incomplete\./,
+    );
     const promoWrite = fakes.hold("PUT /users/:user/wants/:id");
     await dialog.getByRole("button", { name: "Add 2 selected pressings" }).click();
     await promoWrite.received;

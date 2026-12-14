@@ -17,7 +17,7 @@
 </script>
 
 <span class="job">
-  <a class="indicator" {href} title="{label}; see how it goes">
+  <a class="indicator" {href} title="{label} · View progress">
     <span class="verb">{verb}</span>
     {#if percent !== null}<b>{percent}%</b>{/if}
   </a>
@@ -42,8 +42,7 @@
     -webkit-user-drag: none;
   }
   .indicator b {
-    font-family: var(--display);
-    font-weight: 400;
+    font-weight: 600;
     color: var(--fg-accent);
   }
   .indicator:hover .verb {
@@ -56,6 +55,11 @@
     border: 0;
     background: var(--rule);
     color: var(--accent-mark);
+  }
+  @media (max-width: 1180px) {
+    progress {
+      width: 36px;
+    }
   }
   progress::-webkit-progress-bar {
     background: var(--rule);

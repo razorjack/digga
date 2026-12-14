@@ -142,7 +142,7 @@ export class TriagePage {
 
   /** At the end of the queue, or of a scope, the button that brings back the records passed. */
   get goRoundButton(): Locator {
-    return this.root.getByRole("button", { name: /^Hear the \d+ you passed again$/ });
+    return this.root.getByRole("button", { name: /^Revisit [\d,]+ passed records?$/ });
   }
 
   /** The player's status line while it reads the status's copy. */

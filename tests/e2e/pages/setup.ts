@@ -71,12 +71,12 @@ export class SetupPage {
    * steps 2 and 3 and in the crate; "Start again" goes with it.
    */
   get downloadStopped(): Locator {
-    return this.alert(/^The download (stopped|was damaged twice)/);
+    return this.alert(/^The (download stopped|file failed the Discogs checksum twice)/);
   }
 
   /** The download did not match Discogs' checksum and runs once more by itself. */
   get checksumRetry(): Locator {
-    return this.alert(/^The download was damaged \(/);
+    return this.alert(/^The file didn’t match the Discogs checksum/);
   }
 
   get tokenField(): Locator {
@@ -120,7 +120,7 @@ export class SetupPage {
   }
 
   get suggestion(): Locator {
-    return this.root.getByText("Your Discogs records are mostly");
+    return this.root.getByText("Based on your Discogs collection and wantlist");
   }
 
   /** A genre's styles, which show while its disclosure is open. */
@@ -383,16 +383,16 @@ export class SetupPage {
     await expect(this.waitingForImports).toBeVisible();
   }
 
-  /** The crate's notice while the load waits for the imports, with "Start without them". */
+  /** The crate's notice while the load waits for the imports, with "Start loading now". */
   get waitingForImports(): Locator {
-    return this.root.getByText(/^Importing your collection and wantlist first/);
+    return this.root.getByText(/^Importing your collection and wantlist/);
   }
 
-  /** "Start without them": returns once the load has started and the notice has gone. */
+  /** "Start loading now": returns once the load has started and the notice has gone. */
   async startWithoutImports(): Promise<void> {
     await expect(this.waitingForImports).toBeVisible();
     const loadStarted = this.#response("POST", "/api/jobs/dump-load");
-    await this.button("Start without them").click();
+    await this.button("Start loading now").click();
     await answered(loadStarted);
     await expect(this.waitingForImports).toBeHidden();
   }

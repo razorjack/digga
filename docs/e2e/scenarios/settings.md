@@ -72,7 +72,7 @@ Given: `small`.
 
 Token: saving `e2e-token-dj` says "Token saved." and whose, and the form takes the username the
 server adopted; `e2e-token-refused` says "Not saved: …", marks the field `aria-invalid` and keeps
-the old one; Remove removes it
+the old one; "Remove token" removes it
 
 ## SET-09
 
@@ -89,8 +89,9 @@ Priority: **P1**.
 
 Given: `small-account` with a saved token, or `small` with no account or token.
 
-Opening Settings costs two Discogs requests, identity and lists (fake log), as "Every request Digga
-makes" says. On `small` it costs none: SET-08/10 checks the fake's Discogs log after the account
+Opening Settings costs two Discogs requests, identity and lists (fake log), as "How Digga uses your
+Discogs account" says. On `small` it costs none: SET-08/10 checks the fake's Discogs log after the
+account
 response has completed and the token status says none is set, before saving a token.
 
 ## SET-11
@@ -102,7 +103,7 @@ Given: `small-account` with a saved token.
 Maybe list: the lists load when Settings opens; a failing read shows the hint and "Read my lists",
 which reads them again and fills the select with the private and the public list; while the
 username field holds a username that is not saved, the button is disabled and described by "Save the
-username first: Digga reads the lists of the saved one.", and the saved username enables it again;
+new username before loading this account’s lists.", and the saved username enables it again;
 choosing one and saving enables `M` in Triage; back in Settings the lists load again, the button reads "Reload lists"
 and the select shows the saved list
 
@@ -140,7 +141,8 @@ Priority: **P2**.
 Given: `small-account` with a saved token.
 
 Imports: "From your account" offers Import collection, Import wantlist and Import Maybe list, and no
-history import; Import Maybe list is disabled until a list is saved, not merely chosen; Read shop needs a username, reads
+history import; Import Maybe list is disabled until a list is saved, not merely chosen; Load shop
+needs a username, reads
 `shopkeeper`, and `F`'s search then offers the seller
 
 ## SET-16
@@ -207,7 +209,8 @@ Given: `small-account` with a saved token.
 A library holds one Discogs account's data (decision 138). The Username field's description says
 the library holds `dj`'s collection, wantlist and Maybe list; `e2e-token-other` is not saved (`409`,
 declared, "Not saved: Your library holds dj's Discogs collection and wantlist. To use other, remove
-dj's data in Settings › Discogs first."). "Remove them", its confirmation accepted, removes 3 items ("Removed
+dj's data in Settings › Discogs first."). "Remove imported data", its confirmation accepted, removes
+3 items ("Removed
 dj's Discogs data (3 items)."); then `/api/discogs/account` names no data account, the collected and
 wanted records are back in the queue, `e2e-token-other` saves and reads as another account's,
 and Twelves' Discogs wantlist and Owned shelves count 0. `tests/wantlist-http.test.ts` covers the
@@ -245,7 +248,7 @@ clock, which a test cannot move, and a relaunch starts without the failure in an
 
 - Settings' Delete asks with `window.confirm()`, and Playwright dismisses a dialog no listener
   handles. `deleteDump()` registers a `once("dialog")` listener before the click, which records
-  the dialog's type and message and accepts or dismisses as the test says. "Remove them"
+  the dialog's type and message and accepts or dismisses as the test says. "Remove imported data"
   (`forgetDiscogsData()`) asks the same way; it ends once `DELETE /api/discogs/data` has answered
   and the page says how many items it removed.
 

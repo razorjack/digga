@@ -48,11 +48,11 @@ test(
     await app.open();
     // The listing rounds the size to a tenth of a KB, which formatBytes rounds away again.
     await expect(catalogueLine(setup)).toContainText(
-      `from ${formatDumpDate(dump.date)} (${formatBytes(dump.bytes)}), into ` +
+      `from ${formatDumpDate(dump.date)} (${formatBytes(dump.bytes)}). Download folder: ` +
         homeRelative(app.library.dumpsDir),
     );
     // The disk is the machine's own (docs/e2e/HARNESS.md#disk-space), so only its shape is known.
-    await expect(catalogueLine(setup)).toContainText(/, which has \d+(\.\d)? (B|KB|MB|GB) free\./);
+    await expect(catalogueLine(setup)).toContainText(/\(\d+(\.\d)? (B|KB|MB|GB) free\)\./);
     expect(dumpDownloads(fakes)).toEqual([]);
     expect(app.apiRequests()).not.toContain("POST /api/jobs/dump-download");
 
@@ -157,7 +157,9 @@ test.describe("with the catalogue in the dumps folder", () => {
 
       await app.open();
       await expect(
-        setup.root.getByText("Digga has the 1 September 2026 catalogue already.", { exact: true }),
+        setup.root.getByText("You already have the catalogue from 1 September 2026.", {
+          exact: true,
+        }),
       ).toBeVisible();
       await setup.continueFromCatalogue();
 
@@ -266,7 +268,7 @@ test(
   { tag: ["@SETUP-16", "@P1"] },
   async ({ app }) => {
     const setup = new SetupPage(app);
-    const hint = "Enter picks the first match. Pick as many as you like.";
+    const hint = "Press Enter to add the first match. You can pick more than one style.";
 
     await app.open();
     await setup.fetchCatalogue();
@@ -357,7 +359,7 @@ test.describe("a library with a finished load", () => {
 
 /** Step 1's line about the catalogue it fetches. */
 function catalogueLine(setup: SetupPage) {
-  return setup.root.getByText(/^Discogs publishes its whole catalogue as one file each month\./);
+  return setup.root.getByText(/^Discogs publishes a new catalogue every month\./);
 }
 
 /** The releases dumps the fake data.discogs.com has been asked to send, by file name. */

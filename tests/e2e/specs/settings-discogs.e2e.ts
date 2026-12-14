@@ -47,9 +47,7 @@ test(
       const response = await account;
       expect(response.ok()).toBe(true);
       await response.finished();
-      await expect(settings.token).toHaveAccessibleDescription(
-        /^No Discogs token yet\. Paste one below\. /,
-      );
+      await expect(settings.token).toHaveAccessibleDescription(/^No Discogs token saved\. /);
       expect(fakes.log.filter((request) => request.service === "discogs")).toEqual([]);
     });
 
@@ -76,9 +74,7 @@ test(
     expect(removed.status()).toBe(200);
     await expect(settings.root.getByText("Token removed.", { exact: true })).toBeVisible();
     await expect(settings.token).not.toHaveAttribute("aria-invalid");
-    await expect(settings.token).toHaveAccessibleDescription(
-      /^No Discogs token yet\. Paste one below\. /,
-    );
+    await expect(settings.token).toHaveAccessibleDescription(/^No Discogs token saved\. /);
     expect(await app.api.get<DiscogsAccountResponse>("/api/discogs/account")).toMatchObject({
       hasToken: false,
       tokenSource: null,
@@ -100,7 +96,7 @@ test.describe("with a token from the environment", () => {
       await expect(settings.token).toBeDisabled();
       await expect(settings.saveTokenButton).toBeDisabled();
       await expect(
-        settings.discogs.getByRole("button", { name: "Remove", exact: true }),
+        settings.discogs.getByRole("button", { name: "Remove token", exact: true }),
       ).toHaveCount(0);
       await expect(settings.token).toHaveAccessibleDescription(
         /^Works for dj, from DISCOGS_TOKEN in the environment\. The token comes from DISCOGS_TOKEN, set in the environment or a \.env file, and overrides a saved one\. Remove it there to change the token here\.$/,
@@ -138,9 +134,11 @@ test.describe("with a Discogs account", () => {
         "GET /oauth/identity",
         `GET /users/${DJ.username}/lists`,
       ]);
-      await settings.discogs.getByText("Every request Digga makes", { exact: true }).click();
+      await settings.discogs
+        .getByText("How Digga uses your Discogs account", { exact: true })
+        .click();
       await expect(settings.discogs.getByRole("listitem").first()).toContainText(
-        "about two requests when you connect",
+        "when you connect or open Settings. This usually takes two requests.",
       );
     },
   );
@@ -171,7 +169,7 @@ test.describe("with a Discogs account", () => {
       await settings.username.fill("someone-else");
       await expect(settings.listsButton).toBeDisabled();
       await expect(settings.listsButton).toHaveAccessibleDescription(
-        "Save the username first: Digga reads the lists of the saved one.",
+        "Save the new username before loading this account’s lists.",
       );
       await settings.username.fill(savedUsername);
       await expect(settings.listsButton).toBeEnabled();
@@ -207,7 +205,7 @@ test.describe("with a Discogs account", () => {
       for (const key of held) expect(queuedBefore).not.toContain(key);
       await settings.open("discogs");
       await expect(settings.username).toHaveAccessibleDescription(
-        /Your library holds dj's collection, wantlist and Maybe list\. To use another account, remove them first\./,
+        /To switch accounts, remove dj’s imported collection, wantlist and Maybe list from Digga first\./,
       );
 
       const refused = await settings.saveToken("e2e-token-other");
@@ -223,7 +221,9 @@ test.describe("with a Discogs account", () => {
       await expect(
         settings.root.getByText("Removed dj's Discogs data (3 items).", { exact: true }),
       ).toBeVisible();
-      await expect(settings.discogs.getByRole("button", { name: "Remove them" })).toHaveCount(0);
+      await expect(
+        settings.discogs.getByRole("button", { name: "Remove imported data" }),
+      ).toHaveCount(0);
       expect(await app.api.get<DiscogsAccountResponse>("/api/discogs/account")).toMatchObject({
         username: DJ.username,
         dataAccount: null,
@@ -244,7 +244,7 @@ test.describe("with a Discogs account", () => {
   );
 
   test(
-    "SET-15 Maybe list waits for a saved list, Read shop reads a seller for F",
+    "SET-15 Maybe list waits for a saved list, Load shop reads a seller for F",
     { tag: ["@SET-15", "@P2"] },
     async ({ app }) => {
       const settings = new SettingsPage(app);
@@ -253,7 +253,7 @@ test.describe("with a Discogs account", () => {
         name: "Import Maybe list",
         exact: true,
       });
-      const readShop = settings.imports.getByRole("button", { name: "Read shop" });
+      const readShop = settings.imports.getByRole("button", { name: "Load shop" });
       await settings.open("discogs");
 
       await expect(

@@ -87,9 +87,7 @@
     margin-bottom: 20px;
   }
   h2 {
-    font-family: var(--display);
     font-size: var(--text-xl);
-    font-weight: 400;
   }
   /*
    * Columns the browser balances, so a short group shares one instead of leaving it empty. Three

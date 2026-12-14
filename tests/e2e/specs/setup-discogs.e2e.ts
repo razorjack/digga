@@ -94,12 +94,12 @@ test(
 
     await expect(setup.tokenField).toHaveAttribute("aria-invalid", "true");
     await expect(setup.tokenField).toHaveAccessibleDescription(
-      new RegExp(`^The token stays on this computer\\..* ${refusal}$`),
+      new RegExp(`^Digga saves your token on this computer\\..* ${refusal}$`),
     );
     await setup.tokenField.press("Backspace");
     await expect(setup.tokenField).not.toHaveAttribute("aria-invalid");
     await expect(setup.tokenField).toHaveAccessibleDescription(
-      /^The token stays.*Open discogs\.com$/,
+      /^Digga saves your token.*Open discogs\.com$/,
     );
   },
 );
@@ -133,7 +133,7 @@ test(
 );
 
 test(
-  "SETUP-20 the load waits for imports slower than its start, and Start without them starts it at once",
+  "SETUP-20 the load waits for imports slower than its start, and Start loading now starts it at once",
   { tag: ["@SETUP-20", "@P2"] },
   async ({ app, fakes }) => {
     test.slow();
@@ -145,7 +145,7 @@ test(
 
     await setup.fillCrateBehindImports();
     await expect(setup.waitingForImports).toHaveText(
-      "Importing your collection and wantlist first, so Digga also keeps other records from your labels and artists.",
+      "Importing your collection and wantlist. Wait for the import to include more releases from the same artists and labels.",
     );
     await wantlist.received;
     expect(await jobStatuses(app, "dump_load")).toEqual([]);
@@ -177,7 +177,7 @@ test(
 
     await setup.keepSuggestedStyles(picks);
     await expect(setup.suggestion).toHaveText(
-      "Your Discogs records are mostly Drum n Bass, so Digga picked it. Change your picks as you like.",
+      "Based on your Discogs collection and wantlist, try Drum n Bass.",
     );
     await expect(setup.pickedStyles.getByRole("listitem")).toHaveCount(picks.length);
 
@@ -311,7 +311,7 @@ test.describe("with the clock", () => {
       expect(push.status()).toBe(400);
       await expect(triage.lastAction).toContainText(SAVED_NOT_PUSHED);
       await expect(triage.messages).toHaveText(
-        `Could not add ${want.artists[0]} – ${want.title} to your Discogs wantlist: Set your Discogs token in Settings first. Press A on it in Twelves to try again.`,
+        `Could not add ${want.artists[0]} – ${want.title} to your Discogs wantlist: Set your Discogs token in Settings first. In Twelves, select the record and press A to retry.`,
       );
       // A refusal will not pass later, so nothing is tried again after the first delay.
       await app.clock.runFor(PUSH_RETRY_DELAYS_MS[0]! + 1000);

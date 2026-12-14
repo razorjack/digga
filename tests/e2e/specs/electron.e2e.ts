@@ -369,7 +369,7 @@ test.describe("on a new library", () => {
         type: "warning",
         message: "Quit while Digga downloads the catalogue?",
         detail: expect.stringMatching(
-          /^The download stops at [\d.]+ KB of [\d.]+ KB\. Discogs does not resume downloads, so the next one starts from the beginning\.$/,
+          /^The download stops at [\d.]+ KB of [\d.]+ KB\. You’ll need to download the whole file again\.$/,
         ),
         buttons: ["Quit", "Cancel"],
         answer: "Cancel",
@@ -384,7 +384,7 @@ test.describe("on a new library", () => {
       await electron.relaunch();
       const quitting = electron.servers[0]!;
       expect(quitting.stderr).toMatch(
-        /message box: \{"type":"warning","message":"Quit while Digga downloads and loads the catalogue\?","detail":"The download stops at .*\. The load stops at \d+%\. The releases it has kept stay, and the next load reads the catalogue from the start\.","buttons":\["Quit","Cancel"\],"answer":"Quit"\}/,
+        /message box: \{"type":"warning","message":"Quit while Digga downloads and loads the catalogue\?","detail":"The download stops at .*\. The load stops at \d+%\. Releases already loaded stay in your library\. The next scan starts at the beginning\.","buttons":\["Quit","Cancel"\],"answer":"Quit"\}/,
       );
       expect(quitting.stdout).toContain("stopping: cancelled 2 running job(s)");
       expect(await jobStatuses(electron)).toEqual([
@@ -527,7 +527,7 @@ test.describe("on a new library", () => {
     async ({ electron, fakes, testFolder }) => {
       const setup = new SetupPage(electron);
       const file = writeDump(path.join(testFolder, "my dumps"), bulkDump());
-      const chosenLine = `Digga reads releases from ${homeRelative(file)}, the file you chose`;
+      const chosenLine = `Digga will load ${homeRelative(file)} without moving or changing the file.`;
       await electron.open();
 
       // The preload cancels a dialog it has no answer for; step 1 stays as it was.
@@ -546,9 +546,9 @@ test.describe("on a new library", () => {
       const ejected = `${file}.ejected`;
       fs.renameSync(file, ejected);
       await setup.reload("catalogue");
-      const missing = setup.alert(/^Digga can't find/);
+      const missing = setup.alert(/^Can't find/);
       await expect(missing).toHaveText(
-        `Digga can't find ${homeRelative(file)}, the file you chose. Connect its disk, or choose another file.`,
+        `Can't find ${homeRelative(file)}. Connect the drive or choose another file.`,
       );
       await expect(setup.button("Continue")).toBeDisabled();
       await expect(setup.button("Choose another file")).toBeEnabled();
@@ -574,11 +574,9 @@ test.describe("on a new library", () => {
       expect(fakes.dumps.transfers).toBe(0);
       expect(await jobStatuses(electron)).toEqual([["dump_load", "done"]]);
       await expect(
-        setup.root.getByText(
-          `Digga read the catalogue from ${homeRelative(file)}, the file you chose, and leaves it where it is.`,
-        ),
+        setup.root.getByText(`Your original file is still at ${homeRelative(file)}.`),
       ).toBeVisible();
-      await expect(setup.button("Delete it")).toBeHidden();
+      await expect(setup.button("Delete file")).toBeHidden();
       expect(fs.existsSync(file)).toBe(true);
       expect(dumpsIn(electron.library.dumpsDir)).toEqual([]);
     },
@@ -629,16 +627,16 @@ test.describe("on a new library without DIGGA_DUMPS_DIR", () => {
       expect(electron.server.stdout).toContain(`dumps: ${chosen}`);
       await electron.open();
       await expect(
-        setup.root.getByText(/^Discogs publishes its whole catalogue as one file each month\./),
+        setup.root.getByText(/^Discogs publishes a new catalogue every month\./),
       ).toContainText(homeRelative(chosen));
 
       // The folder goes, as a disk does when it is ejected; the download looks again and starts nothing.
       const ejected = `${chosen} ejected`;
       fs.renameSync(chosen, ejected);
       await electron.page.keyboard.press("Enter");
-      const missing = setup.alert(/^Digga can't find/);
+      const missing = setup.alert(/^Can't find/);
       await expect(missing).toHaveText(
-        `Digga can't find ${homeRelative(chosen)}, the folder you chose for the catalogue. Connect its disk, or choose another folder.`,
+        `Can't find ${homeRelative(chosen)}. Connect the drive or choose another folder.`,
       );
       await expect(setup.button("Download the catalogue")).toBeDisabled();
       await expect(setup.button("Choose a folder…")).toBeEnabled();

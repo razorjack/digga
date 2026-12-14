@@ -19,7 +19,7 @@ export const PLAYER_STATUS_COPY: Record<PlayerStatus, string> = {
   loading: "cueing up",
   playing: "playing",
   paused: "paused",
-  ended: "end of the tracks",
+  ended: "end of tracklist",
   no_audio: "no audio",
   needs_gesture: "waiting for Space",
   unavailable: "player unavailable",

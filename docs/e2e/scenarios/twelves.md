@@ -140,7 +140,8 @@ Priority: **P2**.
 Given: a decisions backup restored before the server starts, with a snooze for `NOT_IN_ANY_DUMP`
 (`r:9001`, `dj`'s second want, which no dump has).
 
-A verdict for a release in no dump reads "Not in your loaded catalogue (Discogs release …)", with the verdict's own
+A verdict for a release in no dump reads "Release not loaded (Discogs release …)", with the
+verdict's own
 key, and its row has no `data-release-id`; Enter on it says Triage cannot play it
 
 ## TWL-17

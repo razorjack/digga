@@ -35,7 +35,7 @@
 }
 
 .box td {
-  padding: 12px 10px;
+  padding: 10px;
   border-bottom: 1px solid var(--rule-soft);
   vertical-align: middle;
   cursor: default;
@@ -48,7 +48,7 @@
   text-align: right;
 }
 
-/* A row answers the pointer, short of the selected row's sleeve. */
+/* A row answers the pointer, short of the selected row's tint. */
 .box tbody tr {
   transition: background-color var(--ease);
 }
@@ -56,7 +56,7 @@
   background: color-mix(in srgb, var(--surface) 50%, transparent);
 }
 .box tbody tr.selected {
-  background: var(--surface);
+  background: var(--selected);
 }
 .box .selected td:first-child {
   box-shadow: inset 3px 0 0 var(--accent-mark);

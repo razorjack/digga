@@ -96,13 +96,13 @@
             </span>
           {/if}
           {#if pricing}
-            <span class="quiet">asking Discogs…</span>
+            <span class="quiet">checking Discogs…</span>
           {:else if enrichedAt !== null}
             <span class="quiet"
               >checked <time datetime={enrichedAt}>{formatAge(enrichedAt)}</time></span
             >
           {:else}
-            <span class="quiet">no price yet</span>
+            <span class="quiet">Discogs</span>
           {/if}
         </p>
       {/key}
@@ -115,7 +115,7 @@
         onclick={onprice}
       >
         <Key label="P" size="sm" aria-hidden="true" />
-        {enrichedAt === null ? "Ask Discogs" : "Ask again"}
+        {enrichedAt === null ? "Check price & videos" : "Refresh"}
       </button>
     </div>
 
@@ -171,6 +171,8 @@
     margin-left: 0.6em;
   }
   .artist {
+    font-family: var(--display);
+    font-weight: 400;
     font-size: clamp(26px, 2.6vw, var(--text-3xl));
     line-height: 1.15;
     letter-spacing: 0.01em;
@@ -244,6 +246,9 @@
     padding: 0;
     color: var(--fg-faint);
     font-size: var(--text-sm);
+  }
+  .market button:hover:not(:disabled) {
+    color: var(--fg);
   }
   .market button:disabled {
     opacity: 0.5;

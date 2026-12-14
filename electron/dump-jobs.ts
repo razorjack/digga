@@ -82,7 +82,7 @@ function runningPart(job: DumpJob): RunningPart {
 
 /** Discogs answers a range request with the whole file (docs/FIRST_RUN.md), so nothing is kept. */
 function downloadLoss(progress: DumpDownloadProgress | null): string {
-  const resume = "Discogs does not resume downloads, so the next one starts from the beginning.";
+  const resume = "You’ll need to download the whole file again.";
   const received = progress?.receivedBytes ?? 0;
   if (received === 0) return `The download stops. ${resume}`;
   const total = progress?.totalBytes ? ` of ${formatBytes(progress.totalBytes)}` : "";
@@ -91,7 +91,7 @@ function downloadLoss(progress: DumpDownloadProgress | null): string {
 
 function loadLoss(progress: DumpLoadProgress | null): string {
   const keep =
-    "The releases it has kept stay, and the next load reads the catalogue from the start.";
+    "Releases already loaded stay in your library. The next scan starts at the beginning.";
   const fraction = readFraction(progress);
   if (fraction === null) return `The load stops. ${keep}`;
   return `The load stops at ${Math.floor(fraction * 100)}%. ${keep}`;

@@ -88,6 +88,11 @@
     color: var(--fg);
   }
   .flat {
+    font-family: var(--sans);
+    font-weight: 600;
+    border-width: 1px;
+    border-radius: 4px;
+    padding: 0.3em 0.55em;
     transform: none;
     filter: none;
   }
@@ -97,7 +102,7 @@
   @keyframes slam {
     from {
       opacity: 0;
-      transform: rotate(var(--tilt)) scale(1.9);
+      transform: rotate(var(--tilt)) scale(1.15);
     }
     to {
       opacity: 1;

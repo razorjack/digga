@@ -45,7 +45,7 @@ Priority: **P1**.
 
 The next release's first video and the track `J` moves to are loaded muted on the hidden decks;
 after a verdict the next release plays without a new load (fake `loads()`); "Up next" reads
-"buffered, starts at once"
+"ready to play"
 
 ## TRI-06
 
@@ -78,8 +78,8 @@ Priority: **P1**.
 
 Priority: **P1**.
 
-`N` passes: slip "later"; the record returns after the queue; the end screen offers "Hear the N
-you passed again", and its headline says every record has a verdict "except the N you passed"
+Pressing `N` stamps the record "later" and keeps it in the queue. After one pass, the end screen
+says "You passed on 1 record." and offers "Revisit 1 passed record".
 
 ## TRI-10
 
@@ -193,7 +193,7 @@ Priority: **P2**.
 Given: `labels: Rollers Archive, Tempest Audio`.
 
 A scope dug to the end with one of its records passed: "Nothing is left to dig from the label …"
-and "Hear the 1 you passed again", which brings the record back under the scope's banner; Esc returns
+and "Revisit 1 passed record", which brings the record back under the scope's banner; Esc returns
 to the whole queue, which starts from that record again, since a pass belongs to the queue it was
 made in
 

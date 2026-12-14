@@ -49,32 +49,29 @@
 <svelte:window {onkeydown} />
 
 <section class="step" aria-labelledby="catalogue-title">
-  <h1 id="catalogue-title">Fetch the catalogue</h1>
+  <h1 id="catalogue-title">Get the catalogue</h1>
   <p class="lead">
-    <b>Dig every record in your styles, by ear.</b> Digga plays a few seconds of each track on every record
-    in the styles and years you pick. One key per record: skip, want, maybe, grail. What you want lands
-    in Twelves, and on your Discogs wantlist if you like.
+    <b>Dig through Discogs by ear.</b> Pick your styles and years, then listen to each record through
+    YouTube. Press a key to skip a record or save it in Twelves.
   </p>
   <p class="lead">
-    Setting up takes about 20 minutes, mostly waiting. You can start digging after the first few.
+    Setup takes about 20 minutes. You can start listening while the catalogue loads.
   </p>
 
   <div class="what" aria-live="polite" aria-busy={flow.setup === null}>
     {#if picked}
       <p>
-        Digga reads releases from <code>{homeRelative(picked)}</code>, the file you chose, and
-        leaves the file where it is.
+        Digga will load <code>{homeRelative(picked)}</code> without moving or changing the file.
       </p>
     {:else if newest && catalogue}
       <p>
-        Discogs publishes its whole catalogue as one file each month. Digga downloads the newest
-        one, from
+        Discogs publishes a new catalogue every month. The latest is from
         <b>{formatDumpDate(newest.date)}</b>{#if newest.bytes}{" "}(<b
             >{formatBytes(newest.bytes)}</b
-          >){/if}, into
-        <code>{homeRelative(catalogue.dumpsDir)}</code>{#if catalogue.freeBytes !== null}, which has {formatBytes(
-            catalogue.freeBytes,
-          )} free{/if}. Digga reads releases from that file instead of asking Discogs for each one.
+          >){/if}.
+        <br />Download folder:
+        <code>{homeRelative(catalogue.dumpsDir)}</code>{#if catalogue.freeBytes !== null}
+          ({formatBytes(catalogue.freeBytes)} free){/if}.
       </p>
     {:else if catalogue?.error}
       <p class="problem">
@@ -82,7 +79,7 @@
         connection, or try again later.
       </p>
     {:else}
-      <p class="quiet">Asking data.discogs.com for the newest catalogue…</p>
+      <p class="quiet">Checking for the latest Discogs catalogue…</p>
     {/if}
     {#if flow.downloadQuit}
       <p>{flow.downloadQuit}</p>
@@ -104,15 +101,13 @@
           <code>.env</code> and start Digga again.
         {/if}
       {:else if pickedMissing && picked}
-        Digga can't find <code>{homeRelative(picked)}</code>, the file you chose. Connect its disk,
-        or choose another file.
+        Can't find <code>{homeRelative(picked)}</code>. Connect the drive or choose another file.
       {:else if folderMissing && catalogue}
-        Digga can't find <code>{homeRelative(catalogue.dumpsDir)}</code>, the folder you chose for
-        the catalogue.
+        Can't find <code>{homeRelative(catalogue.dumpsDir)}</code>.
         {#if canChooseFolder}
-          Connect its disk, or choose another folder.
+          Connect the drive or choose another folder.
         {:else}
-          Connect its disk, or choose another folder in the Digga app.
+          Connect the drive or choose another folder in the Digga app.
         {/if}
       {/if}
     </p>
@@ -135,7 +130,7 @@
         <p class="quiet">The catalogue is downloading.</p>
         <Action primary keys="Enter" onclick={fetchCatalogue} disabled={flow.busy}>Continue</Action>
       {:else if newest?.downloaded}
-        <p class="quiet">Digga has the {formatDumpDate(newest.date)} catalogue already.</p>
+        <p class="quiet">You already have the catalogue from {formatDumpDate(newest.date)}.</p>
         <Action primary keys="Enter" onclick={fetchCatalogue} disabled={flow.busy}>Continue</Action>
       {:else if newest}
         <Action primary keys="Enter" onclick={fetchCatalogue} disabled={!canFetch}

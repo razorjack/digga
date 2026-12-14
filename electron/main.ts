@@ -234,7 +234,7 @@ async function showStartupError(error: unknown): Promise<void> {
 async function showConfigError(error: InvalidConfigError): Promise<void> {
   const { response } = await dialog.showMessageBox({
     type: "error",
-    message: "Digga's settings file has a mistake.",
+    message: "Digga couldn’t read your settings.",
     detail:
       `${error.message}\n\nCorrect the file, or remove it to start with the default settings ` +
       "and no Discogs username, then open Digga again.",

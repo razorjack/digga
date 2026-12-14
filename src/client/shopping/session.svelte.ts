@@ -86,8 +86,7 @@ export class ShoppingSession {
     this.history = [...this.history, undo];
     this.visited = new Set([...this.visited, item.listing.id]);
     this.select(this.items.find((copy) => !this.visited.has(copy.listing.id))?.listing.id ?? null);
-    this.message =
-      state === "shortlisted" ? "Copy saved to your shortlist." : "Shopping decision saved.";
+    this.message = state === "shortlisted" ? "Copy saved to your shortlist." : "Copy skipped.";
   }
 
   async undo(): Promise<void> {
@@ -98,7 +97,7 @@ export class ShoppingSession {
     this.view = undo.view;
     this.visited = new Set([...this.visited].filter((id) => id !== undo.listingId));
     this.select(undo.listingId);
-    this.message = "Shopping decision undone.";
+    this.message = "Last choice undone.";
   }
 
   async #save(listingId: number, state: ShoppingState): Promise<boolean> {

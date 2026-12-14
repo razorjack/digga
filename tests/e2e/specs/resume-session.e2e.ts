@@ -52,7 +52,7 @@ test(
         }),
       );
     await triage.pass();
-    await expect(triage.goRoundButton).toContainText("2 you passed");
+    await expect(triage.goRoundButton).toContainText("2 passed records");
     await triage.goRound();
     await expect(triage.record).toHaveAttribute("data-release-id", String(FIRST_RECORD.id));
   },

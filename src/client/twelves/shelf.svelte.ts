@@ -291,7 +291,7 @@ export class TwelvesShelf {
     this.#queueRecordChange(selectedItem.key, "Saving note…", async (item) => {
       const releaseId = item.release?.id ?? null;
       if (releaseId === null) {
-        this.showFlash("This record is not in your loaded catalogue, so it cannot take a note.");
+        this.showFlash("Load this record into your library before adding a note.");
         return;
       }
       try {
@@ -531,9 +531,7 @@ export class TwelvesShelf {
     this.#queueRecordChange(selectedItem.key, "Attaching YouTube link…", async (item) => {
       const releaseId = releaseIdOf(item);
       if (releaseId === null) {
-        this.showFlash(
-          "This record is not in your loaded catalogue, so a link cannot be attached.",
-        );
+        this.showFlash("Load this record into your library before attaching a link.");
         return;
       }
       let requeued: boolean;

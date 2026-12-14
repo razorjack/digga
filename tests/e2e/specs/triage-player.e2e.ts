@@ -40,7 +40,7 @@ test(
     const nextRelease = SECOND_RECORD.videos[0]!;
     await app.open();
 
-    await expect(triage.upNext).toContainText("buffered, starts at once");
+    await expect(triage.upNext).toContainText("ready to play");
     for (const video of [nextTrack!, nextRelease])
       await expect
         .poll(() => app.youtube.loads())
@@ -96,7 +96,7 @@ test(
     await expect.poll(() => app.youtube.audible()).toBe(liveSet.id);
     await app.page.keyboard.press(trackMarkKey("keep"));
     await expect(triage.messages).toHaveText(
-      "The playing video is not matched to a track, so it cannot be marked.",
+      "Can’t mark this video. It doesn’t match a track on the release.",
     );
 
     const titleLookups = fakes.log.filter((request) => request.service === "youtube");
@@ -263,7 +263,7 @@ test.describe("with the clock", () => {
       const header = new HeaderPage(app);
       await app.open();
       const judged = await triage.currentKey();
-      await expect(triage.upNext).toContainText("buffered, starts at once");
+      await expect(triage.upNext).toContainText("ready to play");
 
       // Paused, a listen counts exactly the time runFor() lets pass.
       await app.clock.pause();
@@ -347,7 +347,7 @@ test.describe("digging records without audio", () => {
 
       await expect(triage.record).toHaveAttribute("data-release-id", String(ONLY_VIDEO_REFUSED.id));
       await expect(
-        triage.player.getByText("This release's only video won't play here.", { exact: true }),
+        triage.player.getByText("This video won’t play in Digga.", { exact: true }),
       ).toBeVisible();
       await triage.pass();
       await expect(triage.record).toHaveAttribute(
@@ -356,7 +356,7 @@ test.describe("digging records without audio", () => {
       );
       const videos = EVERY_VIDEO_REFUSED.videos.length;
       await expect(
-        triage.player.getByText(`None of this release's ${videos} videos will play here.`, {
+        triage.player.getByText(`None of the ${videos} videos play in Digga.`, {
           exact: true,
         }),
       ).toBeVisible();
@@ -414,7 +414,7 @@ test.describe("digging a run of tracks, with the clock", () => {
       // Paused, the notice stays until the test has read it.
       await app.clock.pause();
       await app.page.keyboard.press("j");
-      await expect(triage.notices).toHaveText("That was the last track. Your verdict?");
+      await expect(triage.notices).toHaveText("End of the tracklist.");
       await expect(triage.currentTrack).toHaveAttribute("data-position", b3!);
       await app.youtube.end();
       await expect(triage.playerStatus("ended")).toBeVisible();
@@ -463,7 +463,7 @@ test.describe("digging a run of tracks, with the clock", () => {
       await app.page.keyboard.press("n");
       await expect(triage.player.getByText("Nothing playing", { exact: true })).toBeVisible();
       await app.page.keyboard.press(trackMarkKey("keep"));
-      await expect(triage.messages).toHaveText("Nothing is playing, so there is no track to mark.");
+      await expect(triage.messages).toHaveText("Play a track before marking it.");
 
       await new HeaderPage(app).goTo("twelves");
       await twelves.showShelf("tracks");

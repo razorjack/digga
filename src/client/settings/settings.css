@@ -106,6 +106,7 @@
   width: 8em;
 }
 .settings .name {
+  font-weight: 500;
   color: var(--fg-muted);
 }
 .settings .inline {

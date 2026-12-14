@@ -29,15 +29,15 @@
     height: 1.9em;
     padding: 0 0.4em;
     border: 1px solid transparent;
-    border-radius: var(--radius);
-    background: var(--rule-soft);
-    box-shadow: inset 0 -1px 0 var(--rule);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--fg) 9%, transparent);
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--fg) 12%, transparent);
     color: var(--fg-muted);
     font-family: var(--mono);
     font-size: var(--text-xs);
     font-stretch: 100%;
     font-style: normal;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1;
     white-space: nowrap;
   }
@@ -50,6 +50,7 @@
     height: 2em;
   }
   .primary {
+    font-weight: 600;
     border-color: var(--accent);
     background: var(--accent);
     box-shadow: none;

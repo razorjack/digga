@@ -114,9 +114,9 @@ export function tokenStorageText(account: DiscogsAccountResponse | null): string
 
 function accountProblem(account: DiscogsAccountResponse | null): string | null {
   if (!account) return null;
-  if (!account.hasToken) return "no Discogs token yet. Paste one below";
+  if (!account.hasToken) return "no Discogs token saved";
   if (account.error) return `Discogs did not confirm the token (${account.error})`;
-  if (account.username === "") return "enter your Discogs username below";
+  if (account.username === "") return "enter your Discogs username";
   if (
     account.tokenUsername &&
     account.tokenUsername.toLowerCase() !== account.username.toLowerCase()

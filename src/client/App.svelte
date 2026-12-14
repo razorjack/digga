@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { formatCount, formatEta } from "../shared/display.ts";
   import HelpOverlay from "./components/HelpOverlay.svelte";
+  import Icon from "./components/Icon.svelte";
   import Key from "./components/Key.svelte";
   import LoadIndicator from "./components/LoadIndicator.svelte";
   import {
@@ -173,7 +174,7 @@
     {#if setupOnly}
       <p class="title">Setting up</p>
     {:else}
-      <nav class="pages" aria-label="Pages">
+      <nav class="pages segments" aria-label="Pages">
         {#each PAGES as destination (destination.route)}
           <a
             href="#/{destination.route}"
@@ -181,6 +182,7 @@
             aria-keyshortcuts={destination.key}
             onmousedown={keepFocus}
           >
+            <Icon name={destination.route} />
             {destination.label}
             <Key label={destination.key} size="sm" aria-hidden="true" />
           </a>
@@ -190,9 +192,9 @@
       {#if stats.value || stats.error}
         <div class="counter">
           {#if stats.value}
-            <p><b>{formatCount(stats.value.dug)}</b> dug</p>
+            <p><b class="figures">{formatCount(stats.value.dug)}</b> dug</p>
             <p>
-              <b>{formatCount(stats.value.remaining)}</b> to go{loadStatus.loading
+              <b class="figures">{formatCount(stats.value.remaining)}</b> to go{loadStatus.loading
                 ? ", still loading"
                 : ""}
             </p>
@@ -219,6 +221,7 @@
           aria-keyshortcuts={SETTINGS.key}
           onmousedown={keepFocus}
         >
+          <Icon name="settings" />
           {SETTINGS.label}
           <Key label={SETTINGS.key} size="sm" aria-hidden="true" />
         </a>
@@ -272,7 +275,7 @@
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: 24px;
+    gap: 16px;
     min-height: 52px;
     padding-block: 8px;
     padding-left: max(24px, calc(env(titlebar-area-x, 0px) + 12px));
@@ -295,68 +298,49 @@
     color: var(--fg-muted);
   }
   .pages {
-    display: flex;
     justify-self: start;
   }
   .pages a,
   .settings {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 5px 12px;
-    border: 1px solid var(--rule);
-    color: var(--fg-muted);
+    gap: 7px;
+    font-size: var(--text-sm);
     text-decoration: none;
     cursor: default;
     -webkit-user-drag: none;
+  }
+  .settings {
+    padding: 5px 9px;
+    border-radius: var(--radius);
+    color: var(--fg-muted);
+    font-weight: 500;
     transition:
       background-color var(--ease),
       color var(--ease);
   }
-  .pages a:hover,
-  .settings:hover {
-    color: var(--fg);
-  }
-  .pages a:active,
-  .settings:active {
-    background: var(--control-active);
-  }
-  .pages a:first-child {
-    border-radius: var(--radius) 0 0 var(--radius);
-  }
-  .pages a:last-child {
-    border-radius: 0 var(--radius) var(--radius) 0;
-  }
-  .pages a + a {
-    border-left: 0;
-  }
-  .settings {
-    border-radius: var(--radius);
-  }
-  /* The current segment is filled, as a pressed-in one of a set; the flyer stays with content. */
-  .pages a[aria-current="page"],
-  .settings[aria-current="page"] {
+  .settings:hover,
+  .settings[aria-current] {
     background: var(--rule);
     color: var(--fg);
   }
-  /* A cap's own face is the fill's colour, so on the fill it takes the ground's. */
-  .pages a[aria-current="page"] :global(.key),
-  .settings[aria-current="page"] :global(.key) {
-    background: var(--bg);
-    box-shadow: none;
+  .settings:active {
+    background: var(--control-active);
   }
-  /* The counts sit in a recessed readout in the toolbar's middle. */
+  .top :global(.key) {
+    background: transparent;
+    border-color: color-mix(in srgb, currentColor 22%, transparent);
+    box-shadow: none;
+    min-width: 1.6em;
+    height: 1.6em;
+    padding: 0 0.25em;
+  }
   .counter {
     grid-column: 2;
     display: flex;
     align-items: baseline;
     gap: 14px;
     min-width: 0;
-    padding: 3px 16px 4px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--sunken);
-    box-shadow: inset 0 1px 3px var(--sunken-shadow);
     color: var(--fg-muted);
     font-size: var(--text-sm);
     white-space: nowrap;
@@ -371,10 +355,8 @@
     background: var(--rule);
   }
   .counter b {
-    font-family: var(--display);
-    font-weight: 400;
-    font-size: var(--text-lg);
-    letter-spacing: 0.02em;
+    font-weight: 600;
+    font-size: var(--text-md);
     color: var(--fg);
     margin-right: 0.35em;
   }
@@ -415,6 +397,21 @@
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
+    }
+    .top {
+      gap: 10px;
+    }
+    .tools {
+      gap: 8px;
+    }
+    .pages a {
+      padding-inline: 7px;
+    }
+    .counter {
+      gap: 8px;
+    }
+    .counter p + p::before {
+      margin-right: 8px;
     }
   }
   /* A browser window this narrow wraps the toolbar; the desktop app's window is never this narrow. */

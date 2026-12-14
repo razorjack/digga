@@ -286,11 +286,11 @@
     const entry = player.entry;
     const detail = player.detail;
     if (!entry || !detail) {
-      session.showFlash("Nothing is playing, so there is no track to mark.");
+      session.showFlash("Play a track before marking it.");
       return;
     }
     if (!entry.track) {
-      session.showFlash("The playing video is not matched to a track, so it cannot be marked.");
+      session.showFlash("Can’t mark this video. It doesn’t match a track on the release.");
       return;
     }
     const moment = { videoId: entry.video.videoId, atSeconds: Math.round(player.time * 10) / 10 };
@@ -515,13 +515,13 @@
       {#if copies}
         <ShopCopies {copies} />
       {/if}
+      <Flash message={session.flash} label="Triage messages" />
       <UpNext
         next={session.next}
         nextVideos={session.nextDetail?.videos.length ?? null}
         nextReady={player.nextReady}
         inRound={session.round !== null}
       />
-      <Flash message={session.flash} label="Triage messages" />
     </aside>
   </div>
 
@@ -608,6 +608,9 @@
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--rule) transparent;
+  }
+  .side > :global(.flash) {
+    margin-top: auto;
   }
   .state {
     display: grid;
