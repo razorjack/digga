@@ -130,6 +130,7 @@
 
   $effect(() => {
     void twelves.selectedKey;
+    void twelves.selectedIndex;
     table?.querySelector('tr[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
   });
 

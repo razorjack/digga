@@ -26,9 +26,9 @@ the same
 
 Priority: **P1**.
 
-Paging [`bulk`, 1,200 verdicts restored with `digga restore` before the server starts]: 500 rows a
+Paging [`bulk`, 1,200 verdicts restored with `digga restore` before the server starts]: 160 rows a
 page; `Page Down` and `Page Up` turn; `K` on page 2's first row goes back to page 1's last, and `J` crosses into
-the next page; "Shelf pages" says "501–1,000 of 1,200 records"; the last page holds 200
+the next page; "Shelf pages" says "161–320 of 1,200 records"; the last page holds 80
 
 ## TWL-04
 
@@ -298,3 +298,9 @@ Priority: **P1**.
 
 With `small-account`, change a Snooze to a Want whose first push fails. Retry with A. Undo
 restores the Snooze and removes the pressing from Discogs.
+
+## TWL-35
+
+Priority: **P1**.
+
+On the bulk shelf with 1,200 verdicts, sort by artist. The same record stays selected and visible.

@@ -65,7 +65,7 @@ database and 5 min for requests that wait on a Discogs call. The exported `api` 
   10 seconds, and once more when the load ends.
 - Twelves loads every shelf in one request and filters, sorts and counts in the browser
   (`twelves/model.ts`), so counts, "Add all" and rounds of snoozed records cover the whole shelf.
-  It renders the 500 records around the selection (`pageAround`); `J` and `K` cross pages and
+  It renders the 160 records around the selection (`pageAround`); `J` and `K` cross pages and
   `←` / `→` turn them.
   Changes show a persistent activity message as soon as they are queued, including the number
   waiting behind the current change. A saved verdict updates the shelf and selection before

@@ -175,32 +175,47 @@ test.describe("with 1,200 verdicts on the bulk catalogue", () => {
   });
 
   test(
-    "TWL-03 a shelf shows 500 rows a page; Page Up and Page Down turn pages and J crosses into the next",
+    "TWL-35 sorting keeps the selected record visible",
+    { tag: ["@TWL-35", "@P1"] },
+    async ({ app }) => {
+      const twelves = new TwelvesPage(app);
+      await twelves.open();
+      const key = await twelves.selectedKey();
+      await twelves.cycleSort();
+      expect(await twelves.cycleSort()).toBe("artist");
+      expect(await twelves.selectedKey()).toBe(key);
+      await expect(twelves.selected).toBeInViewport();
+    },
+  );
+
+  test(
+    "TWL-03 a shelf shows 160 rows a page; Page Up and Page Down turn pages and J crosses into the next",
     { tag: ["@TWL-03", "@P1"] },
     async ({ app }) => {
       const twelves = new TwelvesPage(app);
       const keys = BULK.slice(0, RESTORED_VERDICTS).map((fixture) => triageKeyOf(fixture));
       await twelves.open();
       await expect(twelves.records).toHaveCount(PAGE_SIZE);
-      await expect(twelves.pager).toContainText("1–500 of 1,200 records");
+      await expect(twelves.pager).toContainText("1–160 of 1,200 records");
       await expect(twelves.pager.getByRole("button", { name: "Previous page" })).toBeDisabled();
       expect(await twelves.selectedKey()).toBe(keys[0]);
 
       expect(await twelves.turnPage("PageDown")).toBe(keys[PAGE_SIZE]);
-      await expect(twelves.pager).toContainText("501–1,000 of 1,200 records");
-      await expect(twelves.shelf("all")).toHaveAccessibleName("Everything, 501 to 1,000 of 1,200");
+      await expect(twelves.pager).toContainText("161–320 of 1,200 records");
+      await expect(twelves.shelf("all")).toHaveAccessibleName("Everything, 161 to 320 of 1,200");
       await expect(twelves.records).toHaveCount(PAGE_SIZE);
       expect(await twelves.move("k")).toBe(keys[PAGE_SIZE - 1]);
-      await expect(twelves.pager).toContainText("1–500 of 1,200 records");
+      await expect(twelves.pager).toContainText("1–160 of 1,200 records");
       expect(await twelves.move("j")).toBe(keys[PAGE_SIZE]);
-      await expect(twelves.pager).toContainText("501–1,000 of 1,200 records");
+      await expect(twelves.pager).toContainText("161–320 of 1,200 records");
 
-      expect(await twelves.turnPage("PageDown")).toBe(keys[2 * PAGE_SIZE]);
-      await expect(twelves.records).toHaveCount(RESTORED_VERDICTS - 2 * PAGE_SIZE);
-      await expect(twelves.pager).toContainText("1,001–1,200 of 1,200 records");
+      for (let index = 2 * PAGE_SIZE; index < RESTORED_VERDICTS; index += PAGE_SIZE)
+        expect(await twelves.turnPage("PageDown")).toBe(keys[index]);
+      await expect(twelves.records).toHaveCount(RESTORED_VERDICTS % PAGE_SIZE);
+      await expect(twelves.pager).toContainText("1,121–1,200 of 1,200 records");
       await expect(twelves.pager.getByRole("button", { name: "Next page" })).toBeDisabled();
-      expect(await twelves.turnPage("PageUp")).toBe(keys[PAGE_SIZE]);
-      await expect(twelves.pager).toContainText("501–1,000 of 1,200 records");
+      expect(await twelves.turnPage("PageUp")).toBe(keys[6 * PAGE_SIZE]);
+      await expect(twelves.pager).toContainText("961–1,120 of 1,200 records");
     },
   );
 });

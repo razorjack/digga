@@ -34,6 +34,7 @@
 
   $effect(() => {
     void selectedKey;
+    void tracks;
     table?.querySelector('tr[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
   });
 

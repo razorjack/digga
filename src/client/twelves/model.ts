@@ -95,7 +95,7 @@ export const MARK_COPY: Record<TrackMark, string> = {
  * Rows a shelf shows at once. 4,000 rows took 1.5 s to open and half a second per sort; a page
  * this size renders in about a tenth of that, and J and K cross into the next page.
  */
-export const PAGE_SIZE = 500;
+export const PAGE_SIZE = 160;
 
 /** One page of a sorted, filtered shelf. */
 export interface Page<Item> {

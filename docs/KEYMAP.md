@@ -101,7 +101,7 @@ Hiding Not On Label also covers self-release variants with their own IDs.
 | ----------------------- | ----------------------------------------------------------------------------------- |
 | `1` through `9`         | Everything, Want, Discogs wantlist, Owned, Maybe, Grail, Snoozed, Tracks, No audio. |
 | `↑` / `↓` or `K` / `J`  | Move between rows, including across page boundaries.                                |
-| `Page Up` / `Page Down` | Previous or next page of up to 500 records.                                         |
+| `Page Up` / `Page Down` | Previous or next page of up to 160 records.                                         |
 | `/`                     | Focus the filter. `Enter` leaves the filter applied and `Esc` clears it.            |
 | `Enter`                 | Replay only this record, including on Snoozed. On Tracks, replay the saved moment.  |
 | `Shift+Enter`           | Replay from this record to the end of the filtered shelf. Unavailable on Tracks.    |
