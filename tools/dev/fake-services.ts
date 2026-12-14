@@ -20,7 +20,7 @@ import {
   ACCOUNTS,
   ALL_RELEASES,
   type FixtureAccount,
-  releaseById,
+  type FixtureRelease,
   videoCatalogue,
 } from "../../tests/e2e/fixtures/catalogue.ts";
 import type { DumpCheckpoint, DumpFile } from "../../tests/e2e/fixtures/dump.ts";
@@ -30,7 +30,8 @@ import type { DumpCheckpoint, DumpFile } from "../../tests/e2e/fixtures/dump.ts"
  * (docs/E2E_TESTING.md, "The fake services"). The end-to-end harness starts one per test, on the
  * only port its network guard lets Digga reach, so its state, request log and faults belong to
  * that test. Run as a program, it serves the same fakes for a rehearsal by hand, with a dump
- * from disk; see USAGE below.
+ * from disk; see USAGE below. The README screenshots (tools/screenshots/) start them with a
+ * catalogue of their own.
  */
 
 /** The addresses Digga is started with in place of the real services. */
@@ -41,6 +42,19 @@ export interface ServiceUrls {
 }
 
 export type FakeService = "discogs" | "youtube" | "dumps" | "unknown";
+
+/** The releases, accounts and YouTube videos the fakes answer for. */
+export interface FakeCatalogue {
+  releases: FixtureRelease[];
+  accounts: FixtureAccount[];
+  /** oEmbed's titles, by video id. */
+  videos: Record<string, { title: string; seconds: number }>;
+}
+
+/** The end-to-end tests' catalogue, which the fakes answer for unless given another. */
+export function e2eCatalogue(): FakeCatalogue {
+  return { releases: ALL_RELEASES, accounts: ACCOUNTS, videos: videoCatalogue() };
+}
 
 /** `e2e-token-<username>` names that account; this one Discogs refuses. */
 const REFUSED_TOKEN = "e2e-token-refused";
@@ -107,6 +121,8 @@ export interface FakeServicesOptions {
   onAnswered?: (request: FakeRequest) => void;
   /** Called with each problem as it is found, for a rehearsal's console. */
   onViolation?: (problem: string) => void;
+  /** The end-to-end catalogue by default. */
+  catalogue?: FakeCatalogue;
 }
 
 export class FakeServices {
@@ -115,6 +131,7 @@ export class FakeServices {
   readonly violations: string[] = [];
   readonly wantlists = new Map<string, Map<number, string | null>>();
   readonly dumps = new FakeDataDumps();
+  readonly catalogue: FakeCatalogue;
   #server: http.Server;
   #options: FakeServicesOptions;
   #log: FakeRequest[] = [];
@@ -124,7 +141,8 @@ export class FakeServices {
     this.#server = server;
     this.#options = options;
     this.port = (server.address() as AddressInfo).port;
-    for (const account of ACCOUNTS)
+    this.catalogue = options.catalogue ?? e2eCatalogue();
+    for (const account of this.catalogue.accounts)
       this.wantlists.set(account.username, new Map(account.wantlist.map((id) => [id, null])));
   }
 
@@ -239,7 +257,8 @@ export class FakeServices {
   }
 
   async #route(request: FakeRequest): Promise<FakeAnswer> {
-    if (request.service === "youtube" && request.path === "/oembed") return oembed(request.query);
+    if (request.service === "youtube" && request.path === "/oembed")
+      return oembed(this.catalogue, request.query);
     if (request.service !== "discogs") return { status: 404, body: { message: "Not found" } };
     const faulted = await this.#applyFaults(request);
     if (faulted) return faulted;
@@ -550,7 +569,7 @@ function identity(_fakes: FakeServices, request: FakeRequest): FakeAnswer {
 }
 
 function profile(fakes: FakeServices, request: FakeRequest): FakeAnswer {
-  const account = accountNamed(request.params.user);
+  const account = accountNamed(fakes.catalogue, request.params.user);
   if (!account) return { status: 404, body: { message: "User does not exist." } };
   const user: DiscogsUser = {
     id: 1,
@@ -562,14 +581,14 @@ function profile(fakes: FakeServices, request: FakeRequest): FakeAnswer {
   return { status: 200, body: user };
 }
 
-function collectionPage(_fakes: FakeServices, request: FakeRequest): FakeAnswer {
-  const account = accountNamed(request.params.user);
+function collectionPage(fakes: FakeServices, request: FakeRequest): FakeAnswer {
+  const account = accountNamed(fakes.catalogue, request.params.user);
   if (!account) return { status: 404, body: { message: "User does not exist." } };
   const releases = account.collection.map((id, index) => ({
     id,
     instance_id: 5000 + index,
-    date_added: "2026-01-10T12:00:00-08:00",
-    basic_information: basicInformation(id),
+    date_added: account.dateAdded?.collection ?? "2026-01-10T12:00:00-08:00",
+    basic_information: basicInformation(fakes.catalogue, id),
   }));
   return { status: 200, body: { pagination: pagination(1, releases.length), releases } };
 }
@@ -577,11 +596,12 @@ function collectionPage(_fakes: FakeServices, request: FakeRequest): FakeAnswer 
 function wantlistPage(fakes: FakeServices, request: FakeRequest): FakeAnswer {
   const wants = fakes.wantlists.get(request.params.user ?? "");
   if (!wants) return { status: 404, body: { message: "User does not exist." } };
+  const dateAdded = accountNamed(fakes.catalogue, request.params.user)?.dateAdded?.wantlist;
   const items = [...wants].map(([id, notes]) => ({
     id,
     notes: notes ?? "",
-    date_added: "2026-01-11T12:00:00-08:00",
-    basic_information: basicInformation(id),
+    date_added: dateAdded ?? "2026-01-11T12:00:00-08:00",
+    basic_information: basicInformation(fakes.catalogue, id),
   }));
   return { status: 200, body: { pagination: pagination(1, items.length), wants: items } };
 }
@@ -602,8 +622,8 @@ function removeWant(fakes: FakeServices, request: FakeRequest): FakeAnswer {
 }
 
 /** The seller's For Sale listings, all on one page. */
-function inventoryPage(_fakes: FakeServices, request: FakeRequest): FakeAnswer {
-  const account = accountNamed(request.params.user);
+function inventoryPage(fakes: FakeServices, request: FakeRequest): FakeAnswer {
+  const account = accountNamed(fakes.catalogue, request.params.user);
   if (!account) return { status: 404, body: { message: "User does not exist." } };
   const listings = account.inventory.map((listing, index) => ({
     id: 70_000 + index,
@@ -618,8 +638,15 @@ function inventoryPage(_fakes: FakeServices, request: FakeRequest): FakeAnswer {
   return { status: 200, body: page };
 }
 
-function accountNamed(username: string | undefined): FixtureAccount | undefined {
-  return ACCOUNTS.find((candidate) => candidate.username === username);
+function accountNamed(
+  catalogue: FakeCatalogue,
+  username: string | undefined,
+): FixtureAccount | undefined {
+  return catalogue.accounts.find((candidate) => candidate.username === username);
+}
+
+function releaseById(catalogue: FakeCatalogue, id: number): FixtureRelease | undefined {
+  return catalogue.releases.find((candidate) => candidate.id === id);
 }
 
 function refuseOtherAccount(request: FakeRequest): FakeAnswer | null {
@@ -629,7 +656,7 @@ function refuseOtherAccount(request: FakeRequest): FakeAnswer | null {
   return null;
 }
 
-/** What the fake Discogs says of every release's market, in the currency asked for. */
+/** What the fake Discogs says of a release's market without one of its own, in the currency asked for. */
 export const MARKET = {
   lowestPrice: 12.5,
   numForSale: 3,
@@ -638,27 +665,28 @@ export const MARKET = {
   rating: { average: 4.33, count: 27 },
 };
 
-function masterVersions(_fakes: FakeServices, request: FakeRequest): FakeAnswer {
-  const versions = ALL_RELEASES.filter(
-    (release) => release.master?.id === Number(request.params.id),
-  ).map((release) => ({ id: release.id, format: ['12"', ...release.descriptions].join(", ") }));
+function masterVersions(fakes: FakeServices, request: FakeRequest): FakeAnswer {
+  const versions = fakes.catalogue.releases
+    .filter((release) => release.master?.id === Number(request.params.id))
+    .map((release) => ({ id: release.id, format: ['12"', ...release.descriptions].join(", ") }));
   return { status: 200, body: { pagination: pagination(1, versions.length), versions } };
 }
 
-function marketRelease(_fakes: FakeServices, request: FakeRequest): FakeAnswer {
-  const fixture = releaseById(Number(request.params.id));
+function marketRelease(fakes: FakeServices, request: FakeRequest): FakeAnswer {
+  const fixture = releaseById(fakes.catalogue, Number(request.params.id));
   if (!fixture) return { status: 404, body: { message: "Release not found." } };
+  const market = fixture.market ?? MARKET;
   const release: DiscogsRelease = {
-    ...basicInformation(fixture.id),
+    ...basicInformation(fakes.catalogue, fixture.id),
     master_id: fixture.master?.id,
     country: fixture.country,
     tracklist: fixture.tracks.map((track) => ({
       ...track,
       artists: track.artists.map((name, index) => ({ id: index + 1, name })),
     })),
-    lowest_price: MARKET.lowestPrice,
-    num_for_sale: MARKET.numForSale,
-    community: { have: MARKET.have, want: MARKET.want, rating: MARKET.rating },
+    lowest_price: market.lowestPrice,
+    num_for_sale: market.numForSale,
+    community: { have: market.have, want: market.want, rating: market.rating },
     videos: [...fixture.videos, ...fixture.laterVideos].map((video) => ({
       uri: `https://www.youtube.com/watch?v=${video.id}`,
       title: video.title,
@@ -670,8 +698,8 @@ function marketRelease(_fakes: FakeServices, request: FakeRequest): FakeAnswer {
 }
 
 /** The account's lists, its private ones only for its own token, all on one page. */
-function userLists(_fakes: FakeServices, request: FakeRequest): FakeAnswer {
-  const account = accountNamed(request.params.user);
+function userLists(fakes: FakeServices, request: FakeRequest): FakeAnswer {
+  const account = accountNamed(fakes.catalogue, request.params.user);
   if (!account) return { status: 404, body: { message: "User does not exist." } };
   const own = request.authenticatedAs === account.username;
   const lists = account.lists
@@ -682,9 +710,11 @@ function userLists(_fakes: FakeServices, request: FakeRequest): FakeAnswer {
 }
 
 /** A list and its releases; a private list is found only with its owner's token. */
-function listItems(_fakes: FakeServices, request: FakeRequest): FakeAnswer {
+function listItems(fakes: FakeServices, request: FakeRequest): FakeAnswer {
   const id = Number(request.params.id);
-  const owner = ACCOUNTS.find((account) => account.lists.some((list) => list.id === id));
+  const owner = fakes.catalogue.accounts.find((account) =>
+    account.lists.some((list) => list.id === id),
+  );
   const list = owner?.lists.find((candidate) => candidate.id === id);
   if (!owner || !list || (!list.public && request.authenticatedAs !== owner.username))
     return { status: 404, body: { message: "The requested resource was not found." } };
@@ -692,13 +722,13 @@ function listItems(_fakes: FakeServices, request: FakeRequest): FakeAnswer {
     id: list.id,
     name: list.name,
     public: list.public,
-    items: list.items.map((releaseId) => listItem(releaseId)),
+    items: list.items.map((releaseId) => listItem(fakes.catalogue, releaseId)),
   };
   return { status: 200, body };
 }
 
-function listItem(releaseId: number): DiscogsList["items"][number] {
-  const fixture = releaseById(releaseId);
+function listItem(catalogue: FakeCatalogue, releaseId: number): DiscogsList["items"][number] {
+  const fixture = releaseById(catalogue, releaseId);
   if (!fixture) throw new Error(`release ${releaseId} is not in the fixture catalogue`);
   return {
     id: releaseId,
@@ -708,16 +738,16 @@ function listItem(releaseId: number): DiscogsList["items"][number] {
   };
 }
 
-function oembed(query: Record<string, string>): FakeAnswer {
+function oembed(catalogue: FakeCatalogue, query: Record<string, string>): FakeAnswer {
   const watchUrl = query.url ?? "";
   const videoId = new URL(watchUrl, "https://www.youtube.com").searchParams.get("v") ?? "";
-  const video = videoCatalogue()[videoId];
+  const video = catalogue.videos[videoId];
   if (!video) return { status: 404 };
   return { status: 200, body: { title: video.title, type: "video" } };
 }
 
-function basicInformation(id: number): DiscogsBasicInformation {
-  const fixture = releaseById(id);
+function basicInformation(catalogue: FakeCatalogue, id: number): DiscogsBasicInformation {
+  const fixture = releaseById(catalogue, id);
   if (!fixture) throw new Error(`release ${id} is not in the fixture catalogue`);
   return {
     id,
@@ -726,7 +756,13 @@ function basicInformation(id: number): DiscogsBasicInformation {
     year: fixture.year ?? 0,
     artists: fixture.artists.map((name, index) => ({ id: index + 1, name })),
     labels: [{ id: fixture.label.id, name: fixture.label.name, catno: fixture.label.catno }],
-    formats: [{ name: "Vinyl", qty: "1", descriptions: ['12"', ...fixture.descriptions] }],
+    formats: [
+      {
+        name: "Vinyl",
+        qty: String(fixture.quantity),
+        descriptions: ['12"', ...fixture.descriptions],
+      },
+    ],
     genres: ["Electronic"],
     styles: [...fixture.styles],
   };

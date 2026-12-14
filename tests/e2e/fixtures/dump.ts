@@ -132,7 +132,7 @@ function releaseXml(release: FixtureRelease, artistIds: Map<string, number>): st
     `<artists>${release.artists.map((name, index) => artistXml(name, index < release.artists.length - 1, artistIds)).join("")}</artists>`,
     `<title>${escapeXml(release.title)}</title>`,
     `<labels><label catno="${escapeXml(label.catno)}" id="${label.id}" name="${escapeXml(label.name)}"/></labels>`,
-    '<formats><format name="Vinyl" qty="1" text=""><descriptions><description>12"</description></descriptions></format></formats>',
+    formatXml(release),
     "<genres><genre>Electronic</genre></genres>",
     `<styles>${release.styles.map((style) => `<style>${escapeXml(style)}</style>`).join("")}</styles>`,
     `<country>${escapeXml(release.country)}</country>`,
@@ -142,6 +142,13 @@ function releaseXml(release: FixtureRelease, artistIds: Map<string, number>): st
     `<videos>${release.videos.map((video) => `<video src="https://www.youtube.com/watch?v=${video.id}" duration="${video.seconds}" embed="${video.embed}"><title>${escapeXml(video.title)}</title><description></description></video>`).join("")}</videos>`,
     "</release>",
   ].join("\n");
+}
+
+function formatXml(release: FixtureRelease): string {
+  const descriptions = release.descriptions
+    .map((description) => `<description>${escapeXml(description)}</description>`)
+    .join("");
+  return `<formats><format name="Vinyl" qty="${release.quantity}" text=""><descriptions><description>12"</description>${descriptions}</descriptions></format></formats>`;
 }
 
 function trackXml(track: FixtureTrack, artistIds: Map<string, number>): string {

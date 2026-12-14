@@ -81,7 +81,10 @@ schema and lets the Electron host run them unchanged.
 [catalogue.ts](../../tests/e2e/fixtures/catalogue.ts) is the source for releases, labels,
 masters, artists, tracks, videos and accounts. Its `FixtureRelease` type and named records
 are the examples to follow. The dump builder, fake Discogs API and fake YouTube player read
-this module, so their identities, titles and durations agree.
+this module, so their identities, titles and durations agree. The README screenshots
+([SCREENSHOTS.md](../SCREENSHOTS.md)) build their own records with its `release()`, `track()` and
+`video()` helpers and hand the fake services a catalogue of their own; the E2E dumps do not
+change with them.
 
 The August `SMALL` dump has 23 releases, 19 records to dig under the default filters on
 `small`. Names such as `FIRST_RECORD`, `TRACK_RUN` and

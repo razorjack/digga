@@ -83,6 +83,17 @@ A spec that also runs on Electron passes its burn-in on both.
 The tests start every Digga process through `spawnDigga()` with a throwaway library in a temp
 folder; they never touch the real library, and they use only fake `e2e-token-*` tokens.
 
+### README screenshots
+
+```sh
+vp run screenshots                                   # macOS: retake docs/assets/screenshots/*.webp (about 2 min)
+vp run screenshots --only shop,twelves --out /tmp/shots --keep
+```
+
+The command builds the client and fresh libraries in a temp folder, runs the Electron app against
+the fake services and captures the window; it never touches the real library or `dist/`. Do not
+type while it runs. See [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
+
 ### Loading a real dump and seeding
 
 ```sh
@@ -111,6 +122,7 @@ digga.config.example.json  the schema defaults a new digga.config.json starts wi
 .env.example           DIGGA_DATA_DIR, DIGGA_DUMPS_DIR, DIGGA_CONFIG_FILE, DISCOGS_TOKEN (copy to .env, gitignored)
 docs/                  ARCHITECTURE DATA_MODEL DISCOGS_NOTES DESIGN_BRIEF KEYMAP ROADMAP DECISIONS ELECTRON_PLAN
                        FIRST_RUN (the setup's design) STYLE_CENSUS (what it is, how to refresh the shipped one)
+                       SCREENSHOTS (retaking the README screenshots)
                        E2E_TESTING (commands, rules and task routes), e2e/ (task-specific references and scenarios)
 scripts/               check-portability.ts, package-electron.ts (electron-builder, see docs/ELECTRON_PLAN.md),
                        electron-health-check.ts (the fused build starts, answers /api/health and stops),
@@ -153,6 +165,8 @@ src/client/            Svelte 5 app: api.ts (the transport seam), router.svelte.
                        settings/ (one component per tab, preview, jobs, Discogs state), pages/
 tools/dev/             fake-services.ts: the fake Discogs API, oEmbed and data.discogs.com, which the E2E harness
                        imports and `node tools/dev/fake-services.ts <dump>` serves to rehearse the setup
+tools/screenshots/     `vp run screenshots`: the README screenshots, taken in the Electron app on fixture
+                       libraries (capture.ts the command, records.ts the real records on screen)
 tests/ fixtures/       vitest unit tests + fixtures/releases-sample.xml(.gz)
 tests/e2e/             Playwright end-to-end suite (docs/E2E_TESTING.md): playwright.config.ts (web),
                        playwright.electron.config.ts (Electron, docs/e2e/ELECTRON.md), playwright.packaged.config.ts
@@ -439,4 +453,5 @@ client TypeScript and CSS.
   Linux work on the window or the package.
 - [docs/E2E_TESTING.md](docs/E2E_TESTING.md) for E2E commands, binding rules and task-specific
   document routes; [docs/e2e/PLAN.md](docs/e2e/PLAN.md) when continuing the E2E implementation.
+- [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) before retaking or changing the README screenshots.
 - `docs/DECISIONS.md` for why things are the way they are.

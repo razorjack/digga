@@ -36,8 +36,24 @@ export interface FixtureRelease {
   videos: FixtureVideo[];
   /** Videos added on Discogs after the dumps: only its release answer (`P`) lists them. */
   laterVideos: FixtureVideo[];
-  /** Additional Discogs format descriptions, for alternative pressing discovery. */
+  /**
+   * Format descriptions after 12", in the dump and the API, such as "Album" or the "White Label"
+   * that alternative pressing discovery looks for.
+   */
   descriptions: string[];
+  /** How many records the release has, 1 unless given. */
+  quantity: number;
+  /** What the fake Discogs says of the release's market; MARKET in fake-services.ts without it. */
+  market?: FixtureMarket;
+}
+
+/** A release's market as Discogs reports it, in the currency asked for. */
+export interface FixtureMarket {
+  lowestPrice: number;
+  numForSale: number;
+  have: number;
+  want: number;
+  rating: { average: number; count: number };
 }
 
 export interface FixtureAccount {
@@ -51,6 +67,8 @@ export interface FixtureAccount {
   currency: string;
   /** The account's Discogs lists; a private one shows only to the account's own token. */
   lists: FixtureList[];
+  /** When the account added its collection and wantlist items; a day in January 2026 without it. */
+  dateAdded?: { collection: string; wantlist: string };
 }
 
 /** A copy for sale, graded and priced in the account's currency. */
@@ -70,7 +88,7 @@ export interface FixtureList {
   items: number[];
 }
 
-function track(
+export function track(
   position: string,
   title: string,
   duration: string,
@@ -80,7 +98,7 @@ function track(
 }
 
 /** Video ids have YouTube's shape; an `e150` or `e100` prefix makes the fake player refuse them. */
-function video(
+export function video(
   id: string,
   title: string,
   seconds: number,
@@ -90,10 +108,11 @@ function video(
   return { id, title, seconds, embed: options.embed ?? true };
 }
 
-function release(
-  fields: Omit<FixtureRelease, "master" | "laterVideos" | "descriptions"> & Partial<FixtureRelease>,
+export function release(
+  fields: Omit<FixtureRelease, "master" | "laterVideos" | "descriptions" | "quantity"> &
+    Partial<FixtureRelease>,
 ): FixtureRelease {
-  return { master: null, laterVideos: [], descriptions: [], ...fields };
+  return { master: null, laterVideos: [], descriptions: [], quantity: 1, ...fields };
 }
 
 const AXIS_PLATE = { id: 30, name: "Axis Plate" };
@@ -773,7 +792,7 @@ function generateBulk(): FixtureRelease[] {
 }
 
 /** mulberry32: a small generator that gives the same sequence for the same seed. */
-function seededRandom(seed: number): () => number {
+export function seededRandom(seed: number): () => number {
   let state = seed;
   return () => {
     state = (state + 0x6d2b79f5) | 0;

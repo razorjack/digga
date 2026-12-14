@@ -16,9 +16,9 @@ pretty sure it was on Moving Shadow. Press `/`, pick the label and listen throug
 
 <br clear="right">
 
-![Triage playing Thunder from Dom + Roland’s Industry on Moving Shadow, with the tracklist on the left and Aquasky up next](docs/assets/screenshots/triage.webp)
+![Triage playing Thunder from Dom & Roland’s Industry on Moving Shadow, with the tracklist on the left and Aquasky up next](docs/assets/screenshots/triage.webp)
 
-_The screenshots show real records and videos. The accounts, listings, prices and ratings are examples._
+_The screenshots show real records and videos. The accounts, listings, prices, ratings and the rest of the catalogue are examples._
 
 ## Listen in Triage
 
@@ -76,7 +76,7 @@ See the [desktop installation guide](docs/GUIDE.md#install-the-desktop-app) for 
 or [run Digga from source](#run-from-source) in your browser.
 
 Allow about **20 minutes** for setup. The full monthly Discogs catalogue is **over 10 GB**.
-The screenshots below use a 30 MB sample. Digga shows the download size and your free space
+The screenshots below use a 2 MB sample. Digga shows the download size and your free space
 before you start. If you already have the releases file, you can choose it in the desktop app.
 
 1. **Get the catalogue.** Start the download. You can finish the next two steps while it runs.
@@ -94,7 +94,7 @@ before you start. If you already have the releases file, you can choose it in th
 <details>
 <summary>See how the crate fills up while you listen</summary>
 
-![Fill the crate at 63% with 6,314 records ready and Start digging already available](docs/assets/screenshots/setup-crate.webp)
+![Fill the crate at 62% with 12,233 records ready and Start digging already available](docs/assets/screenshots/setup-crate.webp)
 
 </details>
 
@@ -111,7 +111,7 @@ you downloaded. When you update to a new monthly catalogue, press `/` in Triage 
 <details>
 <summary>See the queue filters in Settings</summary>
 
-![Digging settings for vinyl from 1998 to 2002, with two labels hidden and 3,476 records left to hear](docs/assets/screenshots/settings.webp)
+![Digging settings for vinyl from 1998 to 2002, with two labels hidden and 17,974 records left to hear](docs/assets/screenshots/settings.webp)
 
 </details>
 
