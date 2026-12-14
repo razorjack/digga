@@ -13,7 +13,6 @@ import {
   TwelvesQuerySchema,
   type TwelvesResponse,
 } from "../../shared/api.ts";
-import { searchScopes } from "../queue/scopes.ts";
 import type { AppContext } from "../context.ts";
 import { badRequest, paramId, parseJson, parseQuery } from "./request.ts";
 import { attachVideo } from "../attach-video.ts";
@@ -70,10 +69,10 @@ async function readQueue(
   return { ...page, strategy, seed, filters };
 }
 
-function scopes(c: Context, context: AppContext) {
+async function scopes(c: Context, context: AppContext) {
   const query = parseQuery(c, ScopeSearchQuerySchema);
   if (!query.ok) return query.response;
-  const body: ScopeSearchResponse = { items: searchScopes(context.db, query.data.q) };
+  const body: ScopeSearchResponse = { items: await context.reader.scopes(query.data.q) };
   return c.json(body);
 }
 

@@ -95,6 +95,15 @@
   }
 
   function pick(event: SubmitEvent): void {
+    if (!confirming && search.searching) {
+      event.preventDefault();
+      search.submit((match) => {
+        if (!dialog?.open || confirming) return;
+        onpick(match);
+        dialog.close();
+      });
+      return;
+    }
     if (confirming || !checked) {
       event.preventDefault();
       return;
@@ -184,7 +193,10 @@
           placeholder="Label, artist or seller"
           aria-describedby="{id}-status"
           value={search.text}
-          oninput={(event) => search.update(event.currentTarget.value)}
+          oninput={(event) => {
+            chosenKey = null;
+            search.update(event.currentTarget.value);
+          }}
           onkeydown={focusOptions}
         />
       </label>
@@ -220,7 +232,12 @@
       <p class="status" id="{id}-status" role="status">{status}</p>
 
       <div class="actions">
-        <button type="submit" class="button primary" disabled={!checked} aria-keyshortcuts="Enter">
+        <button
+          type="submit"
+          class="button primary"
+          disabled={!checked && !search.searching}
+          aria-keyshortcuts="Enter"
+        >
           <Key label="Enter" aria-hidden="true" /> Dig
         </button>
         {#if label && !search.active}

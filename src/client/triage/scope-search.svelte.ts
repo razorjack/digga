@@ -1,6 +1,6 @@
 import type { ScopeMatch } from "../../shared/api.ts";
 import type { Api } from "../api.ts";
-import { Generation, type CurrentCheck } from "../async.ts";
+import { Generation, SerialQueue, type CurrentCheck } from "../async.ts";
 import { errorMessage } from "../stores.svelte.ts";
 
 /** The server needs two characters; one would match most of the catalogue. */
@@ -17,6 +17,8 @@ export class ScopeSearch {
   #delayMs: number;
   #timer: ReturnType<typeof setTimeout> | null = null;
   #searches = new Generation();
+  #requests = new SerialQueue();
+  #onMatch: ((match: ScopeMatch) => void) | null = null;
 
   constructor(api: Pick<Api, "searchScopes">, delayMs = 200) {
     this.#api = api;
@@ -33,14 +35,30 @@ export class ScopeSearch {
     this.text = text;
     this.#cancel();
     this.error = null;
+    this.matches = [];
     if (!this.active) {
-      this.matches = [];
       this.searching = false;
       return;
     }
     this.searching = true;
+    this.#timer = setTimeout(() => this.#send(), this.#delayMs);
+  }
+
+  /** Enter skips the typing delay or joins the request for this text. */
+  submit(onMatch: (match: ScopeMatch) => void): void {
+    this.#onMatch = onMatch;
+    if (this.#timer) {
+      clearTimeout(this.#timer);
+      this.#send();
+    }
+  }
+
+  #send(): void {
+    this.#timer = null;
     const isCurrent = this.#searches.current();
-    this.#timer = setTimeout(() => void this.#search(text.trim(), isCurrent), this.#delayMs);
+    void this.#requests.run(async () => {
+      if (isCurrent()) await this.#search(this.text.trim(), isCurrent);
+    });
   }
 
   clear(): void {
@@ -48,13 +66,13 @@ export class ScopeSearch {
   }
 
   #cancel(): void {
+    this.#onMatch = null;
     this.#searches.invalidate();
     if (this.#timer) clearTimeout(this.#timer);
     this.#timer = null;
   }
 
   async #search(text: string, isCurrent: CurrentCheck): Promise<void> {
-    this.#timer = null;
     try {
       const response = await this.#api.searchScopes(text);
       if (!isCurrent()) return;
@@ -65,5 +83,8 @@ export class ScopeSearch {
       this.error = errorMessage(error);
     }
     this.searching = false;
+    const first = this.matches[0];
+    if (first) this.#onMatch?.(first);
+    this.#onMatch = null;
   }
 }

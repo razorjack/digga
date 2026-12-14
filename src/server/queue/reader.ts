@@ -1,11 +1,12 @@
 import { Worker } from "node:worker_threads";
-import type { MarkedTrack, QueueItem, Stats, TwelvesItem } from "../../shared/api.ts";
+import type { MarkedTrack, QueueItem, ScopeMatch, Stats, TwelvesItem } from "../../shared/api.ts";
 import type { Config, Filters } from "../../shared/config.ts";
 import type { ScopeRef } from "../../shared/scope.ts";
 import type { VerdictStatus } from "../../shared/types.ts";
 import type { Db } from "../db/db.ts";
 import { computeStats } from "../stats.ts";
 import { countRemaining, type QueueParams, queryQueue } from "./query.ts";
+import { searchScopes } from "./scopes.ts";
 import { listMarkedTracks } from "./track-marks.ts";
 import { queryTwelves } from "./twelves.ts";
 
@@ -18,6 +19,7 @@ export interface QueueReader {
   queue(query: QueueParams): Promise<QueuePage>;
   stats(config: Config, scope: ScopeRef | null): Promise<Stats>;
   twelves(statuses: VerdictStatus[] | null, filters: Filters | null): Promise<TwelvesItem[]>;
+  scopes(text: string): Promise<ScopeMatch[]>;
   trackMarks(): Promise<MarkedTrack[]>;
   close(): Promise<void>;
 }
@@ -32,9 +34,10 @@ export type ReaderRequest =
   | { kind: "queue"; query: QueueParams }
   | { kind: "stats"; config: Config; scope: ScopeRef | null }
   | { kind: "twelves"; statuses: VerdictStatus[] | null; filters: Filters | null }
+  | { kind: "scopes"; text: string }
   | { kind: "trackMarks" };
 
-type ReaderResult = QueuePage | Stats | TwelvesItem[] | MarkedTrack[];
+type ReaderResult = QueuePage | Stats | ScopeMatch[] | TwelvesItem[] | MarkedTrack[];
 
 /** A request with the catalogue's version, which the worker keeps its results under. */
 export interface ReaderMessage {
@@ -58,6 +61,8 @@ export function answerReaderRequest(db: Db, request: ReaderRequest): ReaderResul
       return computeStats(db, request.config, request.scope);
     case "twelves":
       return db.transaction(() => queryTwelves(db, request.statuses, request.filters))();
+    case "scopes":
+      return searchScopes(db, request.text);
     case "trackMarks":
       return db.transaction(() => listMarkedTracks(db))();
   }
@@ -71,6 +76,7 @@ export function inlineQueueReader(db: Db): QueueReader {
       answerReaderRequest(db, { kind: "stats", config, scope }) as Stats,
     twelves: async (statuses, filters) =>
       answerReaderRequest(db, { kind: "twelves", statuses, filters }) as TwelvesItem[],
+    scopes: async (text) => searchScopes(db, text),
     trackMarks: async () => answerReaderRequest(db, { kind: "trackMarks" }) as MarkedTrack[],
     close: async () => {},
   };
@@ -94,6 +100,7 @@ export function workerQueueReader(dbFile: string, version: () => string): QueueR
     stats: (config, scope) => ask({ kind: "stats", config, scope }) as Promise<Stats>,
     twelves: (statuses, filters) =>
       ask({ kind: "twelves", statuses, filters }) as Promise<TwelvesItem[]>,
+    scopes: (text) => ask({ kind: "scopes", text }) as Promise<ScopeMatch[]>,
     trackMarks: () => ask({ kind: "trackMarks" }) as Promise<MarkedTrack[]>,
     async close() {
       const stopping = current;

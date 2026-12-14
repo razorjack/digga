@@ -15,7 +15,7 @@ async function until(condition: () => boolean, timeoutMs = 2000): Promise<void> 
 
 const match = (name: string): ScopeMatch => ({ kind: "label", id: 1, name, records: 3 });
 
-/** Answers each search after the delay its text asks for, so a later one can overtake it. */
+/** Answers each search after the delay its text asks for, so edits can arrive during an earlier request. */
 function fakeApi(delays: Record<string, number> = {}) {
   const asked: string[] = [];
   return {
@@ -52,10 +52,29 @@ describe("scope search", () => {
     await wait(5);
     search.update("fast");
     await until(() => api.asked.length === 2 && !search.searching);
-    // The slow answer arrives last and must not replace the fast one.
-    await wait(50);
+
     expect(api.asked).toEqual(["slow", "fast"]);
     expect(search.matches).toEqual([match("fast")]);
+  });
+
+  it("submits only the latest text and skips obsolete queued searches", async () => {
+    const api = fakeApi({ slow: 40 });
+    const search = new ScopeSearch(api, 1000);
+    const chosen: ScopeMatch[] = [];
+    const select = (item: ScopeMatch) => chosen.push(item);
+    search.update("slow");
+    search.submit(select);
+    await until(() => api.asked.length === 1);
+    search.update("obsolete");
+    search.submit(select);
+    search.update("latest");
+    search.submit(select);
+    await until(() => !search.searching);
+    expect(api.asked).toEqual(["slow", "latest"]);
+    expect(chosen).toEqual([match("latest")]);
+    search.update("changed");
+    expect(search.matches).toEqual([]);
+    search.clear();
   });
 
   it("reports a failed search and clears the error with the next text", async () => {

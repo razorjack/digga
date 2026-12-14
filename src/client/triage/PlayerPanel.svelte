@@ -157,6 +157,7 @@
       aria-valuetext={position}
       style:--progress="{progress * 100}%"
       oninput={seek}
+      onpointerup={(event) => event.currentTarget.blur()}
     />
     <div class="start" style:left="{startAtFraction * 100}%"></div>
   </div>

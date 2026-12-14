@@ -608,3 +608,16 @@ async function loadsOf(app: DiggaApp, videoId: string): Promise<number> {
   const loads = await app.youtube.loads();
   return loads.filter((load) => load.videoId === videoId).length;
 }
+
+test(
+  "TRI-54 a pointer seek gives Down back to Triage",
+  { tag: ["@TRI-54", "@P1"] },
+  async ({ app }) => {
+    const triage = new TriagePage(app);
+    await app.open();
+    await triage.startListening();
+    await triage.pause();
+    await triage.position.click();
+    expect(await triage.nextTrack()).toBe(FIRST_RECORD.tracks[1]!.position);
+  },
+);

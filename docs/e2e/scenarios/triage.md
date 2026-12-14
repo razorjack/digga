@@ -497,3 +497,16 @@ the manual white label and its note.
 ## TRI-52
 
 Priority **P1**. With the batch size set to one, rejecting a record shows the next record in order.
+
+## TRI-53
+
+Priority: **P1**.
+
+With the clock paused after a match, replace the search with text that has no matches and
+press Enter. The picker stays open. Enter on a new match opens that scope immediately.
+
+## TRI-54
+
+Priority: **P1**.
+
+Pause the first track, click the seek bar and press Down. The next track plays.

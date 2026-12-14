@@ -673,3 +673,20 @@ test.describe("the smallest queue batch", () => {
     },
   );
 });
+
+test.describe("immediate scope submission", () => {
+  test.use({ diggaOptions: { clock: true } });
+  test("TRI-53 Enter uses the latest search text", { tag: ["@TRI-53", "@P1"] }, async ({ app }) => {
+    const triage = new TriagePage(app);
+    await app.open();
+    await triage.openScopePicker();
+    await triage.searchScopes("Kestrel");
+    await app.clock.pause();
+    await triage.scopeSearch.fill("zzq");
+    await triage.scopeSearch.press("Enter");
+    await expect(triage.scopeStatus).toContainText("Nothing matches");
+    await triage.scopeSearch.fill("Kestrel");
+    await triage.digScope();
+    await expect(triage.banner).toContainText("Kestrel");
+  });
+});
