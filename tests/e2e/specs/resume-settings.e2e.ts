@@ -20,6 +20,9 @@ test(
     await expect(triage.resumeSession).toBeVisible();
     await triage.resumeSessionFromCheckpoint();
     await expect(triage.record).not.toHaveAttribute("data-release-id", String(FIRST_RECORD.id));
+    await app.clock.runFor(5000);
+    await expect(triage.lastAction).not.toContainText("Session resumed.");
+    await expect(triage.playerStatus("paused")).toBeVisible();
     const config = await app.api.get<Config>("/api/settings");
     expect(config.filters.excludeLabels).toContainEqual(
       expect.objectContaining({ id: FIRST_RECORD.label.id, name: FIRST_RECORD.label.name }),

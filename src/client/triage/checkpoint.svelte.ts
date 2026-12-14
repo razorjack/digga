@@ -9,6 +9,7 @@ import type { Api } from "../api.ts";
 import { type CurrentCheck, Generation } from "../async.ts";
 import type { TriagePlayer } from "../player/triage-player.svelte.ts";
 import { errorMessage } from "../stores.svelte.ts";
+import { TimedMessage } from "../timed-message.svelte.ts";
 import type { TriageSession } from "./session.svelte.ts";
 
 const AUTOSAVE_MS = 5000;
@@ -18,7 +19,10 @@ interface SettingsAccess {
   save(config: Config): Promise<unknown>;
 }
 
-type SessionStateAccess = Pick<TriageSession, "status" | "checkpoint" | "restoreSession">;
+type SessionStateAccess = Pick<
+  TriageSession,
+  "status" | "checkpoint" | "restoreSession" | "showFlash"
+>;
 type PlayerStateAccess = Pick<
   TriagePlayer,
   "sessionId" | "playbackPosition" | "restorePlayback" | "pauseForResume"
@@ -33,8 +37,9 @@ export class SessionCheckpoint {
   /** The saved session the page offers to resume, until the listener chooses. */
   pending = $state.raw<SavedSession | null>(null);
   restoring = $state(false);
-  /** A failed save or how the resume went, for the page's status line. Saves succeed silently. */
+  /** Errors stay visible until the operation succeeds or the session changes. */
   message = $state("");
+  readonly resumeNotice = new TimedMessage(5000);
 
   #api: Api;
   #session: SessionStateAccess;
@@ -146,7 +151,9 @@ export class SessionCheckpoint {
       await this.#session.restoreSession(resolved);
       if (!isCurrent()) return;
       this.#continueSession(saved);
-      this.#showMessage(resumedMessage(resolved.unavailable));
+      this.#showMessage("");
+      this.resumeNotice.show("Session resumed.");
+      if (resolved.unavailable > 0) this.#session.showFlash(omittedRecords(resolved.unavailable));
     } catch (error) {
       if (isCurrent()) this.#showMessage(`Could not resume the session: ${errorMessage(error)}`);
     } finally {
@@ -156,10 +163,12 @@ export class SessionCheckpoint {
 
   destroy(): void {
     this.#sessions.end();
+    this.resumeNotice.destroy();
     this.#identity = null;
   }
 
   #showMessage(message: string): void {
+    this.resumeNotice.clear();
     this.message = message;
     this.#showingSaveError = false;
   }
@@ -202,9 +211,8 @@ function withSessionSettings(config: Config, saved: SavedSession): Config {
   return { ...config, filters, queue, player };
 }
 
-function resumedMessage(unavailable: number): string {
-  if (unavailable === 0) return "Session resumed. Press Space to listen.";
-  const records =
-    unavailable === 1 ? "1 of its records is" : `${formatCount(unavailable)} of its records are`;
-  return `Session resumed. ${records} left out because they now have a verdict, no longer match your filters or are gone. Press Space to listen.`;
+function omittedRecords(count: number): string {
+  if (count === 1)
+    return "One record was left out because it has a verdict, no longer matches your filters or is missing from the catalogue.";
+  return `${formatCount(count)} records were left out because they have a verdict, no longer match your filters or are missing from the catalogue.`;
 }

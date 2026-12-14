@@ -1,3 +1,4 @@
+import { keys } from "../../../src/client/commands.ts";
 import type { SavedSession, SessionResolution } from "../../../src/shared/digging-session.ts";
 import { FIRST_RECORD, SECOND_RECORD, THIRD_RECORD } from "../fixtures/catalogue.ts";
 import { isRequest, TriagePage } from "../pages/triage.ts";
@@ -51,6 +52,11 @@ test(
           startSeconds: resumed.atSeconds,
         }),
       );
+    await expect(triage.lastAction).toContainText(`Press ${keys.play.key} to listen.`);
+    await triage.resume();
+    await expect(triage.lastAction).not.toContainText("Session resumed.");
+    await triage.pause();
+    await expect(triage.lastAction).not.toContainText("Session resumed.");
     await triage.pass();
     await expect(triage.goRoundButton).toContainText("2 passed records");
     await triage.goRound();

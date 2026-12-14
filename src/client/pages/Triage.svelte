@@ -65,6 +65,10 @@
     if (active) return checkpoint.autosave();
   });
 
+  $effect(() => {
+    if (!active || session.slip || player.status === "playing") checkpoint.resumeNotice.clear();
+  });
+
   const ROUND_TITLES: Record<Round["kind"], string> = {
     snoozed: "Hearing snoozed records again:",
     replay: "Replaying from Twelves:",
@@ -487,7 +491,12 @@
           />
         {/if}
       </div>
-      <Slip slip={session.slip} busy={session.slipBusy} />
+      <Slip
+        slip={session.slip}
+        busy={session.slipBusy}
+        resumeNotice={checkpoint.resumeNotice.text}
+        canListen={player.status === "paused" && player.entry !== null}
+      />
     </div>
 
     <aside class="side">

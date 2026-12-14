@@ -68,9 +68,11 @@
     flex: none;
     gap: 12px;
   }
-  .checkpoint {
-    padding: 0 40px;
-    color: var(--fg-muted);
+  .checkpoint:not(:empty) {
+    padding: 10px 40px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--rule);
+    box-shadow: inset 3px 0 0 var(--accent-mark);
     font-size: var(--text-sm);
   }
 </style>

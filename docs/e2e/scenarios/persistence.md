@@ -64,8 +64,9 @@ open page keeps its record, slip and session count without a reload, and the nex
 Priority: **P1**.
 
 Pass a record, pause on the next, seek, and let the five-second checkpoint save. Reload and choose
-Resume session. The same upload is cued at the saved second with playback paused. Pass it and go
-round the saved passes; the first record is still there.
+Resume session. The same upload is cued at the saved second with playback paused. The last action
+shows the Space hint. Start playback and pause again. The hint clears when playback starts and
+stays gone. Pass the record and go round the saved passes. The first record is still there.
 
 ## PER-10
 
@@ -120,3 +121,4 @@ Priority: **P1**.
 
 Given: `small` with the clock. Checkpoint the session, hide the first record's label, and checkpoint
 again. Reload and resume. The label remains hidden in Settings and its record stays out of the queue.
+After five seconds the confirmation clears and playback is still paused.

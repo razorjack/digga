@@ -1,7 +1,11 @@
 import { expect, it, vi } from "vite-plus/test";
 import { SessionCheckpoint } from "../src/client/triage/checkpoint.svelte.ts";
 import type { Api } from "../src/client/api.ts";
-import type { SessionState } from "../src/shared/digging-session.ts";
+import type {
+  SavedSession,
+  SessionResolution,
+  SessionState,
+} from "../src/shared/digging-session.ts";
 import { DEFAULT_CONFIG } from "../src/shared/config.ts";
 
 function checkpoint() {
@@ -16,11 +20,13 @@ function checkpoint() {
   };
   const putSession = vi.fn().mockResolvedValue({ saved: true });
   const getLatestSession = vi.fn().mockResolvedValue(null);
-  const api = { getLatestSession, putSession } as unknown as Api;
+  const resolveSession = vi.fn<Api["resolveSession"]>();
+  const api = { getLatestSession, putSession, resolveSession } as unknown as Api;
   const session = {
     status: "ready" as const,
     checkpoint: () => structuredClone(state),
     restoreSession: vi.fn(),
+    showFlash: vi.fn(),
   };
   const player = {
     sessionId: null as string | null,
@@ -33,11 +39,53 @@ function checkpoint() {
     checkpoint: new SessionCheckpoint(api, session, player, settings),
     putSession,
     getLatestSession,
+    resolveSession,
+    showFlash: session.showFlash,
     state,
     player,
     settings,
   };
 }
+
+it("reports omitted records separately and keeps a save error after the resume notice expires", async () => {
+  vi.useFakeTimers();
+  const test = checkpoint();
+  try {
+    const now = new Date().toISOString();
+    const session: SavedSession = {
+      id: crypto.randomUUID(),
+      startedAt: now,
+      updatedAt: now,
+      state: test.state,
+      config: test.settings.value,
+      dumpDate: null,
+      schemaVersion: 1,
+    };
+    const resolved: SessionResolution = {
+      session,
+      current: null,
+      passed: [],
+      round: null,
+      unavailable: 1,
+    };
+    test.getLatestSession.mockResolvedValue(session);
+    test.resolveSession.mockResolvedValue(resolved);
+    await test.checkpoint.open();
+    await test.checkpoint.resume();
+    expect(test.showFlash).toHaveBeenCalledWith(expect.stringContaining("One record was left out"));
+    expect(test.checkpoint.resumeNotice.text).toBe("Session resumed.");
+    expect(test.checkpoint.message).toBe("");
+
+    test.putSession.mockRejectedValueOnce(new Error("disk full"));
+    await test.checkpoint.save();
+    expect(test.checkpoint.resumeNotice.text).toBeNull();
+    vi.advanceTimersByTime(6000);
+    expect(test.checkpoint.message).toContain("disk full");
+  } finally {
+    test.checkpoint.destroy();
+    vi.useRealTimers();
+  }
+});
 
 it("reports a failed save, retries the current state on the next checkpoint and clears the report", async () => {
   const test = checkpoint();

@@ -117,9 +117,7 @@ export class TriagePage {
   async resumeSessionFromCheckpoint(): Promise<void> {
     await this.resumeSession.getByRole("button", { name: "Resume session", exact: true }).click();
     await expect(this.resumeSession).toBeHidden();
-    await expect(this.root.getByRole("status", { name: "Session checkpoint" })).toContainText(
-      "Session resumed.",
-    );
+    await expect(this.lastAction).toContainText("Session resumed.");
   }
 
   /** The strip above the desk while a round of snoozed records or a scope runs. */

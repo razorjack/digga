@@ -10,10 +10,14 @@
   let {
     slip,
     busy,
+    resumeNotice,
+    canListen,
   }: {
     slip: Slip | null;
     /** The slip's write has not been answered yet; it can still come back as not saved. */
     busy: boolean;
+    resumeNotice: string | null;
+    canListen: boolean;
   } = $props();
 
   const name = (i: QueueItem) => `${i.artistDisplay} – ${i.title}`;
@@ -33,7 +37,14 @@
 
 <!-- A group, not a section: a named section would add a landmark to every verdict. -->
 <div class="slip" role="group" aria-label="Last action" aria-live="polite" aria-busy={busy}>
-  {#if slip === null}
+  {#if slip === null && resumeNotice}
+    <p class="resumed">
+      <strong>{resumeNotice}</strong>
+      {#if canListen}
+        <span>Press <Key label={keys.play.key} primary /> to listen.</span>
+      {/if}
+    </p>
+  {:else if slip === null}
     <p class="quiet">
       Press <Key label={keys.undo.key} /> to undo your last action.
     </p>
@@ -97,6 +108,18 @@
     min-height: 64px;
     padding-top: 12px;
     border-top: 1px solid var(--rule);
+  }
+  .resumed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    font-size: var(--text-sm);
+    color: var(--fg-muted);
+  }
+  .resumed strong {
+    font-weight: 600;
+    color: var(--fg);
   }
   .stamp {
     flex: none;
