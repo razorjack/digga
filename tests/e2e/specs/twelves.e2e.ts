@@ -501,3 +501,22 @@ test.describe("with a verdict restored for a release no dump has", () => {
     },
   );
 });
+
+test(
+  "TWL-36 opening Twelves directly leaves the queue idle until replay ends",
+  { tag: ["@TWL-36", "@P1"] },
+  async ({ app }) => {
+    const twelves = new TwelvesPage(app);
+    await app.given.verdicts(datedVerdicts([{ release: EVENT_HORIZON, status: "accepted" }]));
+    await twelves.open();
+    await expect
+      .poll(() => app.apiRequests().filter((request) => request === "GET /api/stats"))
+      .toHaveLength(1);
+    expect(app.apiRequests()).not.toContain("GET /api/sessions/latest");
+    expect(app.apiRequests()).not.toContain("POST /api/queue");
+    await twelves.replaySelected(EVENT_HORIZON.id);
+    expect(app.apiRequests()).not.toContain("POST /api/queue");
+    await app.page.keyboard.press("Escape");
+    await expect.poll(() => app.apiRequests()).toContain("POST /api/queue");
+  },
+);

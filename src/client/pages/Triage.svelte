@@ -83,6 +83,8 @@
 
   /** Bumped by each queue restart; only the latest one opens the session checkpoint. */
   let restartGeneration = 0;
+  let firstReplay: ReplayRequest | null = null;
+  let started = $state(false);
   const settingsLoaded = $derived(settings.value !== null);
   /** The queue starts from the settings, so without them there is nothing to dig. */
   const settingsFailed = $derived(settings.value === null && settings.error !== null);
@@ -90,9 +92,16 @@
   // The queue starts once the settings have loaded, and follows each save that changes it: a round
   // or the session carries on through a save of the player's or the account's settings.
   $effect(() => {
-    if (!settingsLoaded) return;
+    if (!active || !settingsLoaded || started) return;
+    started = true;
+    wasHidden = false;
     untrack(() => {
-      if (settings.value) startQueue(settings.value);
+      if (!settings.value) return;
+      if (firstReplay) {
+        void checkpoint.open();
+        hearReplay(firstReplay);
+        firstReplay = null;
+      } else startQueue(settings.value);
     });
   });
   onDestroy(settings.onSaved(followSavedSettings));
@@ -101,7 +110,7 @@
     if (before && before.player.startAtFraction !== config.player.startAtFraction)
       player.moveStartPoint();
     // A resume saves the session's settings and reloads the queue itself.
-    if (checkpoint.restoring) return;
+    if (!started || checkpoint.restoring) return;
     followQueueSettings(before ? queueSettingsChange(before, config) : { kind: "restart" }, config);
   }
 
@@ -142,10 +151,14 @@
   const fromShelf = $derived(session.round !== null && session.round === shelfRound);
 
   function hearReplay(request: ReplayRequest): void {
+    if (!started) {
+      firstReplay = request;
+      return;
+    }
     // The new round reads fresh details; another refresh would reset its saved playback.
     wasHidden = false;
     if (request.playback) player.restorePlayback(request.playback);
-    session.startRound(request.items);
+    session.startRound(request.items, settings.value?.queue.limit);
     shelfRound = session.round;
     player.show(session.currentDetail, session.nextDetail, session.videosChange);
   }
@@ -500,15 +513,17 @@
     </div>
 
     <aside class="side">
-      <PlayerPanel
-        {player}
-        item={session.current}
-        detail={session.currentDetail}
-        {detailError}
-        onmark={markPlaying}
-        startAtFraction={startAt}
-        seekStepSeconds={seekStep}
-      />
+      {#if active || started}
+        <PlayerPanel
+          {player}
+          item={session.current}
+          detail={session.currentDetail}
+          {detailError}
+          onmark={markPlaying}
+          startAtFraction={startAt}
+          seekStepSeconds={seekStep}
+        />
+      {/if}
       {#if copies}
         <ShopCopies {copies} />
       {/if}

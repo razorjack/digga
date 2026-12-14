@@ -77,7 +77,6 @@
 
   onMount(() => {
     void discogs.loadAccount();
-    void stats.refresh();
     void jobState.load();
     return guardLeaving((route, anchor) => {
       if (!dirty) return true;

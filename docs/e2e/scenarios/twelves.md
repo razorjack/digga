@@ -304,3 +304,10 @@ restores the Snooze and removes the pressing from Discogs.
 Priority: **P1**.
 
 On the bulk shelf with 1,200 verdicts, sort by artist. The same record stays selected and visible.
+
+## TWL-36
+
+Priority: **P1**.
+
+Open Twelves directly with a Want. The header asks for stats once. Triage waits to
+read its session until replay starts and waits to read the queue until the round ends.

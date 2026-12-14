@@ -486,7 +486,9 @@ export class TriageSession {
   }
 
   /** Hear saved records ahead of the queue. Only an explicit verdict changes their decisions. */
-  startRound(items: ReplayItem[]): void {
+  startRound(items: ReplayItem[], batch = this.#batch): void {
+    // A replay from a direct Twelves visit can precede the first queue read.
+    this.#batch = batch;
     const records = items.filter(
       (item): item is ReplayItem & { release: QueueItem } => item.release !== null,
     );

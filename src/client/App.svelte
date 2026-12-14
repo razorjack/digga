@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { formatCount, formatEta } from "../shared/display.ts";
   import HelpOverlay from "./components/HelpOverlay.svelte";
   import Icon from "./components/Icon.svelte";
@@ -82,7 +82,6 @@
 
   onMount(() => {
     void settings.load();
-    void stats.refresh();
     void loadStatus.check();
   });
 
@@ -93,8 +92,11 @@
     else if (sendToSetup(library, setupShown)) navigate("setup");
   });
 
+  // Give the visible page's queue or shelf the first turn on the catalogue worker.
+  const settingsReady = $derived(settings.value !== null || settings.error !== null);
   $effect(() => {
-    if (route) void stats.refresh();
+    if (route === "triage" && !settingsReady) return;
+    void tick().then(() => stats.refresh());
   });
 
   $effect(() => {
