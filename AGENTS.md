@@ -33,6 +33,38 @@ that change without reloading data.
   macOS app, a Linux AppImage or a Windows NSIS installer. See `docs/ELECTRON_PLAN.md`.
   Never launch a packaged build directly during tests. It opens the owner's library.
 
+## Keep Windows, Linux and macOS working
+
+Windows x64 is a supported development and release target. Check these assumptions even when
+working on another OS. [Windows setup](docs/GUIDE.md#windows-development) has the PowerShell steps.
+
+- **Dependencies.** Keep a fresh `npm ci` working without Python or a C++ compiler. Node 24 and
+  npm 11.16.0 or later in 11.x work together. Keep the range in `devEngines` and the CI version in
+  `.nvmrc` in sync. After dependency changes, test a clean install with the committed lockfile.
+  `allowScripts` skips the redundant `better-sqlite3` build and permits the pinned Windows
+  installer hook. Review both when upgrading. Keep `npmRebuild: false` and check that each
+  package includes its own SQLite prebuild. Avoid blanket `--ignore-scripts` or `--force`.
+- **Commands and paths.** npm scripts run under cmd.exe on Windows. Use Node for file operations
+  and environment setup that would need Unix shell syntax. Use `node:path` for files,
+  `fileURLToPath` for module URLs and `pathToFileURL` for imports from disk. Test paths with
+  spaces. Use native paths for live files and `path.win32` or `path.posix` for simulated systems.
+  Windows uses ACLs. Keep Unix mode assertions on POSIX and test the saved contents everywhere.
+- **Files and processes.** Close handles before moving or deleting files. Give parallel builders
+  separate working folders. Treat a failed rename as a race only after checking that the
+  expected target exists. On Windows, SIGTERM can end a process before cleanup. Use the CLI's
+  shutdown message or close the Electron window and wait for the server to stop.
+- **Shortcuts.** Keep the menu, keymap and help in sync. Exercise Ctrl on Windows and Linux
+  as well as Command on macOS. Cover shortcuts in the window, including when a text field has focus.
+- **Desktop tests.** Use the Playwright host with its fake services and temporary library.
+  Create the profile before the preload reads `userData`. Keep the host and preload isolation
+  checks intact. `electron:dev` alone opens the user's library.
+
+For changes to startup, native dependencies, paths, keyboard handling or the test host, run
+`npm run e2e:electron:smoke` in addition to `npm run verify`. On Windows use `npm.cmd` and
+`npx.cmd` if PowerShell blocks the script shims. For packaging changes also run
+`npm run electron:package` and the packaged tests in [the release workflow](.github/workflows/release.yml).
+Report which systems you actually tested and which still need CI.
+
 ## Commands
 
 ```sh
@@ -67,6 +99,7 @@ Install the browser once with `npx playwright install chromium`.
 ```sh
 vp run e2e                       # vp build, then every scenario in tests/e2e/specs/
 vp run e2e:smoke                 # vp build, then the P0 scenarios (part of vp run verify)
+vp run e2e:electron:smoke        # build, then the P0 tests in Electron on a disposable library
 vp run e2e:electron              # vp build, then the shared suite and the ELEC scenarios on Electron
 vp run e2e:packaged              # vp run electron:package, then the same on the packaged inspectable app
 npx playwright test --config tests/e2e/playwright.config.ts --grep "@TRI-12\b"   # one scenario, after vp build
@@ -74,10 +107,10 @@ npx playwright test --config tests/e2e/playwright.config.ts --repeat-each=10    
 npx playwright test --config tests/e2e/playwright.electron.config.ts --workers 4 --grep "@TRI-12\b"  # on Electron
 ```
 
-Only `vp run e2e:electron`, `vp run e2e:packaged` and commands naming
+`vp run e2e:electron:smoke`, `vp run e2e:electron`, `vp run e2e:packaged` and commands naming
 `playwright.electron.config.ts` or `playwright.packaged.config.ts` start Electron;
-`e2e`, `e2e:smoke` and `verify` run the web project. Branch CI also starts Electron for ELEC-01 on
-Windows, macOS and Linux. Version tags run the packaged Electron suite on macOS ARM64 and Linux x64
+`e2e`, `e2e:smoke` and `verify` run the web project. Branch CI runs unit tests and Electron P0 on
+Windows and ELEC-01 on macOS and Linux. Version tags run the packaged Electron suite on macOS ARM64 and Linux x64
 and the packaged P0 tests on Windows x64 before publication (docs/ELECTRON_PLAN.md#github-releases).
 A spec that also runs on Electron passes its burn-in on both.
 
