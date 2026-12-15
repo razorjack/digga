@@ -22,11 +22,34 @@ Keychain. A new build may ask again. If you decline, Digga can’t read the save
 
 ### Windows x64
 
-Download `Digga-<version>-windows-x64.exe` from the release and run it to install Digga for your
-Windows account. The installer is unsigned, so Windows may show an unknown publisher warning.
-Check the download against the release's `SHA256SUMS` with `Get-FileHash .\Digga-<version>-windows-x64.exe`
-in PowerShell, replacing `<version>` with the release number. If the release has no Windows build,
-follow [Windows development](#windows-development) to run from source.
+1. Download `Digga-<version>-windows-x64.exe` and `SHA256SUMS` from the **same**
+   [Digga release](https://github.com/razorjack/digga/releases). You don't need Node.js or administrator access.
+2. In the download folder, open PowerShell and run the commands below. Replace `0.1.0` with the
+   version in the filename. The two hashes should match, ignoring letter case. If they differ or
+   the second command finds no entry, stop and check the download.
+
+   ```powershell
+   $file = 'Digga-0.1.0-windows-x64.exe'
+   (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+   Select-String -LiteralPath .\SHA256SUMS -SimpleMatch $file
+   ```
+
+3. If you trust the release, double-click the installer. It installs Digga for your Windows
+   account and opens it. Next time, find **Digga** in Start. You can pin it to the taskbar.
+
+**The installer is unsigned.** The hash checks your file against the release. Windows still
+shows an unverified publisher and [SmartScreen or Smart App Control](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)
+may warn or block installation. Leave protection enabled. If installation is blocked, see
+[running from source](#windows-development) or ask the administrator of a managed PC.
+
+Drag the space between the page buttons and Settings to move the window. Double-click it to
+maximise or restore. Press **?** for the current keys. **Ctrl+1**, **Ctrl+2** and **Ctrl+3**
+switch views, **Ctrl+,** opens Settings and **Ctrl+/** opens Keys, even from a text field.
+
+**Updating and removing Digga.** Let any catalogue job finish, close Digga and run the new
+installer. Updates are manual. To uninstall, find Digga under **Settings → Apps → Installed apps**.
+Uninstalling leaves your [library and downloads](#find-your-files) in place, including the saved
+token. To remove the token, use **Settings → Discogs → Remove token** in Digga before uninstalling.
 
 ### Linux x64
 
@@ -108,7 +131,7 @@ at least 1.1 seconds apart and pauses when Discogs asks it to slow down.
 Digga leaves your collection and custom lists unchanged. It doesn’t read orders or messages.
 You can revoke your token on Discogs.
 
-The desktop app uses your system keychain or keyring to encrypt the token in `secrets.env`. Without
+The desktop app uses Windows DPAPI, the macOS Keychain or a Linux keyring to encrypt the token in `secrets.env`. Without
 a keyring, and when you save a token in the browser version, Digga stores it as plain text.
 Settings shows how your token is stored. The CLI can’t decrypt a token saved by the desktop app.
 For those imports, set `DISCOGS_TOKEN` in your environment. It takes precedence over the saved token.

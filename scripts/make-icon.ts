@@ -1,10 +1,9 @@
 /**
  * Draws the app icon from the mole (docs/assets/digga-mole-dark.png): the mole from the waist up in
- * front of a flyer-yellow disc, on the app's dark ground with its grain. Two masters share these
- * layers (docs/ELECTRON_PLAN.md#icon-on-windows-and-linux): macOS's, on Apple's 1024 px grid with
- * its shadow, and Linux's, which fills the canvas on a plate with smaller corners and no shadow.
- * Writes build/icons/<size>x<size>.png, the Linux icons, on any system; Playwright's Chromium draws
- * and scales them. On macOS it also writes build/icon.icns, which the package uses, and
+ * front of a flyer-yellow disc, on the app's dark ground with its grain. Three masters share these
+ * layers (docs/ELECTRON_PLAN.md#icon-on-windows-and-linux). Playwright's Chromium draws and scales
+ * them. Pass --windows to write only build/icon.ico. By default also write build/icons/ for Linux.
+ * On macOS it also writes build/icon.icns, which the package uses, and
  * build/icon.png, the Dock icon of an unpackaged run, converted with sips and iconutil.
  */
 import { execFileSync } from "node:child_process";
@@ -24,6 +23,8 @@ const OUTPUT = path.join(ROOT, "build");
 const MAC_SIZES = [16, 32, 128, 256, 512];
 /** The hicolor theme's sizes, which electron-builder's linux.icon takes as a folder. */
 const LINUX_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512];
+/** Include the small and taskbar icons at 100%, 125%, 150% and 200% scaling. */
+const WINDOWS_SIZES = [16, 20, 24, 30, 32, 36, 40, 48, 64, 96, 128, 256];
 
 /** Where the plate sits on the 1024 px canvas, and whether it casts a shadow. */
 interface Plate {
@@ -39,16 +40,53 @@ const MAC_PLATE: Plate = { inset: 100, radius: 185, shadow: true };
  * eighth of the plate. Neither desktop shadows app icons.
  */
 const LINUX_PLATE: Plate = { inset: 64, radius: 112, shadow: false };
+const WINDOWS_PLATE: Plate = { inset: 40, radius: 118, shadow: false };
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "digga-icon-"));
 const browser = await chromium.launch();
 try {
   const mole = fs.readFileSync(MOLE).toString("base64");
-  await writeLinuxIcons(browser, mole);
-  if (process.platform === "darwin") await writeMacIcons(browser, mole);
+  await writeWindowsIcon(browser, mole);
+  if (!process.argv.includes("--windows")) {
+    await writeLinuxIcons(browser, mole);
+    if (process.platform === "darwin") await writeMacIcons(browser, mole);
+  }
 } finally {
   await browser.close();
   fs.rmSync(work, { recursive: true, force: true });
+}
+
+async function writeWindowsIcon(browser: Browser, mole: string): Promise<void> {
+  const master = path.join(work, "windows-1024.png");
+  await renderIcon(browser, iconPage(mole, WINDOWS_PLATE), master);
+  const images = [];
+  for (const size of WINDOWS_SIZES) {
+    const file = path.join(work, `windows-${size}.png`);
+    await scaleWithChromium(browser, master, size, file);
+    images.push({ size, png: fs.readFileSync(file) });
+  }
+  fs.writeFileSync(path.join(OUTPUT, "icon.ico"), windowsIcon(images));
+  console.log(`make-icon: wrote build/icon.ico (${WINDOWS_SIZES.join(", ")} px)`);
+}
+
+/** ICO stores a six-byte header, one 16-byte directory entry per image, then the PNGs. */
+function windowsIcon(images: { size: number; png: Buffer }[]): Buffer {
+  const directory = Buffer.alloc(6 + 16 * images.length);
+  directory.writeUInt16LE(1, 2); // icon, not cursor
+  directory.writeUInt16LE(images.length, 4);
+  let offset = directory.length;
+  for (const [index, { size, png }] of images.entries()) {
+    const entry = 6 + 16 * index;
+    const dimension = size === 256 ? 0 : size;
+    directory.writeUInt8(dimension, entry);
+    directory.writeUInt8(dimension, entry + 1);
+    directory.writeUInt16LE(1, entry + 4); // planes
+    directory.writeUInt16LE(32, entry + 6); // bits per pixel
+    directory.writeUInt32LE(png.length, entry + 8);
+    directory.writeUInt32LE(offset, entry + 12);
+    offset += png.length;
+  }
+  return Buffer.concat([directory, ...images.map((image) => image.png)]);
 }
 
 async function writeLinuxIcons(browser: Browser, mole: string): Promise<void> {

@@ -8,9 +8,21 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Arch, build, type Configuration, Platform } from "electron-builder";
+import { APP_ID } from "../electron/identity.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUTPUT = path.join(ROOT, "release");
+const WINDOWS_ICON = path.join(ROOT, "build", "icon.ico");
+const WINDOWS_INSTALLER: Configuration["nsis"] = {
+  artifactName: "Digga-${version}.exe",
+  installerIcon: WINDOWS_ICON,
+  uninstallerIcon: WINDOWS_ICON,
+  oneClick: true,
+  perMachine: false,
+  createStartMenuShortcut: true,
+  createDesktopShortcut: false,
+  deleteAppDataOnUninstall: false,
+};
 
 /** What this system builds: Apple silicon only on macOS (decision 159), x64 on Linux and Windows. */
 interface PackagingSystem {
@@ -71,7 +83,7 @@ function packagingSystem(): PackagingSystem {
 
 function appConfig(variant: Variant): Configuration {
   return {
-    appId: "io.github.razorjack.digga",
+    appId: APP_ID,
     productName: "Digga",
     directories: { output: variant.output },
     // The server runs from the .ts sources inside app.asar (decision 160); the client is dist/.
@@ -81,7 +93,7 @@ function appConfig(variant: Variant): Configuration {
       "electron/**",
       "src/**",
       "!src/client/**",
-      // The window icon on Linux and Windows.
+      // The window icon on Linux.
       "build/icons/512x512.png",
       // better-sqlite3's sources and the binaries of other systems; this system's prebuild stays.
       "!node_modules/better-sqlite3/{deps,src}/**",
@@ -110,8 +122,9 @@ function appConfig(variant: Variant): Configuration {
       notarize: false,
       gatekeeperAssess: false,
     },
-    win: { icon: path.join(ROOT, "build", "icons", "256x256.png") },
-    nsis: { artifactName: "Digga-${version}.exe" },
+    // Keep resource editing on so the unsigned executable still gets Digga's icon and version.
+    win: { icon: WINDOWS_ICON, signExecutable: false },
+    nsis: WINDOWS_INSTALLER,
     // The desktop entry takes desktopName's name, the window's app ID, so the desktop matches them.
     linux: {
       icon: path.join(ROOT, "build", "icons"),

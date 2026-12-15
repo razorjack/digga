@@ -72,6 +72,7 @@ Check the subtotal, then open the listings on Discogs for shipping, taxes and ch
 
 Look for the Apple silicon `.dmg`, Linux x64 `.AppImage` or Windows x64 `.exe` on
 [GitHub Releases](https://github.com/razorjack/digga/releases).
+The Windows installer is unsigned. [Check the download](docs/GUIDE.md#windows-x64) before running it.
 See the [desktop installation guide](docs/GUIDE.md#install-the-desktop-app) for your system,
 or [run Digga from source](#run-from-source) in a browser or desktop window.
 

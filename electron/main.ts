@@ -24,6 +24,7 @@ import { resolvePaths } from "../src/server/paths.ts";
 import { createSecrets, type SecretEncryption } from "../src/server/secrets.ts";
 import { createServer, type DiggaServer } from "../src/server/server.ts";
 import { type AppDesktop, createDesktop } from "./desktop.ts";
+import { APP_ID } from "./identity.ts";
 import { menuTemplate } from "./menu.ts";
 import { chromeUserAgent } from "./user-agent.ts";
 import { openWindow, secureSession } from "./window.ts";
@@ -40,6 +41,7 @@ declare global {
 
 // The library is in the userData folder by default; Chromium's own files stay out of it.
 app.setPath("sessionData", path.join(app.getPath("userData"), "Chromium"));
+if (process.platform === "win32") app.setAppUserModelId(app.isPackaged ? APP_ID : `${APP_ID}.dev`);
 
 /** A quit during the start stops the server under the loading window, which is no startup error. */
 let quitting = false;
@@ -108,10 +110,12 @@ function showDockIcon(): void {
 /**
  * On Linux the desktop finds the icon in the desktop entry the window's app ID names (package.json's
  * desktopName). An unpackaged run has no entry, nor has an AppImage the desktop has not integrated,
- * so the window carries the icon itself. Windows uses it in development and in the package.
+ * so the window carries the icon itself. On Windows the installer embeds the icon in Digga.exe.
  */
 function windowIcon(): string | undefined {
-  if (process.platform !== "linux" && process.platform !== "win32") return undefined;
+  if (process.platform === "win32" && !app.isPackaged)
+    return fileURLToPath(new URL("../build/icon.ico", import.meta.url));
+  if (process.platform !== "linux") return undefined;
   return fileURLToPath(new URL("../build/icons/512x512.png", import.meta.url));
 }
 

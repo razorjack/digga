@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "description": "Local-first app for exhaustively digging Discogs vinyl by ear.",
+  "homepage": "https://github.com/razorjack/digga",
   "license": "MIT",
+  "author": "Jacek Galanciak",
   "type": "module",
   "main": "electron/main.ts",
   "scripts": {
