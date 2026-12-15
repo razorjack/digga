@@ -14,11 +14,11 @@ export default function globalSetup(): () => void {
   const stats = fs.statfsSync(root);
   const freeBytes = stats.bavail * stats.bsize;
   if (freeBytes < REQUIRED_FREE_BYTES) {
-    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 });
     throw new Error(
       `The end-to-end tests need 2 GiB free in ${os.tmpdir()}; it has ${freeBytes} bytes.`,
     );
   }
   process.env.DIGGA_E2E_ROOT = root;
-  return () => fs.rmSync(root, { recursive: true, force: true });
+  return () => fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 });
 }

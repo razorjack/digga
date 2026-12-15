@@ -80,14 +80,14 @@ export function updateConfig(configFile: string, change: (config: Config) => Con
   saveConfig(configFile, change(loadConfig(configFile)));
 }
 
-async function buildSmall(templates: Templates, environment: DiggaEnvironment): Promise<void> {
-  const dump = writeDump(path.join(templates.root, "fixtures"), smallDump("august"));
+// Each builder gets its own working folder. Windows cannot replace a dump another CLI is reading.
+async function buildSmall(_templates: Templates, environment: DiggaEnvironment): Promise<void> {
+  const dump = writeDump(environment.cwd, smallDump("august"));
   await runDiggaOrThrow(["dump", "load", dump], environment);
 }
 
-/** The bulk catalogue, for paging; its dump shares September's name, so it has a folder of its own. */
-async function buildBulk(templates: Templates, environment: DiggaEnvironment): Promise<void> {
-  const dump = writeDump(path.join(templates.root, "fixtures", "bulk"), bulkDump());
+async function buildBulk(_templates: Templates, environment: DiggaEnvironment): Promise<void> {
+  const dump = writeDump(environment.cwd, bulkDump());
   await runDiggaOrThrow(["dump", "load", dump], environment);
 }
 
