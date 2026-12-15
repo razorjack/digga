@@ -46,6 +46,10 @@ jobs:
             target: macos-arm64
             extension: dmg
             suffix: -arm64
+          - runner: windows-2025
+            target: windows-x64
+            extension: exe
+            suffix: ""
           - runner: ubuntu-24.04
             target: linux-x64
             extension: AppImage
@@ -88,6 +92,12 @@ jobs:
       - name: Package, health-check and test on Linux
         if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" npx vp run e2e:packaged
+
+      - name: Package, health-check and smoke-test on Windows
+        if: runner.os == 'Windows'
+        run: |
+          npm run electron:package
+          npx playwright test --config tests/e2e/playwright.packaged.config.ts --grep @P0
 
       - name: Collect the installer
         env:
@@ -138,12 +148,13 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - name: Check both installers and calculate checksums
+      - name: Check the installers and calculate checksums
         working-directory: artifacts
         run: |
           test -s "Digga-${VERSION}-macos-arm64.dmg"
           test -s "Digga-${VERSION}-linux-x64.AppImage"
-          sha256sum "Digga-${VERSION}-macos-arm64.dmg" "Digga-${VERSION}-linux-x64.AppImage" > SHA256SUMS
+          test -s "Digga-${VERSION}-windows-x64.exe"
+          sha256sum "Digga-${VERSION}-macos-arm64.dmg" "Digga-${VERSION}-linux-x64.AppImage" "Digga-${VERSION}-windows-x64.exe" > SHA256SUMS
 
       - name: Upload to a draft, then publish the complete release
         working-directory: artifacts
@@ -156,5 +167,5 @@ jobs:
           else
             gh release create "$TAG" --verify-tag --draft --title "$TAG" --generate-notes --prerelease="$PRERELEASE"
           fi
-          gh release upload "$TAG" "Digga-${VERSION}-macos-arm64.dmg" "Digga-${VERSION}-linux-x64.AppImage" SHA256SUMS --clobber
+          gh release upload "$TAG" "Digga-${VERSION}-macos-arm64.dmg" "Digga-${VERSION}-linux-x64.AppImage" "Digga-${VERSION}-windows-x64.exe" SHA256SUMS --clobber
           gh release edit "$TAG" --draft=false --prerelease="$PRERELEASE"

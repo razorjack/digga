@@ -5,11 +5,12 @@ Read this when running, changing or debugging the Electron test host. Start with
 contracts, [Electron scenarios](scenarios/electron.md) for coverage, and the product
 [Electron plan](../ELECTRON_PLAN.md) for packaging.
 
-The host runs the shared suite and the Electron-only scenarios on macOS and Linux, on the unpackaged app,
+The host runs the shared suite and Electron scenarios on the unpackaged app,
 `electron/main.ts` from this repository, or on the packaged app's inspectable variant
 ([The packaged app](#the-packaged-app)). It was built on 2026-10-07 after the spike in
-[HISTORY](HISTORY.md#the-electron-spike-electron-unpackaged). Windows waits for its package
-([PLAN](PLAN.md#electron)).
+[HISTORY](HISTORY.md#the-electron-spike-electron-unpackaged). On Windows x64 the release gate
+covers P0. The full suite includes a Unix-only check of open
+files that uses `pgrep` and `lsof`.
 
 ## Running
 
@@ -20,10 +21,10 @@ The host runs the shared suite and the Electron-only scenarios on macOS and Linu
 [playwright.packaged.config.ts](../../tests/e2e/playwright.packaged.config.ts), whose project,
 `electron-packaged`, also sets `electronExecutable` to the inspectable variant's executable. The
 default configuration has only the web project and leaves out `@electron`, so `vp run e2e`,
-`vp run e2e:smoke`, `vp run verify` and ordinary branch CI never start Electron. Branch CI also
-skips Electron's binary download and never packages. The
+the web smoke set and `vp run verify` keep to Chromium. Branch CI also runs ELEC-01 on Windows,
+macOS and Linux without packaging. The
 [release workflow](../ELECTRON_PLAN.md#github-releases) runs the packaged suite on macOS ARM64
-and Linux x64 for version tags.
+and Linux x64 and the packaged P0 tests on Windows x64 for version tags.
 
 ```sh
 vp run e2e:electron                                                                    # build, then every Electron test
@@ -290,12 +291,12 @@ build with the `EnableNodeCliInspectArguments` fuse off cannot be launched by Pl
 all. `vp run electron:package` builds an inspectable variant beside the release build that
 differs only in that fuse (`release/inspectable/`, [ELECTRON_PLAN](../ELECTRON_PLAN.md#packaging)). The fused release build
 gets a smaller check without Playwright, `scripts/electron-health-check.ts`, which
-`vp run electron:package` runs after packaging (decision 163), on the app on macOS and on the
-AppImage on Linux: in a new temp folder, with an environment built from nothing but the display's
-variables, `--user-data-dir`, the mock-keychain switches, the resolver rule,
+`vp run electron:package` runs after packaging (decision 163), on the macOS app, the Linux
+AppImage or the unpacked Windows executable. In a new temp folder, with an isolated environment, `--user-data-dir`, the mock-keychain switches, the resolver rule,
 an empty library and the URLs of fake services it starts, with no preload and no hold, the app
 must write its "listening on" line to `digga.log` and answer `GET /api/health`, and it is then
-stopped with SIGTERM, after which the log must say "stopped" within 15 s. As in the host, an
+stopped by closing the main window on Windows or sending SIGTERM elsewhere. The log must say
+"stopped" within 15 s. As in the host, an
 Electron process still running 10 s after its server stopped is killed, and the check says so;
 at loads around 100 the exit took 4 to 25 s, at low loads under 1.5 s. The script prints the environment and
 the command line first, and refuses to start unless every path lies in the temp folder and every

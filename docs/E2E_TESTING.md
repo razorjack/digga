@@ -65,9 +65,13 @@ is allowed for diagnosis, but a test that passes only on retry fails the run
 ([Runner and configuration](e2e/HARNESS.md#runner-and-configuration)).
 
 The release workflow also packages the app and runs the full packaged Electron suite on macOS
-ARM64 and Linux x64, plus the fused release build's health check. Publication waits for the web
-checks and both package jobs. See [GitHub releases](ELECTRON_PLAN.md#github-releases) for the
-tag format, artifacts and reruns. Ordinary branch CI runs only the web project.
+ARM64 and Linux x64, and the packaged P0 tests on Windows x64. Each platform runs a health
+check on the release build. Publication waits for CI and all three package jobs. See [GitHub releases](ELECTRON_PLAN.md#github-releases) for the
+tag format, artifacts and reruns.
+
+A separate job on Windows x64, macOS ARM64 and Linux x64 runs `npm ci`, builds the client and
+runs ELEC-01 against the unpackaged app. The test opens a temporary SQLite library, checks the
+loopback server and waits for the first record in the window. Linux uses Xvfb.
 
 Burn-ins run locally, never in CI. GitHub gives open-source projects their compute for free,
 and the owner decided on 2026-10-03 not to spend it on repeated runs, so the workflow has no

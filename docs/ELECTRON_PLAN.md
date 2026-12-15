@@ -224,16 +224,18 @@ variant, for the system it runs on, and then the release build's health check,
 
 - the release build: on macOS `release/Digga-<version>-arm64.dmg` and the app in
   `release/mac-arm64/Digga.app`; on Linux `release/Digga-<version>.AppImage`, with the unpacked app
-  in `release/linux-unpacked/` ([Linux](#linux));
+  in `release/linux-unpacked/` ([Linux](#linux)). Windows x64 builds the per-user NSIS installer
+  `release/Digga-<version>.exe` and checks `release/win-unpacked/Digga.exe`;
 - the inspectable variant, which the E2E suite runs on: `release/inspectable/mac-arm64/Digga.app`,
-  with no dmg, or `release/inspectable/linux-unpacked/digga`. It differs from the release build only
+  `release/inspectable/win-unpacked/Digga.exe` or `release/inspectable/linux-unpacked/digga`.
+  It differs from the release build only
   in the inspect-arguments fuse; both have the same `app.asar`.
 
 - **Contents.** `app.asar` holds `package.json` (whose `main` is still `electron/main.ts`),
   `dist/`, `electron/`, `src/` without `src/client/` (the migrations and the shipped style census
-  included, the dump loader in `src/server/dump/` with them), `build/icons/512x512.png` (the Linux window's icon) and the production
+  included, the dump loader in `src/server/dump/` with them), `build/icons/512x512.png` (the Linux and Windows icon) and the production
   dependencies. better-sqlite3 goes without its sources and with only the system's prebuild
-  (`prebuilds/darwin-arm64.node`, `prebuilds/linux-x64.node`), and electron-builder unpacks the
+  (`prebuilds/darwin-arm64.node`, `prebuilds/linux-x64.node`, `prebuilds/win32-x64.node`), and electron-builder unpacks the
   package into `app.asar.unpacked`, since a native module cannot load from an archive. `data/` and
   the tests stay out; a new config starts from the schema defaults.
 - **TypeScript.** The main process, the server and both workers run from the `.ts` files inside
@@ -262,8 +264,8 @@ variant, for the system it runs on, and then the release build's health check,
   `docs/assets/digga-mole-dark.png` with Playwright's Chromium and converts it with `sips` and
   `iconutil`, so the macOS files come from a Mac; on any system it also draws the Linux icons in
   `build/icons/`. An unpackaged run sets `build/icon.png` as its Dock icon, since it is Electron's
-  app otherwise. Of `build/`, only the Linux window's icon is packaged. Linux has its own image and
-  Windows needs one ([below](#icon-on-windows-and-linux)).
+  app otherwise. Windows uses the same artwork. Electron-builder converts the 256 px PNG for the
+  executable and installer, and the window uses the 512 px PNG.
 
 **Gatekeeper.** A downloaded copy carries `com.apple.quarantine`, and Gatekeeper refuses it:
 `spctl --assess --verbose` answers "rejected" for the app (also without the attribute), and
@@ -306,8 +308,10 @@ needs no package metadata (decision 191). electron-builder's rpm and deb targets
 
 [The release workflow](../.github/workflows/release.yml) runs when a tag starting with `v` is
 pushed. It validates the tag, runs the existing CI checks and full web suite, and packages on
-macOS 15 ARM64 and Ubuntu 24.04 x64. Each package must pass its release health check and the
-full E2E suite on the inspectable variant before publication. Linux uses Xvfb and FUSE 2; the
+macOS 15 ARM64, Ubuntu 24.04 x64 and Windows Server 2025 x64. Each platform runs a release
+health check. The inspectable variant runs the full suite on macOS and Linux and the P0 smoke
+tests on Windows. The Windows health check closes the main window through PowerShell so the
+app can stop its server and close SQLite. Linux uses Xvfb and FUSE 2; the
 ephemeral runner allows unprivileged user namespaces for Electron's sandbox. Every test still
 uses a throwaway library and fake services.
 
@@ -330,11 +334,12 @@ and contains:
 
 - `Digga-<version>-macos-arm64.dmg`, ad-hoc signed and not notarized;
 - `Digga-<version>-linux-x64.AppImage`;
-- `SHA256SUMS`, covering both installers.
+- `Digga-<version>-windows-x64.exe`, an unsigned NSIS installer;
+- `SHA256SUMS`, covering all three installers.
 
 Only the publish job has `contents: write`, using GitHub's built-in token. No Apple credentials
 or personal access token are needed. It creates a draft with generated release notes, uploads
-both installers and the checksums, then publishes it. A failed upload leaves a draft that a
+all three installers and the checksums, then publishes it. A failed upload leaves a draft that a
 rerun can finish. A published release is never overwritten; fixes get a new version tag.
 The inspectable variant is for tests only and is not uploaded.
 
@@ -349,13 +354,13 @@ Before the first release:
 - **The owner's checks** on a downloaded copy: the Gatekeeper dialogs and the README's install
   steps, which are a draft until then, and the Keychain prompt after a second build, declined and
   allowed (decision 158).
-- **The first release run** on GitHub's macOS and Linux runners. The version comes from its tag.
+- **The first release run** on GitHub's macOS, Windows and Linux runners. The version comes from its tag.
 - **The ×10 burn-in** of the Electron configuration on a quiet machine ([PLAN](e2e/PLAN.md#electron)).
 
 Later:
 
 - **Other packages:** x64 for Intel Macs (one more target, once a Mac with Rosetta or an Intel
-  Mac can start it), win (nsis, signed only through a free service, if one qualifies), Linux on
+  Mac can start it), Windows code signing if a free service qualifies, Linux on
   arm64, and rpm and deb beside the AppImage once `package.json` names a homepage and an author
   with an email address, each with its better-sqlite3 prebuild, checked to load in the packaged
   app, and the E2E suite on each. Node does not strip types from files under `node_modules`, which
@@ -429,7 +434,7 @@ masks or shadows app icons, so the same image there would make Digga about a fif
 its neighbours, with a shadow no other icon has. `scripts/make-icon.ts` draws a second master
 for Linux from the same layers (dark ground, flyer-yellow disc, the mole from the waist up, the
 grain, the rim), scaled with the plate, and writes `build/icons/` from it with Chromium. Windows
-still needs its own master and files.
+currently shares this master. A Windows-specific version could use the smaller margins below.
 
 - **Keep the plate.** Neither platform prescribes a shape, and an icon cut to the mole's outline
   is a common choice there. Digga's mole is dark, so without the dark ground and the yellow disc
@@ -447,9 +452,9 @@ still needs its own master and files.
   `build/icons/`, named by size (`512x512.png`) as electron-builder's `linux.icon` takes them; it
   writes the `.desktop` entry, and an AppImage uses the largest.
 - **Unpackaged runs.** On Linux, and on Windows before packaging, the window and the taskbar show
-  Electron's icon unless the `BrowserWindow` gets an `icon`. On Linux `unpackagedWindowIcon()` in
+  Electron's icon unless the `BrowserWindow` gets an `icon`. On both systems `windowIcon()` in
   `electron/main.ts`, the counterpart of `showDockIcon()`, gives it `build/icons/512x512.png`;
-  KWin shows it under Wayland too. A packaged app takes its icon from its desktop entry, which the
+  KWin shows it under Wayland too. A packaged Linux app takes its icon from its desktop entry, which the
   window's app ID names: Electron uses `package.json`'s `desktopName`,
   `io.github.razorjack.digga.desktop`, so the ID is `io.github.razorjack.digga`, and the entry has
   that name. Without it the ID was `Digga`, which no entry has, and KWin drew its generic icon.
