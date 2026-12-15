@@ -1,0 +1,2 @@
+# Match the formatter and fixtures even when Git for Windows enables core.autocrlf.
+* text=auto eol=lf
