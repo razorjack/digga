@@ -21,8 +21,8 @@ files that uses `pgrep` and `lsof`.
 [playwright.packaged.config.ts](../../tests/e2e/playwright.packaged.config.ts), whose project,
 `electron-packaged`, also sets `electronExecutable` to the inspectable variant's executable. The
 default configuration has only the web project and leaves out `@electron`, so `vp run e2e`,
-the web smoke set and `vp run verify` keep to Chromium. Branch CI also runs ELEC-01 on Windows,
-macOS and Linux without packaging. The
+the web smoke set and `vp run verify` keep to Chromium. Branch CI runs the unpackaged P0 tests
+on Windows and ELEC-01 on macOS and Linux. The
 [release workflow](../ELECTRON_PLAN.md#github-releases) runs the packaged suite on macOS ARM64
 and Linux x64 and the packaged P0 tests on Windows x64 for version tags.
 

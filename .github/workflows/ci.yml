@@ -96,12 +96,20 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run build
-      # Download Electron before the test's startup timeout begins.
-      - run: node -e "require('electron')"
+      - name: Run unit tests on Windows
+        if: runner.os == 'Windows'
+        run: npx.cmd vp test
+      - name: Exercise the desktop app from PowerShell
+        if: runner.os == 'Windows'
+        run: npm.cmd run e2e:electron:smoke
+
       - name: Check SQLite, the local server and the Electron window
+        if: runner.os != 'Windows'
         shell: bash
         run: |
+          npm run build
+          # Fetch Electron before the startup timeout begins.
+          node -e "require('electron')"
           display=()
           if [[ "$RUNNER_OS" == Linux ]]; then
             display=(xvfb-run -a)

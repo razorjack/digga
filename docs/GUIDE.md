@@ -247,6 +247,9 @@ The temporary library lasts across launches in this terminal. Close the window a
 `npm.cmd run electron:dev` again after changes. Open a new terminal to use your usual library.
 The first launch needs an internet connection to download Electron.
 
+To check the desktop app without using your library, run `npm.cmd run e2e:electron:smoke`.
+The test windows open and close automatically with fake services and disposable data.
+
 - For `EBADDEVENGINES`, check that npm is at least 11.16.0 and still on the 11.x line. If needed,
   run `npm.cmd install -g npm@11.16.0` from your home folder and check `npm.cmd --version` again.
 - If installation tries to compile `better-sqlite3`, check the npm version and that you are in the

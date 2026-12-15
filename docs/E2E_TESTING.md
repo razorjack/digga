@@ -69,9 +69,11 @@ ARM64 and Linux x64, and the packaged P0 tests on Windows x64. Each platform run
 check on the release build. Publication waits for CI and all three package jobs. See [GitHub releases](ELECTRON_PLAN.md#github-releases) for the
 tag format, artifacts and reruns.
 
-A separate job on Windows x64, macOS ARM64 and Linux x64 runs `npm ci`, builds the client and
-runs ELEC-01 against the unpackaged app. The test opens a temporary SQLite library, checks the
-loopback server and waits for the first record in the window. Linux uses Xvfb.
+The desktop jobs start with `npm ci`. Windows x64 runs the unit suite and
+`npm.cmd run e2e:electron:smoke` in PowerShell. This builds the client and runs the unpackaged
+Electron P0 tests with two workers. On macOS ARM64 and Linux x64 the desktop check runs ELEC-01
+alone. It opens a temporary SQLite library, checks the loopback server and waits for the first
+record in the window. Linux uses Xvfb.
 
 Burn-ins run locally, never in CI. GitHub gives open-source projects their compute for free,
 and the owner decided on 2026-10-03 not to spend it on repeated runs, so the workflow has no
