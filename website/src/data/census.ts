@@ -1,7 +1,7 @@
 import census from "../../../src/server/style-census.json";
 import type { StyleYears } from "./depth.ts";
 
-/** The style census Digga ships (docs/STYLE_CENSUS.md), cut down to what the chart draws. */
+/** The style census Digga ships (docs/development/census.md), cut down to what the chart draws. */
 
 /** Every style with a dated release, by name. */
 export const STYLES: StyleYears[] = census.styles.flatMap((style) =>

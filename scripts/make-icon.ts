@@ -1,7 +1,7 @@
 /**
  * Draws the app icon from the mole (docs/assets/digga-mole-dark.png): the mole from the waist up in
  * front of a flyer-yellow disc, on the app's dark ground with its grain. Three masters share these
- * layers (docs/ELECTRON_PLAN.md#icon-on-windows-and-linux). Playwright's Chromium draws and scales
+ * layers (docs/development/desktop.md#icon-on-windows-and-linux). Playwright's Chromium draws and scales
  * them. Pass --windows to write only build/icon.ico. By default also write build/icons/ for Linux.
  * On macOS it also writes build/icon.icns, which the package uses, and
  * build/icon.png, the Dock icon of an unpackaged run, converted with sips and iconutil.

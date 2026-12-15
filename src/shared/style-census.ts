@@ -3,7 +3,7 @@ import { z } from "zod";
 /**
  * How many releases each Discogs style has, per year, in one releases dump. Every complete load
  * counts it; before the first load the setup reads the census shipped with Digga
- * (docs/STYLE_CENSUS.md).
+ * (docs/development/census.md).
  */
 const count = z.number().int().nonnegative();
 

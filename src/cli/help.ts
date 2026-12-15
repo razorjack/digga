@@ -15,13 +15,13 @@ Commands:
       --labels FILE         Add the label ids in FILE (one per line) to the coverage pass
       --artists FILE        Add the artist ids in FILE to the coverage pass
   dump census <file>        Count releases per style and year in a dump, for the setup's style
-                            picker; writes the census shipped with Digga (docs/STYLE_CENSUS.md)
+                            picker. Writes the census shipped with Digga (docs/development/census.md)
       --out FILE            Write it elsewhere
-  import collection         Seed verdicts from your Discogs collection
-  import wantlist           Seed verdicts from your Discogs wantlist
-  import list               Mark the releases on your Discogs Maybe list as maybe
+  import collection         Import your Discogs collection
+  import wantlist           Import your Discogs wantlist
+  import list               Import your Discogs Maybe list
       --list ID             Another list than discogs.maybeListId
-  import seller <username>  Read what a seller has for sale, to dig only that (F in Triage)
+  import seller <username>  Import a seller's inventory for Shop and / in Triage
   stats                     Print universe size, verdict counts, remaining and ETA
   backup                    Copy the database and write the decisions backup into the backups folder
                             now (serve does both once a day)

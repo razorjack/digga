@@ -1,5 +1,5 @@
 /**
- * Packages the app (docs/ELECTRON_PLAN.md#packaging) from dist/ and the sources, for the system it
+ * Packages the app (docs/development/desktop.md#packaging) from dist/ and the sources, for the system it
  * runs on, in two variants: the release build in release/, a dmg on macOS and an AppImage on
  * Linux or an NSIS installer on Windows, and the inspectable variant in release/inspectable/
  * for the E2E suite. Run it through `vp run electron:package`, which builds the client first.

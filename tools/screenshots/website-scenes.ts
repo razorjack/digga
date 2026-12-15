@@ -44,7 +44,7 @@ import { GRAIL_NOTE, recordOf, SELLER_FINDS } from "./website-catalogue.ts";
 import { around, type Rect } from "./website-picture.ts";
 
 /**
- * The website's scenes (docs/SCREENSHOTS.md). Each shows a state of the app and answers with the
+ * The website's scenes (docs/development/screenshots.md). Each shows a state of the app and answers with the
  * part of the window its close-up shows. They run in this order, each from the page the one
  * before it left, and the same way in both color schemes.
  */

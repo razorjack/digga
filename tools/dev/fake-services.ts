@@ -27,7 +27,7 @@ import type { DumpCheckpoint, DumpFile } from "../../tests/e2e/fixtures/dump.ts"
 
 /**
  * Stand-ins for the Discogs API, YouTube's oEmbed and data.discogs.com on one loopback port
- * (docs/E2E_TESTING.md, "The fake services"). The end-to-end harness starts one per test, on the
+ * (docs/e2e/FIXTURES.md#the-fake-services). The end-to-end harness starts one per test, on the
  * only port its network guard lets Digga reach, so its state, request log and faults belong to
  * that test. Run as a program, it serves the same fakes for a rehearsal by hand, with a dump
  * from disk; see USAGE below. The README screenshots (tools/screenshots/) start them with a

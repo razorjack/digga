@@ -1,40 +1,19 @@
-# Shopping [`small-account`, fake Discogs token]
+# Shopping
 
-Follow the [E2E rules](../../E2E_TESTING.md) and [authoring guidance](../AUTHORING.md).
-The product behavior is described in [Shopping](../../SHOPPING.md).
+Use `small-account` and a fake token. Add the seller’s pressing to the
+wantlist through the public API. See [the shopping guide](../../user/shopping.md)
+for how copies and prices differ from record verdicts.
 
-## SHOP-01
-
-Priority: **P0**. Target: web and Electron.
-
-Start with the imported account's wants and add the shopkeeper's pressing through the public API.
-Discover **Shop my wants** in Twelves, read the seller through the visible form, and verify two
-matching copies. `S`, `Page Up` and `Page Down` browse them without changing either decision.
-Shortlist both, then use the second pass to keep one, remove the other and undo.
-Verify the currency subtotal, accessible controls, listing handoff, and persistence after relaunch.
-An axe scan covers the selected shortlist view.
-
-## SHOP-02
-
-Priority: **P1**. Target: web and Electron.
-
-With the seller already read, open Shop with its toolbar key and choose the seller. Play a matched
-copy with Space. Abort one shopping write: the error is visible, the copy stays selected, and the
-shortlist stays unchanged. Retry successfully and verify that no Triage verdict was posted.
-
-## SHOP-03
-
-Priority: **P1**. Target: web and Electron.
-
-Open the seller's wanted pressing with a track that has no cached video. Refresh audio with `P`.
-The track becomes playable using the video now listed by fake Discogs; selecting it starts that
-video. The selected listing and shortlist stay unchanged. The public release API retains the link.
+| Scenario                                            | Priority | Expected behavior                                                                                                                                                                                                                 |
+| --------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [SHOP-01](../../../tests/e2e/specs/shopping.e2e.ts) | P0       | Open Shop from Twelves and load the seller. Browse two matching copies without deciding, shortlist both, then keep one, remove the other and undo. Check subtotal, accessibility, listing handoff and persistence after relaunch. |
+| [SHOP-02](../../../tests/e2e/specs/shopping.e2e.ts) | P1       | Open a saved seller by keyboard and play a copy. Abort one save. The error appears, selection and shortlist stay unchanged and retry succeeds without posting a Triage verdict.                                                   |
+| [SHOP-03](../../../tests/e2e/specs/shopping.e2e.ts) | P1       | Refresh missing audio with `P`. Play the newly available video, verify the release API retained the link and check that selection and shortlist stayed unchanged.                                                                 |
 
 ## Completion contracts
 
-A shopping action completes when its PUT response body finishes and Shopping review returns to
-`aria-busy="false"`. A failed save leaves the current listing selected and announces the error in
-the pre-existing alert. A shop read completes when the import job ends and its queue appears.
-Relaunch assertions read the saved shortlist through both the UI and the public shopping API.
-Audio refresh completes when its POST response finishes and the Refresh audio button returns to
-`aria-busy="false"`; track playback is checked through `aria-current` and the fake player's audio.
+Wait for the import job to finish and the shop queue to appear. A decision ends
+after the PUT body finishes and the review area returns to `aria-busy="false"`.
+Check failed saves in the existing alert. For audio refresh, wait for the POST
+and the button’s busy state to clear, then check the current track and audible
+fake video. After relaunch check the shortlist in the UI and shopping API.

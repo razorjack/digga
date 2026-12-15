@@ -20,7 +20,7 @@ import { captureWebsite } from "./website.ts";
 import { WEBSITE_SCENES } from "./website-scenes.ts";
 
 /**
- * Takes the README's and the website's screenshots in the Electron app (docs/SCREENSHOTS.md):
+ * Takes the README's and the website's screenshots in the Electron app (docs/development/screenshots.md):
  * builds the client and the libraries in a temp folder, runs the app against fake Discogs
  * services, and writes the pictures once every scene asked for is captured.
  */

@@ -2,7 +2,7 @@ import { defineConfig, type ReporterDescription } from "@playwright/test";
 import { HOST_RESOLVER_RULES } from "./support/browser-guard.ts";
 
 /**
- * The end-to-end suite (docs/E2E_TESTING.md). Run it through `vp run e2e`, which builds the client
+ * The end-to-end suite (docs/e2e/README.md). Run it through `vp run e2e`, which builds the client
  * first: the server serves dist/, so the tests exercise the bundle a user runs.
  */
 

@@ -4,7 +4,7 @@ import { type StyleCensus, StyleCensusSchema } from "../shared/style-census.ts";
 import type { Db } from "./db/db.ts";
 import { getStoredStyleCensus } from "./db/style-census.ts";
 
-/** The census shipped with Digga, written by `digga dump census` (docs/STYLE_CENSUS.md). */
+/** The census shipped with Digga, written by `digga dump census` (docs/development/census.md). */
 export const SHIPPED_CENSUS_FILE = fileURLToPath(new URL("./style-census.json", import.meta.url));
 
 let shipped: StyleCensus | null = null;

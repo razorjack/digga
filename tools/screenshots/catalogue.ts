@@ -30,7 +30,7 @@ import {
 } from "./records.ts";
 
 /**
- * The catalogue and the Discogs accounts behind the README screenshots (docs/SCREENSHOTS.md): the
+ * The catalogue and the Discogs accounts behind the README screenshots (docs/development/screenshots.md): the
  * real records in records.ts, and generated releases that give the counts and the setup's chart
  * a realistic size. The generated releases are fictional, on labels no screenshot shows, and
  * their videos are placeholders that the screenshots never play.

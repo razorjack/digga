@@ -80,7 +80,7 @@ function runningPart(job: DumpJob): RunningPart {
   return { kind: "download", progress: job.progress };
 }
 
-/** Discogs answers a range request with the whole file (docs/FIRST_RUN.md), so nothing is kept. */
+/** Discogs returns the whole file for a range request. See docs/development/integrations.md#monthly-catalogue. */
 function downloadLoss(progress: DumpDownloadProgress | null): string {
   const resume = "You’ll need to download the whole file again.";
   const received = progress?.receivedBytes ?? 0;

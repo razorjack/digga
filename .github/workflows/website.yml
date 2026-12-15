@@ -1,6 +1,6 @@
 name: Website
 
-# Publishes website/ to GitHub Pages (docs/WEBSITE.md). Run by hand: the page offers the latest
+# Publishes website/ to GitHub Pages (docs/development/website.md). Run by hand: the page offers the latest
 # release, so a push to master must not put it ahead of one.
 on:
   workflow_dispatch:

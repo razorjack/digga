@@ -21,7 +21,7 @@ import {
 } from "./records.ts";
 
 /**
- * What the website's screenshots show (docs/SCREENSHOTS.md): the README's records, and from
+ * What the website's screenshots show (docs/development/screenshots.md): the README's records, and from
  * website-catalogue.json Moving Shadow's vinyl of 1998 to 2002 and singles on labels near it,
  * as the Discogs dump of 1 December 2026 lists them. Their release ids are local. The account, its
  * decisions and notes, and the seller's copies and prices are examples.

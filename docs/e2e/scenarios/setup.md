@@ -1,320 +1,62 @@
-# First run (`#/setup`) [`empty`, fake data.discogs.com serving the bulk dump]
-
-Read this when working on first run coverage. Follow the [E2E rules](../../E2E_TESTING.md#rules-for-agents-writing-e2e-tests)
-and [authoring guidance](../AUTHORING.md). [Scenario conventions and other families](README.md).
-
-## SETUP-01
-
-Priority: **P0**.
-
-The first run from the default config: fetch, connect with `e2e-token-dj`, keep the suggested
-styles, fill the crate; with the transfer held at `600-to-dig` and its count shown, "Start digging" opens Triage on a
-record; the first verdict is in `/api/export/decisions.json`. Triage reads its queue again when it
-is shown (decision 112). A second test pauses the clock before the picks are saved, which keeps
-Triage from looking again at the end of its queue, and opens Triage with `V` then `1` at `100-to-dig`: it
-shows a record
-
-## SETUP-02
-
-Priority: **P1**.
-
-An empty library opens `#/setup/catalogue`; the toolbar has no links; `V` and `,` do
-nothing; the step list marks step 1; the title is "Get the catalogue – Digga setup"
-
-## SETUP-03
-
-Priority: **P1**.
-
-Step 1 shows the dump's date, listed size, folder and free space; the fake logged no download before
-the button
-
-## SETUP-04
-
-Priority: **P1**.
-
-data.discogs.com answers `503` for every request (fake `set({ unavailableStatus: 503 })`): step 1
-reads "Digga can't get the list of catalogue files: … 503. Check your internet connection, or try
-again later." with Try again and no Download; once the fake recovers, Try again shows the dump
-and enables Download
-
-## SETUP-05
-
-Priority: **P1**.
-
-The listing says 900 TB, set before the page opens: an alert, in the page before its text, with the
-space needed (the size and 1 GB to spare), the folder and `DIGGA_DUMPS_DIR`; Download is disabled;
-"Check again" reads the setup again and still finds too little
-
-## SETUP-06
-
-Priority: **P1**.
-
-The dump is already in the dumps folder (the listed September dump in `diggaOptions.dumpFiles`):
-step 1 says "Digga has the 1 September 2026 catalogue already", and Continue moves on without a
-download. Until the setup's steps 1 to 3 slice the setup opened step 2 instead (see its results)
-
-## SETUP-07
-
-Priority: **P1**.
-
-Enter starts the download; the download strip shows on steps 2 and 3 with a `<progress>`; the step
-is in the address; a reload stays on it; the step's Back goes a step back, to step 1 with "The
-catalogue is downloading."; the fake sent one transfer over the reloads. The browser's Back is
-SHELL-10
-
-## SETUP-08
-
-Priority: **P1**.
-
-A token Discogs accepts: "Connected as dj: 1 in your collection, 2 wants." in a status region that
-was in the page before; the username is adopted (`/api/settings`); the currency comes from the
-profile (GBP, not the default EUR), and Continue without the imports saves it
-
-## SETUP-09
-
-Priority: **P1**.
-
-`e2e-token-refused`: the step's alert, in the page before its text, shows Discogs' refusal; nothing
-is saved, the username stays empty; the field has `aria-invalid` and references the alert after its
-hint until it is edited (markup item 3)
-
-## SETUP-10
-
-Priority: **P2**.
-
-"No token? Use your username": the public profile is read (one `GET /users/dj` without a token);
-the collection and wantlist are imported by username; a later want stays in Digga, its push fails
-with the declared `400` ("Set your Discogs token in Settings first") and is not tried again (a
-refusal will not pass later, `mayPassLater` in `triage/session.svelte.ts`: one push request after
-the clock has run past the first retry delay, and nothing reaches the fake's wantlist); the slip
-says "Saved in Digga, but not on your Discogs wantlist.", the flash "Could not add <artist> –
-<title> to your Discogs wantlist: Set your Discogs token in Settings first. In Twelves, select the
-record and press A to retry.", and
-Twelves marks it "not on your Discogs wantlist" on the Want shelf, which counts 1 such record
-
-## SETUP-11
-
-Priority: **P1**.
-
-Skip moves to step 3 with nothing connected: no suggestions and no picks, no Discogs request and no
-import job
-
-## SETUP-12
-
-Retired: the browser history import was removed (decision 171 in `docs/DECISIONS.md`).
-
-## SETUP-13
-
-Priority: **P1**.
-
-Continue starts the collection and wantlist imports as jobs and moves on at once: with the wantlist
-page held at the fake, step 3 shows while that import runs; released, both end `done`, and the fake
-logged one page of each for `dj`
-
-## SETUP-14
-
-Priority: **P1**.
-
-Step 3 with imports: the account's styles that the census knows are picked ("try Drum n Bass";
-the fixture's Techstep is not a Discogs style); with 3 imported releases the years default to the
-middle 80% of the census's releases for the picks; the estimate is a `status` line with the census's
-count
-
-## SETUP-15
-
-Priority: **P1**.
-
-Style picker: "jung" then Enter picks Jungle; "Related styles" adds Drum n Bass; "Remove Jungle"
-removes it; a genre opens as `<details>` with its styles as checkboxes (Electronic: Drum n Bass
-checked, Breakbeat picked); Vinyl only changes the estimate; the load-years disclosure shows the
-span widened by 3 years each side, and a change shows in its summary
-
-## SETUP-16
-
-Priority: **P1**.
-
-Validation: with no style, Fill the crate sends nothing, and the search field gets `aria-invalid`
-and references "Pick at least one style" after its hint until a style is picked (markup item 3);
-"from" is capped by "to" (`max`), and a "from" past it blocks the submit
-
-## SETUP-17
-
-Priority: **P1**.
-
-"Fill the crate" saves styles, years, formats and load years (read back through
-`/api/settings`), and starts the load
-
-## SETUP-18
-
-Priority: **P1**.
-
-Held at `100-to-dig`, once its count shows: the Download and Read `<progress>` rows have values,
-releases kept and records to dig are counted, "Just pulled" names a release; the header shows
-"loading N%" and the page keys work again
-
-## SETUP-19
-
-Priority: **P1**.
-
-Held at `100-to-dig`: the records to dig reach the checkpoint's count while the download is held, so
-the load read the growing file. The SETUP-18/19 test keeps these observations in a named
-SETUP-19 step after the visible count: `/api/stats` agrees, the sent bytes equal the checkpoint,
-both download and load jobs are running, and `/api/dumps` lists no completed file
-
-## SETUP-20
-
-Priority: **P2**.
-
-Imports slower than the load's start (the wantlist pages held at the fake): "Importing your
-collection and wantlist. Wait for the import to include more releases from the same artists and
-labels." and
-"Start loading now", with no load job yet; "Start loading now" starts the load while the
-wantlist import still runs, and once released the imports end `done` and the catalogue is in
-
-## SETUP-21
-
-Priority: **P1**.
-
-Held at `100-to-dig`: "Start digging" is disabled and "ready at 500 records" shows; released to
-`600-to-dig`: enabled once its count shows; Enter and the button open Triage
-(the page; SETUP-01 checks its first record). `V` then `1` opens Triage, which works during the load
-whatever the count (`docs/FIRST_RUN.md`)
-
-## SETUP-22
-
-Retired: the practice round was removed (decision 149 in `docs/DECISIONS.md`).
-
-## SETUP-23
-
-Priority: **P1**.
-
-The load finishes: the "ready to dig" stamp and the `h1` "The catalogue is in: …", which names the
-crate's region (markup item 1); the header status says "The catalogue is in: …" once, the indicator
-goes. "Delete file" with its request aborted shows the reason in the crate's alert, in the page
-before its text (markup item 4); again, it deletes the dump (`/api/dumps` is empty), says "Catalogue
-file deleted. Your library is unchanged." and clears the alert
-
-## SETUP-24
-
-Priority: **P1**.
-
-Picks made by hand (Drum n Bass and Jungle, 1997–2003, Vinyl only off), the crate held at
-`100-to-dig`, one record judged in Triage: "Change your picks" cancels the load and returns to step
-3 with those picks and no suggestion; releases the load added without a verdict are gone, the judged
-release and its verdict stay; a reload then opens the load's screen with "The catalogue stopped
-loading", whose "Change your picks" brings back the same picks
-
-## SETUP-25
-
-Priority: **P1**.
-
-The download drops its connection where the transfer is held at `100-to-dig`, once every byte sent
-is on disk. Under the load: the crate's alert, in the page before its text, reads "The download
-stopped at 6 KB of 79 KB: reason. Discogs downloads can't be resumed." with "Start
-again" and "Change your picks"; the 100 records loaded stay, and Triage digs them; "Start again"
-downloads and loads to READY TO DIG. On steps 2 and 3: the same sentence at the foot instead of the
-strip; "Start again" brings the strip back, and "Fill the crate" after a stop downloads again before
-the load starts
-
-## SETUP-26
-
-Priority: **P2**.
-
-Wrong checksum (fake `set({ wrongChecksums })`), the first transfer held at `100-to-dig` while the
-load reads it, then the second (`holdAt(name, { transfer: 2 })`). Once: the crate's alert, in the
-page before its text, reads "The file didn’t match the Discogs checksum. Downloading it again…"; the
-load that read the rejected file fails with that reason, a
-second load reads the new download, and the catalogue is in after two transfers. Twice: "The file
-failed the Discogs checksum twice. Check your connection and start again." with "Start again", which
-downloads a third time
-
-## SETUP-27
-
-Priority: **P1**.
-
-A crash during the load (`relaunch({ crash: true })`), the first transfer held at `100-to-dig`: the
-download and the load are marked failed as interrupted; the crate says "The catalogue stopped
-loading when Digga closed." (docs/FIRST_RUN.md, "Failure and resume"; it said "…: interrupted."
-until this scenario was built) and offers Load again, which downloads again (two transfers) and
-reads the dump from the start: the new load scans all 1,500 releases
-
-## SETUP-28
-
-Priority: **P1**.
-
-A new page resumes at the first step not done: step 1 before anything is fetched, whatever the
-address asks; step 2 while the catalogue comes, or step 3 when the address asks; the account a
-username connected comes back on step 2; with the picks confirmed and the load waiting for the
-imports (the wantlist page held at the fake), step 3 with those picks; the load's screen once a load
-exists. With a saved token and the wantlist page held, a new page opens step 2 at once: the account
-reads "Checking your Discogs account…" without the token field while `/oauth/identity` waits
-behind the held page, and "Connected as dj" once the page is released. A catalogue that was in the
-dumps folder before any download is SETUP-06
-
-## SETUP-29
-
-Priority: **P2**.
-
-Picks that match nothing (Jungle, which the all-Drum n Bass bulk catalogue lacks), the transfer held
-at `100-to-dig` until the crate shows: once the load ends having kept nothing, the crate's heading
-is "Nothing in the catalogue matches these picks" with "Change your picks", and neither "Start
-digging" nor "ready at 500 records"; "Change your picks" returns to step 3 with Jungle picked; Drum
-n Bass then loads to READY TO DIG
-
-## SETUP-30
-
-Priority: **P1**.
-
-A library with a finished load never shows the setup; `#/setup` goes to Triage [`small`]
-
-## SETUP-31
-
-Priority: **P1**.
-
-Digging during the load, held at `100-to-dig`, with Drum n Bass from 1998 alone picked, so 18
-records are to dig: once N has passed them, the end of the queue says "You’re caught up."; the clock
-paused, the transfer released to `600-to-dig`, and `/api/stats` counting
-its 108 records to dig, `runFor(10_000)` makes Triage look again and a record not passed shows
-
-## SETUP-32
-
-Priority: **P2**.
-
-The listing says 2 MB and the transfer's `Content-Length` 900 TB (`set({ contentLength })`): the
-download job fails for lack of space before it writes a byte, and step 2 says "The download stopped:
-The catalogue needs … of free space in …, including 1 GB to spare. The disk has … free." in an alert that was in the page
-before; the dumps folder stays empty
-
-## SETUP-33
-
-Priority: **P1**.
-
-A load that finishes with fewer than 500 records to dig enables "Start digging": Drum n Bass from
-1998 alone keeps 305 of the bulk records to dig, and "ready at 500 records" does not show
-
-## SETUP-34
-
-Priority: **P1**.
-
-Step 2's "No token? Use your username" with a name the fake Discogs does not know: `GET
-/api/discogs/profile?username=…` answers 404, the alert and the username field say "No Discogs user
-named …" (`aria-invalid`), no account shows, and no `PUT /api/settings` was sent, so the saved
-username stays empty
+# First run
+
+Use the `empty` template and set the online listing before opening the app.
+[Dump checkpoints](../FIXTURES.md#dump-checkpoints) hold the loader at a known
+point while the test checks state. See [setup access](../../development/architecture.md#first-run)
+for the difference between navigation and the **Start digging** button.
+
+## Catalogue and connection
+
+| Scenario                                                  | Priority | Expected behavior                                                                                                                     |
+| --------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [SETUP-01](../../../tests/e2e/specs/setup.e2e.ts)         | P0       | Complete setup from defaults and save a verdict. During loading, `V` then `1` uses the records already counted.                       |
+| [SETUP-02](../../../tests/e2e/specs/setup-steps.e2e.ts)   | P1       | An empty library opens step one with no page navigation.                                                                              |
+| [SETUP-03](../../../tests/e2e/specs/setup-steps.e2e.ts)   | P1       | Show the date, estimated size, destination and free space before downloading.                                                         |
+| [SETUP-04](../../../tests/e2e/specs/setup-steps.e2e.ts)   | P1       | Fail the listing request. Explain the problem and recover on Try again.                                                               |
+| [SETUP-05](../../../tests/e2e/specs/setup-steps.e2e.ts)   | P1       | A listing larger than free space disables download and explains how to free space. A fixed dumps directory prevents folder selection. |
+| [SETUP-06](../../../tests/e2e/specs/setup-steps.e2e.ts)   | P1       | Reuse a complete local file without requesting another transfer.                                                                      |
+| [SETUP-07](../../../tests/e2e/specs/setup-steps.e2e.ts)   | P1       | The download continues behind steps two and three. Reload and back navigation preserve the step.                                      |
+| [SETUP-08](../../../tests/e2e/specs/setup-discogs.e2e.ts) | P1       | A valid token shows the owner, collection and wantlist sizes and currency.                                                            |
+| [SETUP-09](../../../tests/e2e/specs/setup-discogs.e2e.ts) | P1       | A refused token stays unsaved. Its field error persists until editing resumes.                                                        |
+| [SETUP-10](../../../tests/e2e/specs/setup-discogs.e2e.ts) | P2       | With only a username, a want stays local. The push fails once and Twelves shows the missing want.                                     |
+| [SETUP-11](../../../tests/e2e/specs/setup-steps.e2e.ts)   | P1       | Skip the connection. The style step has no account suggestions.                                                                       |
+| [SETUP-13](../../../tests/e2e/specs/setup-discogs.e2e.ts) | P1       | Continue starts both imports and opens the style picker while they run.                                                               |
+| [SETUP-34](../../../tests/e2e/specs/setup-discogs.e2e.ts) | P1       | A nonexistent username produces a field error and stays unsaved.                                                                      |
+
+## Selection and loading
+
+| Scenario                                                  | Priority | Expected behavior                                                                                               |
+| --------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
+| [SETUP-14](../../../tests/e2e/specs/setup-discogs.e2e.ts) | P1       | Completed imports suggest the account’s styles, year range and estimate.                                        |
+| [SETUP-15](../../../tests/e2e/specs/setup-steps.e2e.ts)   | P1       | Search, add and remove styles. Check related suggestions, vinyl counts and the wider load range.                |
+| [SETUP-16](../../../tests/e2e/specs/setup-steps.e2e.ts)   | P1       | Missing styles and reversed years prevent loading. Associate the problem with the invalid field.                |
+| [SETUP-17](../../../tests/e2e/specs/setup-steps.e2e.ts)   | P1       | Save styles, years, formats and load years before starting a load. Read the choices back through settings.      |
+| [SETUP-18](../../../tests/e2e/specs/setup.e2e.ts)         | P1       | Hold at `100-to-dig`. Show both progress values, committed counts, latest release and header progress.          |
+| [SETUP-19](../../../tests/e2e/specs/setup.e2e.ts)         | P1       | With the transfer still held, statistics agree with the checkpoint. Both jobs run and no completed dump exists. |
+| [SETUP-20](../../../tests/e2e/specs/setup-discogs.e2e.ts) | P2       | Hold the wantlist import. The load waits unless the user chooses Start loading now.                             |
+| [SETUP-21](../../../tests/e2e/specs/setup.e2e.ts)         | P1       | Below 500 records, keep Start digging disabled during loading. Page navigation still works.                     |
+| [SETUP-23](../../../tests/e2e/specs/setup.e2e.ts)         | P1       | A finished load updates the heading and announces completion once. Offer deletion of the downloaded file.       |
+| [SETUP-24](../../../tests/e2e/specs/setup.e2e.ts)         | P1       | Change your picks stops the load and preserves decisions. Reopen the picker with the saved choices.             |
+| [SETUP-29](../../../tests/e2e/specs/setup.e2e.ts)         | P2       | When no records match, offer to change the selection.                                                           |
+| [SETUP-30](../../../tests/e2e/specs/setup-steps.e2e.ts)   | P1       | A library with a finished load opens Triage even at the setup URL.                                              |
+| [SETUP-31](../../../tests/e2e/specs/setup.e2e.ts)         | P1       | Exhaust the available batch during loading. Show the next record when more arrive.                              |
+| [SETUP-33](../../../tests/e2e/specs/setup.e2e.ts)         | P1       | A completed selection with fewer than 500 records enables Start digging.                                        |
+
+## Failure and resume
+
+| Scenario                                                  | Priority | Expected behavior                                                                                                                                          |
+| --------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [SETUP-25](../../../tests/e2e/specs/setup.e2e.ts)         | P1       | Interrupt the transfer before and during loading. Show where it stopped, keep committed work and restart the download.                                     |
+| [SETUP-26](../../../tests/e2e/specs/setup.e2e.ts)         | P2       | Return a bad checksum while a load holds the partial file. Retry once automatically and reread the replacement. After two mismatches require a user retry. |
+| [SETUP-27](../../../tests/e2e/specs/setup.e2e.ts)         | P1       | Quit during loading. Load again starts at the beginning.                                                                                                   |
+| [SETUP-28](../../../tests/e2e/specs/setup-discogs.e2e.ts) | P1       | Reopen at the first unfinished step with the saved account and picks. A held import must not block opening.                                                |
+| [SETUP-32](../../../tests/e2e/specs/setup-steps.e2e.ts)   | P2       | If the download itself detects insufficient space, fail before writing bytes and explain why.                                                              |
 
 ## Completion contracts
 
-- The setup's actions end the same way (`pages/setup.ts`). A step change ends once the address,
-  the step list's `aria-current="step"` and the step's heading show the new step. Download ends once
-  `POST /api/jobs/dump-download` has answered and step 2 shows; Continue on step 2 once a
-  `POST /api/jobs/import/<kind>` has answered for each import it starts and step 3 shows; Connect
-  once `PUT /api/discogs/token` and the `GET /api/discogs/profile` after it have answered and
-  Continue is enabled again, which happens only when the step's work, the settings read included,
-  is done; a refused token once the `PUT` has answered `400` and Connect is enabled again; Try
-  again and Check again once `GET /api/setup` has answered; "Fill the crate" once
-  `PUT /api/settings` and `POST /api/jobs/dump-load` have answered and the crate shows. "Fill the
-  crate" with no style picked sends nothing and ends once the search field has `aria-invalid`. A
-  year ends once Tab has left its field, which commits it (`change`), and the field shows it.
-- "Load again" ends once `POST /api/jobs/dump-download` and
-  `POST /api/jobs/dump-load` have answered and the button has gone. "Start loading now" ends once
-  `POST /api/jobs/dump-load` has answered and the notice has gone. The finished load ends once
-  the crate's `h1` reads "The catalogue is in: …" (`waitForCatalogue()`).
+Check the hash, current step and heading together. Connect completes after the
+token and profile responses and the enabled control. Wait for each requested
+import to start. Commit a year field by leaving it. A successful submission
+requires the settings response and the appropriate load state. On retry, check
+the replacement job IDs and the removal of the error. Wait for the completed
+crate heading before checking final counts or file actions.

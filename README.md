@@ -12,7 +12,7 @@ or in your browser.
 Maybe you’re after a tune you heard on the radio in 2001. You remember the bassline and you’re
 pretty sure it was on Moving Shadow. Press `/`, pick the label and listen through its back catalogue.
 
-[Desktop releases](https://github.com/razorjack/digga/releases) · [Get started](#get-started) · [Run from source](#run-from-source) · [Keyboard shortcuts](docs/KEYMAP.md)
+[Desktop releases](https://github.com/razorjack/digga/releases) · [Get started](#get-started) · [Run from source](#run-from-source) · [Keyboard shortcuts](docs/user/shortcuts.md)
 
 <br clear="right">
 
@@ -26,16 +26,16 @@ Press `Space` to start. By default, you’ll come in halfway through the track. 
 next one or `↑` to go back. The number keys jump around the track. For example, `7` takes you
 70% of the way through. Digga gets the next record ready while you listen.
 
-| Key | Action       | What happens                                                                            |
-| --- | ------------ | --------------------------------------------------------------------------------------- |
-| `A` | Want         | Save the record in Twelves.                                                             |
-| `G` | Grail        | Flag a want you’ve been hunting for.                                                    |
-| `M` | Maybe        | Save it locally after you [choose a Maybe list](docs/GUIDE.md#what-changes-on-discogs). |
-| `R` | Reject       | Take the record out of the queue.                                                       |
-| `S` | Skip once    | Move on and leave this record in the queue.                                             |
-| `L` | Listen later | Set it aside on the Snoozed shelf in Twelves.                                           |
-| `U` | Unplayable   | Save it on the No audio shelf.                                                          |
-| `Z` | Undo         | Go back one choice at a time.                                                           |
+| Key | Action       | What happens                                                                                   |
+| --- | ------------ | ---------------------------------------------------------------------------------------------- |
+| `A` | Want         | Save the record in Twelves.                                                                    |
+| `G` | Grail        | Flag a want you’ve been hunting for.                                                           |
+| `M` | Maybe        | Save it locally after you [choose a Maybe list](docs/user/discogs.md#what-changes-on-discogs). |
+| `R` | Reject       | Take the record out of the queue.                                                              |
+| `S` | Skip once    | Move on and leave this record in the queue.                                                    |
+| `L` | Listen later | Set it aside on the Snoozed shelf in Twelves.                                                  |
+| `U` | Unplayable   | Save it on the No audio shelf.                                                                 |
+| `Z` | Undo         | Go back one choice at a time.                                                                  |
 
 With a Discogs token, **Want** and **Grail** also add the pressing to your Discogs wantlist.
 Digga includes your record note and the positions of tracks you marked Keep or Grail.
@@ -72,8 +72,8 @@ Check the subtotal, then open the listings on Discogs for shipping, taxes and ch
 
 Look for the Apple silicon `.dmg`, Linux x64 `.AppImage` or Windows x64 `.exe` on
 [GitHub Releases](https://github.com/razorjack/digga/releases).
-The Windows installer is unsigned. [Check the download](docs/GUIDE.md#windows-x64) before running it.
-See the [desktop installation guide](docs/GUIDE.md#install-the-desktop-app) for your system,
+The Windows installer is unsigned. [Check the download](docs/user/README.md#windows-x64) before running it.
+See the [desktop installation guide](docs/user/README.md#install-the-desktop-app) for your system,
 or [run Digga from source](#run-from-source) in a browser or desktop window.
 
 Allow about **20 minutes** for setup. The full monthly Discogs catalogue is **over 10 GB**.
@@ -123,13 +123,13 @@ connection to play YouTube videos and use Discogs. You can dig without a Discogs
 
 **Settings → Backups** shows where Digga keeps its daily backups and lets you export your finds as
 CSV or JSON. To protect your history if you lose the drive, copy your decisions backup to another
-device. See [backups and recovery](docs/GUIDE.md#back-up-and-restore-your-library) and
-[what Digga sends to Discogs](docs/GUIDE.md#connect-to-discogs).
+device. See [backups and recovery](docs/user/library.md#back-up-and-restore-your-library) and
+[what Digga sends to Discogs](docs/user/discogs.md).
 
 ## Run from source
 
 Use **Node.js 24** with **npm 11.16.0 or a newer 11.x**. CI uses Node 24.18.0 (`.nvmrc`).
-On Windows, see [PowerShell setup](docs/GUIDE.md#windows-development) for installation and troubleshooting.
+On Windows, see [PowerShell setup](docs/development/README.md#windows-development) for installation and troubleshooting.
 
 ```sh
 git clone https://github.com/razorjack/digga.git
@@ -143,12 +143,12 @@ For the browser version, quit the desktop app, run `npm run build` and then `npm
 Open [http://localhost:3456](http://localhost:3456). Use `localhost` because some YouTube videos
 won’t play on an IP address. Next time, just run `npm run serve`.
 
-Both versions share your library. [Use a temporary library](docs/GUIDE.md#develop-digga) when
+Both versions share your library. [Use a temporary library](docs/development/README.md#temporary-library) when
 experimenting.
 
-- [Installation, settings, backups and CLI commands](docs/GUIDE.md)
-- [Development and testing](docs/GUIDE.md#develop-digga) · [Contributor guide](AGENTS.md)
-- [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Design brief](docs/DESIGN_BRIEF.md)
+- [User guide](docs/user/README.md) · [All documentation](docs/README.md)
+- [Development and testing](docs/development/README.md) · [Contributor guide](AGENTS.md)
+- [Architecture](docs/development/architecture.md) · [Data model](docs/development/data-model.md) · [Interface guidelines](docs/development/interface.md)
 
 ## License
 

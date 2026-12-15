@@ -1,7 +1,7 @@
 name: CI
 
 # Every branch push runs the whole suite; version tags call it from the release workflow.
-# Nothing runs on a schedule, and burn-ins run locally, not here (docs/E2E_TESTING.md#ci).
+# Nothing runs on a schedule, and burn-ins run locally, not here (docs/e2e/README.md#ci).
 on:
   push:
     branches: ["**"]

@@ -1,7 +1,7 @@
 import type { BrowserWindowConstructorOptions, TitleBarOverlayOptions } from "electron";
 
 /**
- * Where the window's title bar comes from (docs/ELECTRON_PLAN.md#title-bar-on-windows-and-linux).
+ * Where the window's title bar comes from (docs/development/desktop.md#title-bar-on-windows-and-linux).
  * On Windows, macOS and Linux under KDE Plasma and GNOME, the page's toolbar is the title bar: the
  * window hides the system's and draws its buttons over the toolbar, which keeps clear of them
  * through the Window Controls Overlay's CSS variables and drags the window by its empty space.

@@ -18,7 +18,7 @@ import { updateConfig } from "../../tests/e2e/support/templates.ts";
 /**
  * The Digga app as the screenshots see it: Electron's main process from a copy of the
  * repository's sources with a client built for the run, a window of the README's size, and the
- * window captured with macOS's own frame and shadow (docs/SCREENSHOTS.md).
+ * window captured with macOS's own frame and shadow (docs/development/screenshots.md).
  */
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));

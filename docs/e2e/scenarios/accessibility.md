@@ -1,65 +1,18 @@
 # Accessibility
 
-Read this when working on accessibility coverage. Follow the [E2E rules](../../E2E_TESTING.md#rules-for-agents-writing-e2e-tests)
-and [authoring guidance](../AUTHORING.md). [Scenario conventions and other families](README.md).
+Use [the axe helper and live region checks](../AUTHORING.md#accessibility-scans)
+alongside keyboard and focus assertions. A passing scan alone cannot establish
+that navigation works or a message was announced.
 
-## A11Y-01
+| Scenario                                                                                                     | Priority | Expected behavior                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [A11Y-01](../../../tests/e2e/specs/accessibility.e2e.ts)                                                     | P1       | Scan Triage playing, without audio and at queue end, help, scope picker, each shelf, Settings and setup including active and finished loads. Check named regions directly.   |
+| [A11Y-02](../../../tests/e2e/specs/accessibility.e2e.ts)                                                     | P1       | All three player frames are inert and unreachable by Tab. Track, navigation and Skip clicks preserve page keys. On the slider, Space pauses and Right adjusts by one second. |
+| [A11Y-03](../../../tests/e2e/specs/accessibility.e2e.ts)                                                     | P2       | Mount action, message and progress regions before updating them. Check the insertion log after a snooze, unavailable Maybe, saved note and completed catalogue update.       |
+| [A11Y-04](../../../tests/e2e/specs/accessibility.e2e.ts) [navigation](../../../tests/e2e/specs/shell.e2e.ts) | P0, P1   | Check page titles on navigation and step-specific titles throughout setup.                                                                                                   |
+| [A11Y-05](../../../tests/e2e/specs/accessibility.e2e.ts)                                                     | P2       | The picker action and Start digging declare Enter through `aria-keyshortcuts`.                                                                                               |
+| [A11Y-06](../../../tests/e2e/specs/accessibility.e2e.ts)                                                     | P2       | At 1,100 px the header hides the estimate visually but keeps it in the accessibility tree.                                                                                   |
 
-Priority: **P1**.
-
-axe finds no serious or critical violation, and no `landmark-unique` or `page-has-heading-one`
-violation, on: Triage (playing, no audio, end of queue), the Keys dialog, the scope picker, each
-Twelves shelf, each Settings tab, each setup step, the crate while loading and the finished crate. The region names are asserted directly, since axe reports a dangling
-`aria-labelledby` only as incomplete: Triage's Player region, its "Last action", "Up next" and
-"Verdicts" groups and its two named status regions; each shelf's table; Settings' Library, Dump,
-Discogs, Imports, Backups and Exports regions, each on its tab; each step's region or form, named by its
-heading, and the crate's "Fill the crate", then "The catalogue is in: …".
-
-Each state is scanned with every rule in the dark scheme the host emulates, then with
-`color-contrast` alone in the light scheme. The light scan costs about as much as the full one,
-so the seven record shelves after Everything, which reuse its table, are scanned in the dark
-scheme only. No rule is excluded for any element
-
-## A11Y-02
-
-Priority: **P1**.
-
-The player hosts are `inert`, and Tab never reaches the fake player's focusable button: a round of
-Tab presses on Triage, playing the Groundwork record, never makes a player's frame the active
-element. No focusable element keeps the page keys after a click: a track's button, a header link
-and the verdict bar's N leave nothing focused, and K, T and N then do what they do; the position
-slider takes the focus and leaves Space to the page. Its ArrowRight advances the position by one
-second without changing tracks.
-
-## A11Y-03
-
-Priority: **P2**.
-
-Live regions exist before their updates: the slip (which starts with its instructions), the flashes
-and the header status are in the DOM before the text changes. `LiveRegionWatch` records none of a
-snooze on the slip, M's message without a Maybe list in "Triage messages", "Note saved." in
-Twelves, and the header's "The catalogue is in: …" after an update started in Settings (the
-September dump listed, held at `part-way` until the header shows the load); the header's status is in the page, empty, from the start
-
-## A11Y-04
-
-Priority: **P1**.
-
-Every route and setup step sets the document title: "Triage – Digga", "Twelves – Digga" and
-"Settings – Digga" from the routes table, and "<step> – Digga setup" for each of the four steps.
-Main-page titles are checked in SHELL-02/A11Y-04 (`shell.e2e.ts`, P0); setup titles remain
-a separate P1 test in `accessibility.e2e.ts`
-
-## A11Y-05
-
-Priority: **P2**.
-
-A control that a key also starts declares the key in `aria-keyshortcuts`: the scope picker's dig
-button `Enter`, and the crate's Start digging `T Enter`, though its key cap shows T only
-
-## A11Y-06
-
-Priority: **P2**.
-
-In a window 1,100 px wide, the header hides the ETA from sight only: it is 1 px wide, and the
-banner's ARIA snapshot still has "ETA after a few verdicts"
+The full scan uses the dark scheme. Check light contrast separately for distinct
+layouts. The remaining record shelves share the Everything table. Shop includes
+its own scan in [SHOP-01](shopping.md).

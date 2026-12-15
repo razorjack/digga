@@ -1,4 +1,4 @@
-/** What decides whether the setup has the screen to itself (docs/FIRST_RUN.md). */
+/** Navigation during setup. See docs/development/architecture.md#first-run. */
 export interface LibraryState {
   /** No dump load has finished yet. */
   firstRun: boolean;

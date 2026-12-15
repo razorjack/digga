@@ -109,7 +109,7 @@ export async function cmdDumpLoad(runtime: Runtime, args: string[]): Promise<voi
   showDump(result);
 }
 
-/** Counts a dump's style census into the shipped file, or --out (docs/STYLE_CENSUS.md). */
+/** Counts a dump's style census into the shipped file, or --out (docs/development/census.md). */
 export async function cmdDumpCensus(runtime: Runtime, args: string[]): Promise<void> {
   const { file, out } = parseCensusOptions(args, SHIPPED_CENSUS_FILE);
   const census = await countStyleCensus(file, { logger: runtime.logger });

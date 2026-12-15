@@ -22,7 +22,7 @@ export interface Picks {
 const COUNT_TIMEOUT_MS = 15_000;
 
 /**
- * The first run's four steps (docs/FIRST_RUN.md). Each action waits for its precondition, such as
+ * Each setup action waits for its precondition (docs/e2e/scenarios/setup.md), such as
  * the listing that enables the download, and returns once the work it starts has answered; one that
  * changes the step returns once the address and the step list show the new step.
  */

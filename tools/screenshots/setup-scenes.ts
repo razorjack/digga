@@ -9,7 +9,7 @@ import { UI_TIMEOUT_MS } from "./driving.ts";
 import { captureWindow } from "./readme-picture.ts";
 
 /**
- * The first run on an empty library (docs/SCREENSHOTS.md): the catalogue downloads from the fake
+ * The first run on an empty library (docs/development/screenshots.md): the catalogue downloads from the fake
  * data.discogs.com while the account's collection and wantlist are imported and the sound is
  * picked, then the crate fills. The transfer stops at the dump's checkpoints, so each capture
  * shows the same progress. It starts held at the sound's lead (capture.ts).

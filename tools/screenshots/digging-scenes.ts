@@ -34,7 +34,7 @@ import {
 } from "./records.ts";
 
 /**
- * Triage, Shop, Twelves and Settings on the main library (docs/SCREENSHOTS.md), in that order:
+ * Triage, Shop, Twelves and Settings on the main library (docs/development/screenshots.md), in that order:
  * Triage's verdict shows in Twelves, and Settings' unsaved edit comes last. Each scene waits for
  * the state it shows, then captures the window.
  */

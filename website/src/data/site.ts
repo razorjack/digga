@@ -1,7 +1,8 @@
 /** Where the page sends people. */
 
 const REPOSITORY = "https://github.com/razorjack/digga";
-const GUIDE = `${REPOSITORY}/blob/master/docs/GUIDE.md`;
+const GUIDES = `${REPOSITORY}/blob/master/docs/user`;
+const GUIDE = `${GUIDES}/README.md`;
 
 export const LINKS = {
   repository: REPOSITORY,
@@ -9,13 +10,13 @@ export const LINKS = {
   /** The newest release, with the three installers; GitHub lists every release until one is out. */
   releases: `${REPOSITORY}/releases/latest`,
   guide: GUIDE,
-  keymap: `${REPOSITORY}/blob/master/docs/KEYMAP.md`,
+  keymap: `${GUIDES}/shortcuts.md`,
   macGuide: `${GUIDE}#macos-on-apple-silicon`,
   windowsGuide: `${GUIDE}#windows-x64`,
   linuxGuide: `${GUIDE}#linux-x64`,
-  shopping: `${REPOSITORY}/blob/master/docs/SHOPPING.md`,
-  backups: `${GUIDE}#back-up-and-restore-your-library`,
-  discogsChanges: `${GUIDE}#what-changes-on-discogs`,
+  shopping: `${GUIDES}/shopping.md`,
+  backups: `${GUIDES}/library.md#back-up-and-restore-your-library`,
+  discogsChanges: `${GUIDES}/discogs.md#what-changes-on-discogs`,
   license: `${REPOSITORY}/blob/master/LICENSE`,
   discogsToken: "https://www.discogs.com/settings/developers",
 };

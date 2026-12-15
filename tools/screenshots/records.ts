@@ -7,7 +7,7 @@ import {
 } from "../../tests/e2e/fixtures/catalogue.ts";
 
 /**
- * The real records the README screenshots show (docs/SCREENSHOTS.md). Their artists, titles,
+ * The real records the README screenshots show (docs/development/screenshots.md). Their artists, titles,
  * labels, catalogue numbers, years and the tracks on screen are Discogs'; the videos are YouTube
  * uploads of those tracks, most of them by the labels. Release ids are local to the screenshots,
  * and the market figures are examples. A credit of several artists is one name, as Discogs shows

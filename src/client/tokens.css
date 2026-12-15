@@ -2,7 +2,7 @@
  * Digga tokens. Dark: off-black surfaces, white-label paper text, one dayglo flyer accent.
  * Light: white-label paper surfaces and ink text. Colors are named by role; each light-dark()
  * gives the light value first and follows the root's color scheme: the system's, unless
- * Settings > Appearance picks one. docs/DESIGN_BRIEF.md names the palette behind them.
+ * Settings > General overrides it. See docs/development/interface.md#color-and-layout.
  *
  * The accent has three roles because yellow only reads as a fill on a light background:
  * --accent fills key caps, buttons and selections under --on-accent text; --accent-mark draws

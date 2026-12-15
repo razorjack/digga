@@ -8,7 +8,7 @@
       "width": 960,
       "height": 539
     },
-    "sources": "7a80c098dd7d282b"
+    "sources": "5eee75b380eff80e"
   },
   "label-picker": {
     "window": {
@@ -19,7 +19,7 @@
       "width": 960,
       "height": 550
     },
-    "sources": "7a80c098dd7d282b"
+    "sources": "5eee75b380eff80e"
   },
   "seller-triage": {
     "window": {
@@ -30,7 +30,7 @@
       "width": 960,
       "height": 916
     },
-    "sources": "7a80c098dd7d282b"
+    "sources": "5eee75b380eff80e"
   },
   "seller-shop": {
     "window": {
@@ -41,7 +41,7 @@
       "width": 960,
       "height": 1624
     },
-    "sources": "c6d7eaddba217855"
+    "sources": "9a55cb1df18830e3"
   },
   "twelves": {
     "window": {
@@ -52,7 +52,7 @@
       "width": 960,
       "height": 484
     },
-    "sources": "8bf685ffbea11bfc"
+    "sources": "2720b9c562df98ac"
   },
   "twelves-tracks": {
     "window": {
@@ -63,7 +63,7 @@
       "width": 960,
       "height": 531
     },
-    "sources": "8bf685ffbea11bfc"
+    "sources": "2720b9c562df98ac"
   },
   "setup-catalogue": {
     "window": {
@@ -74,7 +74,7 @@
       "width": 960,
       "height": 495
     },
-    "sources": "c4d9c76b0808440b"
+    "sources": "1f3a3b9cfa6be446"
   },
   "setup-discogs": {
     "window": {
@@ -85,7 +85,7 @@
       "width": 960,
       "height": 675
     },
-    "sources": "c4d9c76b0808440b"
+    "sources": "1f3a3b9cfa6be446"
   },
   "setup-sound": {
     "window": {
@@ -96,7 +96,7 @@
       "width": 960,
       "height": 553
     },
-    "sources": "c4d9c76b0808440b"
+    "sources": "1f3a3b9cfa6be446"
   },
   "setup-crate": {
     "window": {
@@ -107,6 +107,6 @@
       "width": 960,
       "height": 570
     },
-    "sources": "c4d9c76b0808440b"
+    "sources": "1f3a3b9cfa6be446"
   }
 }

@@ -53,9 +53,8 @@ const START_TIMEOUT_MS = 15_000;
 /** As for `digga serve`: a server that does not stop is a bug, and fails the test. */
 const STOP_TIMEOUT_MS = 15_000;
 /**
- * Electron's own exit after its server has stopped, which took 0.2 s in the spike but more than
- * 20 s in the rehearsal (docs/e2e/HISTORY.md#the-electron-main-process-electron-unpackaged); the
- * host kills it after this and says so.
+ * Electron can linger after a clean server shutdown. Give it a separate deadline
+ * before terminating the process (docs/e2e/ELECTRON.md#quitting).
  */
 const EXIT_TIMEOUT_MS = 10_000;
 /** How often the host reads digga.log while it waits for a line; the app writes it synchronously. */

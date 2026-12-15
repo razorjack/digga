@@ -38,8 +38,8 @@ const POLL_MS = 1000;
 const STATS_EVERY_MS = 3000;
 
 /**
- * The first run, step by step (docs/FIRST_RUN.md). It owns the jobs the setup starts and polls
- * them while they run; opening it again finds them and resumes at the first step not done.
+ * Setup polls the jobs it starts and resumes at the first unfinished step on reopen.
+ * See docs/development/architecture.md#first-run.
  */
 export class SetupFlow {
   step = $state<SetupStep>("catalogue");

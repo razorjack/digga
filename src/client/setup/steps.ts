@@ -1,4 +1,4 @@
-/** The setup's four steps (docs/FIRST_RUN.md), in order; the step is in the address. */
+/** The setup step is part of the URL. See docs/development/architecture.md#first-run. */
 export type SetupStep = "catalogue" | "discogs" | "sound" | "crate";
 
 /** Each step with its place in the step list, numbered as tracks on a record's two sides. */

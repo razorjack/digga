@@ -18,7 +18,7 @@ import {
 } from "./website-scenes.ts";
 
 /**
- * Takes the website's screenshots (docs/SCREENSHOTS.md): every scene once per color scheme, on a
+ * Takes the website's screenshots (docs/development/screenshots.md): every scene once per color scheme, on a
  * library of its own that starts in that scheme, so the two differ in nothing but their colors.
  */
 

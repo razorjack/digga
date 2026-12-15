@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** The first run (docs/FIRST_RUN.md): four steps from an empty library to digging. */
+  /** First run with an empty library. See docs/development/architecture.md#first-run. */
   import { onDestroy, onMount, untrack } from "svelte";
   import type { Command, CommandGroup } from "../commands.ts";
   import { setSetupAction } from "../setup/Action.svelte";
