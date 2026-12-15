@@ -420,6 +420,14 @@ export interface DumpsResponse {
   files: DumpFile[];
 }
 
+// GET /api/about: which Digga is running, for Settings
+export interface AboutResponse {
+  /** package.json's version, which the release workflow sets from the tag. */
+  version: string;
+  /** The packaged desktop app; false for `digga serve` and unpackaged Electron, which run from the sources. */
+  packaged: boolean;
+}
+
 // GET /api/setup: what the first run needs to know
 export interface SetupResponse {
   /** No dump load has finished yet, so the app opens the setup. */

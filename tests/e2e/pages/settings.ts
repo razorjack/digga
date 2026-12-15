@@ -60,6 +60,11 @@ export class SettingsPage {
     return this.root.getByRole("group", { name: "Appearance" });
   }
 
+  /** Digga's version, which shows once the server has answered. */
+  get about(): Locator {
+    return this.root.getByRole("region", { name: "About" });
+  }
+
   colorScheme(scheme: ColorScheme): Locator {
     return this.appearance.getByRole("radio", { name: COLOR_SCHEME_LABEL[scheme] });
   }

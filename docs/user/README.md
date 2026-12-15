@@ -7,6 +7,7 @@
 Check [GitHub Releases](https://github.com/razorjack/digga/releases) for a build for your computer.
 Each release includes a `SHA256SUMS` file for checking the downloads. You only need Node.js if
 you [run from source](../../README.md#run-from-source) or use the [command line](cli.md).
+To see which version you have, open **Settings → General**.
 
 Choose [macOS](#macos-on-apple-silicon), [Windows](#windows-x64) or [Linux](#linux-x64).
 
@@ -26,12 +27,12 @@ Keychain. A new build may ask again. If you decline, Digga can’t read the save
 
 1. Download `Digga-<version>-windows-x64.exe` and `SHA256SUMS` from the **same**
    [Digga release](https://github.com/razorjack/digga/releases). You don’t need Node.js or administrator access.
-2. In the download folder, open PowerShell and run the commands below. Replace `0.1.0` with the
+2. In the download folder, open PowerShell and run the commands below. Replace `0.9.0` with the
    version in the filename. The two hashes should match, ignoring letter case. If they differ or
    the second command finds no entry, stop and check the download.
 
    ```powershell
-   $file = 'Digga-0.1.0-windows-x64.exe'
+   $file = 'Digga-0.9.0-windows-x64.exe'
    (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
    Select-String -LiteralPath .\SHA256SUMS -SimpleMatch $file
    ```

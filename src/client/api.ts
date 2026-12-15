@@ -7,6 +7,7 @@ import type {
 } from "../shared/alternative-pressings.ts";
 import {
   filtersParam,
+  type AboutResponse,
   type BackupsResponse,
   type DeleteVerdictResponse,
   type DiscogsAccountResponse,
@@ -133,6 +134,8 @@ export interface Api {
   backupNow(): Promise<BackupsResponse>;
   /** What the first run needs: whether it is needed, the newest catalogue, suggestions. */
   getSetup(): Promise<SetupResponse>;
+  /** Digga's version and whether it runs as the packaged app. */
+  getAbout(): Promise<AboutResponse>;
   /** Releases per style and year in the catalogue, for the style picker. */
   getStyles(): Promise<StyleCensus>;
   /** The collection and wantlist sizes and the currency of the connected account, or the one named. */
@@ -261,6 +264,7 @@ export function createHttpApi(baseUrl = "/api", timeouts: Timeouts = DEFAULT_TIM
     getBackups: () => call("GET", "/backups"),
     backupNow: () => call("POST", "/backups"),
     getSetup: () => call("GET", "/setup"),
+    getAbout: () => call("GET", "/about"),
     getStyles: () => call("GET", "/styles"),
     getDiscogsProfile: (username) =>
       callDiscogs("GET", `/discogs/profile${queryString({ username })}`),

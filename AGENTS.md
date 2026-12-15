@@ -59,6 +59,9 @@ Style and year defaults belong in [the schema](src/shared/config.ts) and
 - Add fixture-driven tests for pure logic and SQL. Exercise failure and ordering
   at the affected boundary. Update the [user guides](docs/user/README.md),
   tests and relevant technical docs with any behavior change.
+- For a version bump, run `npm version <x.y.z> --no-git-tag-version --ignore-scripts`
+  to update `package.json` and `package-lock.json`. Also update the example
+  version in [the Windows install steps](docs/user/README.md#windows-x64).
 
 ## Before committing
 

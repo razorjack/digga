@@ -30,6 +30,8 @@ export interface CreateServerOptions {
   libraryHolder?: string;
   /** The Digga app's main process, which hears every job change; the CLI's server has none. */
   desktop?: Desktop;
+  /** Runs in the packaged desktop app, so Settings shows the version without "development build". */
+  packaged?: boolean;
   /** Serve dist/ for non-API routes. Default true. */
   serveStatic?: boolean;
   /** Persist PUT /api/settings to paths.configFile. Default true. */
@@ -88,6 +90,7 @@ export function createServer(options: CreateServerOptions): DiggaServer {
     },
     ...serviceClients(options),
     desktop: options.desktop ?? null,
+    packaged: options.packaged ?? false,
     serveStatic: options.serveStatic ?? true,
     backupFailure: () => backups?.failure() ?? null,
     backedUpNow: () => backups?.backedUp(),

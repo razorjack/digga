@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { onMount } from "svelte";
+  import type { AboutResponse } from "../../shared/api.ts";
   import { COLOR_SCHEMES, type ColorScheme, type Config } from "../../shared/config.ts";
+  import { api } from "../api.ts";
   import { errorMessage, settings } from "../stores.svelte.ts";
 
   interface Props {
@@ -16,7 +19,23 @@
     dark: "Dark",
   };
 
+  const RELEASES_URL = "https://github.com/razorjack/digga/releases";
+
   let colorScheme = $state<ColorScheme>(settings.value?.appearance.colorScheme ?? "system");
+  /** Null until the server answers; About stays hidden if it cannot. */
+  let about = $state<AboutResponse | null>(null);
+
+  /** A run from the sources says so, so it is not mistaken for the release of the same version. */
+  function aboutLine({ version, packaged }: AboutResponse): string {
+    return packaged ? `Digga ${version}` : `Digga ${version} · development build`;
+  }
+
+  onMount(() => {
+    api.getAbout().then(
+      (answer) => (about = answer),
+      () => {},
+    );
+  });
 
   /** Saved at once, outside the form, and without restarting the queue. */
   async function saveColorScheme(): Promise<void> {
@@ -58,6 +77,16 @@
     </p>
   </div>
 </section>
+
+{#if about}
+  <section aria-labelledby="{id}-about">
+    <h2 id="{id}-about">About</h2>
+    <p>
+      {aboutLine(about)} ·
+      <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">Releases</a>
+    </p>
+  </section>
+{/if}
 
 <style>
   .appearance {

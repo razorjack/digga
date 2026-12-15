@@ -28,6 +28,8 @@ export interface AppContext {
   lookupVideoTitle: VideoTitleLookup;
   /** The Digga app's main process, with its native dialogs; null in the CLI's server. */
   desktop: Desktop | null;
+  /** Runs in the packaged desktop app rather than from the sources. */
+  packaged: boolean;
   /** Serve dist/ for non-API routes (production). */
   serveStatic: boolean;
   /** The latest scheduled backup that failed, until a later one or Back up now succeeds. */

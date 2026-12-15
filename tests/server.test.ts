@@ -7,6 +7,7 @@ import { resolvePaths } from "../src/server/paths.ts";
 import { createServer, type DiggaServer } from "../src/server/server.ts";
 import { DEFAULT_CONFIG } from "../src/shared/config.ts";
 import {
+  type AboutResponse,
   expectedVerdict,
   type QueueResponse,
   type ReleaseDetail,
@@ -485,6 +486,14 @@ describe("HTTP API", () => {
     expect(await res.json()).toEqual({ ok: true, name: "digga" });
   });
 
+  it("reports package.json's version as a run from the sources", async () => {
+    const { version } = JSON.parse(fs.readFileSync("package.json", "utf8")) as { version: string };
+    expect(await get<AboutResponse>("/api/about")).toEqual({
+      status: 200,
+      body: { version, packaged: false },
+    });
+  });
+
   it("refuses to listen on a network address", async () => {
     await expect(server.start(0, "0.0.0.0")).rejects.toThrow("not a loopback address");
   });
@@ -543,6 +552,24 @@ describe("requests from outside the app", () => {
     expect(huge.status).toBe(413);
     expect(savedVerdict()).toEqual([]);
   });
+});
+
+it("reports the packaged app as packaged", async () => {
+  const packaged = createServer({
+    config: DEFAULT_CONFIG,
+    paths: resolvePaths({ dataDir: tmp }),
+    secrets: testSecrets(),
+    logger: silentLogger,
+    db,
+    serveStatic: false,
+    packaged: true,
+  });
+  try {
+    const res = await packaged.app.request("/api/about");
+    expect(((await res.json()) as AboutResponse).packaged).toBe(true);
+  } finally {
+    await packaged.stop();
+  }
 });
 
 describe("createServer with its own database file", () => {

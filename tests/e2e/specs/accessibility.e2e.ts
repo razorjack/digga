@@ -132,7 +132,7 @@ test.describe("A11Y-01 axe finds nothing serious", () => {
         ["library", [settings.library, settings.dumpSection]],
         ["discogs", [settings.discogs, settings.imports]],
         ["backups", [settings.backups, settings.exports]],
-        ["general", [settings.appearance]],
+        ["general", [settings.appearance, settings.about]],
       ];
       for (const [tab, shown] of regions) {
         await settings.showTab(tab);

@@ -76,6 +76,7 @@ async function startDigga(): Promise<void> {
     logger,
     libraryHolder: "the Digga app",
     desktop,
+    packaged: app.isPackaged,
     ...environment.services,
   });
   const quit = stopServerBeforeQuit(server, desktop, logger);

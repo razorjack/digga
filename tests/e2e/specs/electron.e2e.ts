@@ -129,7 +129,7 @@ test(
 );
 
 test(
-  "ELEC-18 View shows the pages and the keys, only development can reload, and Windows and Linux hide the menu bar",
+  "ELEC-18 View shows the pages and the keys, only development can reload or says it is a development build, and Windows and Linux hide the menu bar",
   { tag: ["@ELEC-18", "@P2", "@electron"] },
   async ({ electron }) => {
     const header = new HeaderPage(electron);
@@ -163,6 +163,15 @@ test(
     });
     expect(view.roles.includes("reload"), "Reload").toBe(!view.packaged);
     expect(view.roles.includes("toggledevtools"), "the developer tools").toBe(!view.packaged);
+
+    const { version } = JSON.parse(
+      fs.readFileSync(new URL("../../../package.json", import.meta.url), "utf8"),
+    ) as { version: string };
+    const settings = new SettingsPage(electron);
+    await settings.open("general");
+    await expect(settings.about).toContainText(`Digga ${version}`);
+    if (view.packaged) await expect(settings.about).not.toContainText("development build");
+    else await expect(settings.about).toContainText("development build");
   },
 );
 

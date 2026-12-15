@@ -102,7 +102,10 @@ diagnostics, including Playwright results and builder output when available.
 Publishing requires an explicitly authorized version tag push. Check the tag
 locally with `node scripts/release-version.ts v0.1.0`. Short tags such as
 `v0.1` expand to a three-part version. A suffix such as `-beta.1` marks a
-prerelease. CI sets the package version in its own checkout.
+prerelease. CI sets the package version in its own checkout. Commit the same
+version to `package.json` before tagging so that runs from source report it too.
+**Settings → General** shows the version from `GET /api/about`. Outside the
+packaged app it adds “development build”.
 
 Publication waits for CI and every package job. The workflow checks the three
 installers, computes `SHA256SUMS`, uploads the files to a draft and only then

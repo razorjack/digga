@@ -1,5 +1,6 @@
 import { type Context, Hono } from "hono";
 import {
+  type AboutResponse,
   type ApiError,
   AttachVideoInputSchema,
   type QueueQuery,
@@ -19,9 +20,11 @@ import { attachVideo } from "../attach-video.ts";
 import { getRelease } from "../db/releases.ts";
 import { youtubeIdFromUrl } from "../../shared/youtube.ts";
 import { buildReleaseDetail } from "../queue/detail.ts";
+import { APP_VERSION } from "../version.ts";
 
 export function registerCatalogRoutes(api: Hono, context: AppContext): void {
   api.get("/health", (c) => health(c));
+  api.get("/about", (c) => about(c, context));
   api.get("/queue", (c) => queueFromQuery(c, context));
   api.post("/queue", (c) => queueFromBody(c, context));
   api.get("/scopes", (c) => scopes(c, context));
@@ -34,6 +37,11 @@ export function registerCatalogRoutes(api: Hono, context: AppContext): void {
 
 function health(c: Context) {
   return c.json({ ok: true, name: "digga" });
+}
+
+function about(c: Context, context: AppContext) {
+  const body: AboutResponse = { version: APP_VERSION, packaged: context.packaged };
+  return c.json(body);
 }
 
 async function queueFromQuery(c: Context, context: AppContext) {
