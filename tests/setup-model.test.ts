@@ -233,6 +233,8 @@ describe("a download that stopped", () => {
     );
     expect(checksumRetryNote(mismatched("running", 0))).toBeNull();
     expect(checksumRetryNote(mismatched("failed", 2))).toBeNull();
+    const retry = mismatched("failed", 1);
+    expect(stoppedDownloadMessage({ ...retry, error: "Disk full" })).toContain("Disk full");
   });
 
   it("says nothing of a download that runs, finished, was cancelled or ended with Digga", () => {

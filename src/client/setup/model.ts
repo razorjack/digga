@@ -242,7 +242,7 @@ export function importSeconds(items: number): number {
 export function stoppedDownloadMessage(download: Job | null): string | null {
   if (download?.type !== "dump_download" || download.status !== "failed") return null;
   if (download.error === INTERRUPTED_JOB_ERROR) return null;
-  if ((download.progress?.checksumMismatches ?? 0) > 0)
+  if ((download.progress?.checksumMismatches ?? 0) >= 2)
     return "The file failed the Discogs checksum twice. Check your connection and start again.";
   const reason = (download.error ?? "no reason given").replace(/\.$/, "");
   const received = download.progress?.receivedBytes ?? 0;

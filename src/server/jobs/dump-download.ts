@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { formatBytes } from "../../shared/display.ts";
@@ -208,14 +208,23 @@ async function saveVerified(
     // The setup says where the download stopped, so the last report is the exact count.
     onProgress(progressAt(received));
     await file.close().catch(() => {});
-    fs.rmSync(part, { force: true });
+    discardPartialDownload(part);
     throw error;
   }
 
   if (hash.digest("hex") !== expected.checksum) {
-    fs.rmSync(part, { force: true });
+    discardPartialDownload(part);
     throw new ChecksumMismatchError(expected.dump.file, progressAt(received));
   }
   fs.renameSync(part, expected.target);
   return received;
+}
+
+/** Windows can reserve a deleted name until the load worker closes its reader. Free the
+ * download path before deleting so the retry can start while that worker winds down. */
+function discardPartialDownload(part: string): void {
+  if (process.platform !== "win32") return fs.unlinkSync(part);
+  const discarded = `${part}.${randomUUID()}`;
+  fs.renameSync(part, discarded);
+  fs.unlinkSync(discarded);
 }
