@@ -12,8 +12,7 @@ tagged together, to draw the year histogram and to estimate how big a library th
   reaches the end of the dump replaces the one row of the `style_census` table; a dry run or a
   load stopped by `--limit` leaves it alone.
 - **Before the first load, the shipped census stands in:** `src/server/style-census.json`, written
-  by `digga dump census` and committed. The first shipped census comes from the 1 September 2026
-  dump.
+  by `digga dump census` and committed. The shipped census comes from the 1 December 2026 dump.
 - `GET /api/styles` answers with the stored census when there is one, else the shipped file
   (`readStyleCensus()` in `src/server/style-census.ts`).
 
@@ -28,7 +27,7 @@ tagged together, to draw the year histogram and to estimate how big a library th
   `together`: the eight styles most often on the same releases, with the releases they share.
 
 A release counts once for each of its styles, so the counts of two styles add up to more than
-their union; `together` says by how much. The September 2026 census is 548 KB, 181 KB gzipped.
+their union; `together` says by how much. The December 2026 census is 551 KB, 180 KB gzipped.
 
 ## Refreshing the shipped census
 
@@ -55,14 +54,14 @@ about 15 minutes, most of it reading the dump, and needs about 11 GB of free spa
    It logs every million releases, takes about 15 minutes, and ends with a line such as:
 
    ```
-   style census: 757 styles in 19,417,067 releases (dump 2026-09-01), 548 KB written to .../src/server/style-census.json
+   style census: 757 styles in 19,658,112 releases (dump 2026-12-01), 551 KB written to .../src/server/style-census.json
    ```
 
    `--out FILE` writes it elsewhere, to compare first.
 
 3. Check the result: `git diff --stat src/server/style-census.json` should show about as many
-   lines as styles, and a few familiar styles should have plausible counts. In the September 2026
-   dump, Drum n Bass has 181,449 releases, 56,091 of them on vinyl and 5,559 without a year:
+   lines as styles, and a few familiar styles should have plausible counts. In the December 2026
+   dump, Drum n Bass has 183,722 releases, 56,429 of them on vinyl and 5,575 without a year:
 
    ```sh
    grep '"name":"Drum n Bass"' src/server/style-census.json | cut -c1-120
@@ -74,6 +73,12 @@ about 15 minutes, most of it reading the dump, and needs about 11 GB of free spa
    update the dump date in "Where it comes from" above.
 
 6. Delete the dump if it was downloaded only for this: `rm -rf /tmp/digga-census`.
+
+A library that has loaded the newest dump already holds its census in the `style_census` table, so
+step 2 can be skipped: read that row with the app closed and write it with `formatStyleCensus`
+from `src/shared/style-census.ts`. The December 2026 census was made this way.
+
+The website counts from the same file. Publish it again after a refresh ([WEBSITE.md](WEBSITE.md)).
 
 The file is excluded from formatting (`fmt.ignorePatterns` in `vite.config.ts`), since the
 formatter would put every number on its own line.
