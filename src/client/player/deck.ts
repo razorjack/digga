@@ -1,4 +1,5 @@
 import { startSeconds } from "../../shared/playlist.ts";
+import { Generation } from "../async.ts";
 import { PlayerState, type YTNamespace, type YTPlayer } from "./youtube.ts";
 
 /**
@@ -28,6 +29,11 @@ export class Deck {
   #player: YTPlayer;
   #destroyed = false;
   #readiness = Promise.withResolvers<void>();
+  /**
+   * The load() in charge of the player. Several can wait for it to be ready, even for the same
+   * video, and only the last one may start: an older preload would mute and pause its audio.
+   */
+  #loads = new Generation();
   #listener: DeckListener;
   #mode: DeckMode = "cue";
   #fraction = 0.5;
@@ -82,10 +88,11 @@ export class Deck {
     const { videoId, durationSeconds } = video;
     const { fraction, atSeconds } = start;
     let mode = requestedMode;
+    const isCurrent = this.#loads.next();
     this.videoId = videoId;
     this.primed = false;
     await this.#readiness.promise;
-    if (this.videoId !== videoId) return;
+    if (!isCurrent()) return;
     if (this.#playRequested) mode = "play";
     this.#playRequested = false;
     this.#mode = mode;
@@ -119,7 +126,7 @@ export class Deck {
   park(): void {
     this.#mode = "preload";
     this.#playRequested = false;
-    // Forgetting the video also cancels a load() still waiting for the player to be ready.
+    this.#loads.invalidate();
     this.videoId = null;
     this.tag = null;
     this.primed = false;
@@ -147,6 +154,7 @@ export class Deck {
 
   destroy(): void {
     this.#destroyed = true;
+    this.#loads.end();
     this.videoId = null;
     this.#readiness.resolve();
     this.#player.destroy();
