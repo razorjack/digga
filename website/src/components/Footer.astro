@@ -1,0 +1,63 @@
+---
+import { LINKS } from "../data/site.ts";
+import Stamp from "./Stamp.astro";
+---
+
+<footer>
+  <div class="page end">
+    <p class="dug">
+      <Stamp tilt={-2}>All dug</Stamp>
+    </p>
+    <div class="small">
+      <nav aria-label="More">
+        <a href={LINKS.guide}>User guide</a>
+        <a href={LINKS.keymap}>Keyboard shortcuts</a>
+        <a href={LINKS.releases}>Releases</a>
+        <a href={LINKS.license}>MIT licence</a>
+      </nav>
+      <p>
+        The screenshots show real records and videos. The account, the seller, the prices and the
+        ratings are examples.
+      </p>
+      <p>
+        Digga isn’t affiliated with or endorsed by Discogs or YouTube. Their names belong to their
+        owners.
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  footer {
+    margin-top: var(--section);
+    border-top: 1px solid var(--rule);
+    background: var(--surface);
+  }
+  .end {
+    display: grid;
+    grid-template-columns: auto minmax(0, 30em);
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+    padding-block: clamp(48px, 6vw, 84px);
+  }
+  .dug {
+    font-size: clamp(38px, 7vw, 92px);
+  }
+  .small {
+    display: grid;
+    gap: 12px;
+    color: var(--fg-muted);
+    font-size: 0.86em;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+  }
+  @media (max-width: 860px) {
+    .end {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

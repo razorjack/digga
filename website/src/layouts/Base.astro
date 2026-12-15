@@ -1,0 +1,76 @@
+---
+import "../styles/global.css";
+import social from "../assets/screenshots/social.png?url";
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const address = new URL(Astro.url.pathname, Astro.site).href;
+const picture = new URL(social, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#dfdbd0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#222225" media="(prefers-color-scheme: dark)" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={address} />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={address} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={picture} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Digga’s mole in headphones, standing on the Digga window with a Dom & Roland record playing"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <slot />
+    <!-- The stamps' rough ink, as in the app (src/client/App.svelte). -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="ink" x="-10%" y="-25%" width="120%" height="150%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.7"
+          numOctaves="2"
+          seed="7"
+          result="grain"
+        ></feTurbulence>
+        <feColorMatrix
+          in="grain"
+          type="matrix"
+          values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -8 6"
+          result="voids"
+        ></feColorMatrix>
+        <feComposite in="SourceGraphic" in2="voids" operator="in" result="inked"></feComposite>
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.04"
+          numOctaves="2"
+          seed="3"
+          result="warp"
+        ></feTurbulence>
+        <feDisplacementMap
+          in="inked"
+          in2="warp"
+          scale="2.5"
+          xChannelSelector="R"
+          yChannelSelector="G"
+        ></feDisplacementMap>
+      </filter>
+    </svg>
+  </body>
+</html>

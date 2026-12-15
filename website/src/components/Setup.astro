@@ -1,0 +1,223 @@
+---
+import { LINKS } from "../data/site.ts";
+import type { Scene } from "../data/shots.ts";
+import Shot from "./Shot.astro";
+
+/** The app's own four steps and their numbers, as on a record (src/client/setup/steps.ts). */
+interface Step {
+  number: string;
+  title: string;
+  scene: Scene;
+  alt: string;
+}
+
+const STEPS: Step[] = [
+  {
+    number: "A1",
+    title: "Get the catalogue",
+    scene: "setup-catalogue",
+    alt: "Step A1 in Digga, with the size of the newest Discogs catalogue, 10.6 GB, the download folder and the free space.",
+  },
+  {
+    number: "A2",
+    title: "Connect to Discogs",
+    scene: "setup-discogs",
+    alt: "Step A2 in Digga, connected to a Discogs account with its collection and wantlist ready to import.",
+  },
+  {
+    number: "B1",
+    title: "Pick your sound",
+    scene: "setup-sound",
+    alt: "Step B1 in Digga, with Drum n Bass picked, a chart of releases per year and the years 1999 to 2001 chosen.",
+  },
+  {
+    number: "B2",
+    title: "Fill the crate",
+    scene: "setup-crate",
+    alt: "Step B2 in Digga, 63% loaded with 6,985 records to dig. The Start digging button is ready.",
+  },
+];
+---
+
+<section class="setup" id="setup">
+  <div class="page">
+    <div class="opening">
+      <h2>Two sides, four tracks, and you’re digging.</h2>
+      <p class="lead">
+        Digga works from the full monthly Discogs catalogue, a download of
+        <strong>over 10 GB</strong>. Setup takes about <strong>20 minutes</strong>, and you can do
+        the other steps while it runs.
+      </p>
+    </div>
+
+    <fieldset class="sleeve">
+      <legend class="visually-hidden">Show a step of the setup</legend>
+      <ol>
+        {STEPS.map(({ number, title, scene, alt }, index) => (
+          <li class:list={{ side: number.endsWith("1") }} data-side={`Side ${number[0]}`}>
+            <label>
+              <input
+                class="visually-hidden"
+                type="radio"
+                name="setup-step"
+                value={number}
+                checked={index === STEPS.length - 1}
+              />
+              <span class="number">{number}</span>
+              <span class="title">{title}</span>
+            </label>
+            <div class="what lead">
+              {number === "A1" && (
+                <p>
+                  Digga shows the size and your free space before it starts. Already have the
+                  releases file? Use that.
+                </p>
+              )}
+              {number === "A2" && (
+                <p>
+                  A username imports your public collection and wantlist. A
+                  <a href={LINKS.discogsToken}>personal token</a> lets Digga add your wants as you
+                  dig. Or skip this step.
+                </p>
+              )}
+              {number === "B1" && (
+                <p>
+                  Choose styles and years. The chart shows how many releases came out each year.
+                </p>
+              )}
+              {number === "B2" && (
+                <p>
+                  Start digging once 500 records are ready, or sooner for a small selection. The
+                  rest load while you listen.
+                </p>
+              )}
+            </div>
+            <div class="picture">
+              <Shot scene={scene} alt={alt} sizes="(max-width: 960px) 92vw, 860px" />
+            </div>
+          </li>
+        ))}
+      </ol>
+    </fieldset>
+    <p class="note">
+      After the first step, these pictures load a small sample catalogue. That’s why the download
+      says 2 MB.
+    </p>
+  </div>
+</section>
+
+<style>
+  .setup {
+    margin-top: var(--section);
+    padding-block: clamp(56px, 7.5vw, 104px);
+    border-block: 1px solid var(--rule);
+    background: var(--surface);
+  }
+  .opening {
+    display: grid;
+    gap: 18px;
+  }
+  .sleeve {
+    min-width: 0;
+    margin: clamp(30px, 4vw, 54px) 0 26px;
+    padding: 0;
+    border: 0;
+  }
+  /* The rows share one column, and the chosen one's picture fills the other beside all four. */
+  ol {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 2.15fr);
+    column-gap: clamp(26px, 3.6vw, 56px);
+    align-content: start;
+  }
+  li {
+    grid-column: 1;
+  }
+  .side::before {
+    display: block;
+    padding-block: 6px 10px;
+    color: var(--fg-faint);
+    font-size: 0.82em;
+    content: attr(data-side);
+  }
+  li:nth-child(3)::before {
+    margin-top: 26px;
+  }
+  label {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  label:hover {
+    background: color-mix(in srgb, var(--rule) 50%, transparent);
+  }
+  label:has(:checked) {
+    background: var(--bg);
+    box-shadow: inset 3px 0 0 var(--accent-mark);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--accent-mark);
+  }
+  .number {
+    min-width: 2.1em;
+    color: var(--fg-muted);
+    font-family: var(--display);
+  }
+  label:has(:checked) .number {
+    color: var(--fg-accent);
+  }
+  .title {
+    font-size: 1.08em;
+    font-weight: 600;
+  }
+  .what {
+    padding: 6px 14px 16px calc(28px + 2.1em);
+    font-size: 0.94em;
+  }
+  .picture {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: none;
+    width: calc((100% - clamp(26px, 3.6vw, 56px)) * 2.15 / 3.15);
+  }
+  li:has(:checked) .picture {
+    display: block;
+  }
+  @media (max-width: 960px) {
+    ol {
+      display: block;
+    }
+    /* Every step shows its picture here, so there is nothing to choose. */
+    li + li {
+      margin-top: 30px;
+    }
+    label,
+    label:hover,
+    label:has(:checked) {
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      cursor: auto;
+    }
+    label .number,
+    label:has(:checked) .number {
+      color: var(--fg-accent);
+    }
+    label input {
+      display: none;
+    }
+    .what {
+      padding: 4px 0 14px;
+    }
+    .picture {
+      position: static;
+      display: block;
+      width: 100%;
+    }
+  }
+</style>

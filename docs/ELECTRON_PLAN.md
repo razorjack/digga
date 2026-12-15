@@ -348,6 +348,10 @@ the branch. This runs the checks above, including the Windows install and uninst
 version `0.0.0-preview`. The installers stay in the run's artifacts for seven days. A manual
 run skips publication and creates no tag.
 
+Refresh the [style census](STYLE_CENSUS.md#refreshing-the-shipped-census) when Discogs has a newer
+dump, and the [website's screenshots](SCREENSHOTS.md#website) when `vp run screenshots:check` names
+some.
+
 To release the current commit after the workflow is committed:
 
 ```sh

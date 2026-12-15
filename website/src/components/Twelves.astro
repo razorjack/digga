@@ -1,0 +1,73 @@
+---
+import Shot from "./Shot.astro";
+---
+
+<section class="page twelves" id="twelves">
+  <div class="opening">
+    <h2>Find that B-side again.</h2>
+    <p class="lead">
+      A few hundred records later, one of them had the bassline you’ve been humming since 2001.
+      Press
+      <kbd>Shift</kbd> <kbd>A</kbd> when you hear it, and Digga marks the tune and the second you
+      were at.
+    </p>
+    <p class="lead">
+      Your marks wait on the <strong>Tracks</strong> shelf in Twelves. Select one, press
+      <kbd>Enter</kbd> and you’re back at that moment.
+    </p>
+  </div>
+  <Shot
+    scene="twelves-tracks"
+    alt="The Tracks shelf in Twelves with seven marked tunes. Speedball, the B-side of Planet Dust, is marked as a grail with the note: The one from the Grooverider tape. Side B!"
+    sizes="(max-width: 1400px) 92vw, 1320px"
+  />
+  <div class="box">
+    <Shot
+      scene="twelves"
+      alt="Twelves with everything you kept, newest first: wants, a grail, maybes and records you own, each with its label, year and price."
+    />
+    <div class="words">
+      <h3>Everything you kept, in one box</h3>
+      <p class="lead">
+        <strong>Twelves</strong> puts your finds next to the collection and wantlist you imported
+        from Discogs. Search it, sort it, and press <kbd>E</kbd> to write down where you first heard
+        a record.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .twelves {
+    display: grid;
+    gap: clamp(36px, 4.6vw, 64px);
+    padding-top: var(--section);
+  }
+  .opening,
+  .words {
+    display: grid;
+    gap: 14px;
+  }
+  .opening {
+    grid-template-columns: 1fr 1fr;
+    column-gap: clamp(26px, 5vw, 80px);
+  }
+  h2 {
+    grid-column: 1 / -1;
+  }
+  .box {
+    display: grid;
+    grid-template-columns: minmax(250px, 1fr) minmax(0, 1.9fr);
+    align-items: center;
+    gap: clamp(26px, 4vw, 64px);
+  }
+  .box .words {
+    order: -1;
+  }
+  @media (max-width: 960px) {
+    .opening,
+    .box {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

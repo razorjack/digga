@@ -1,0 +1,138 @@
+---
+import Art from "./Art.astro";
+import Downloads from "./Downloads.astro";
+import Shot from "./Shot.astro";
+---
+
+<section class="page hero" id="top">
+  <div class="words">
+    <h1>Dig through Discogs by ear.</h1>
+    <p class="for">
+      For DJs, vinyl collectors, and anyone who’d play every record ever pressed to put a name to
+      one tune.
+    </p>
+    <p class="lead">
+      Pick a style and a few years. Digga lines up the records, plays the YouTube videos linked on
+      Discogs and remembers where you left off.
+    </p>
+    <Downloads />
+    <p class="note">
+      Free and open source. Built and tested on macOS, Windows and Linux.
+      <a href="#setup">What you’ll need to get started</a>
+    </p>
+  </div>
+
+  <figure class="triage" data-appearance>
+    <div class="mole">
+      <Art name="mole" size={360} eager />
+    </div>
+    <Shot
+      scene="triage"
+      alt="Triage in Digga, digging the label Moving Shadow. Thunder plays from Dom & Roland’s Industry, with the tracklist and the record’s prices on the left, the video on the right and keys for the verdicts along the bottom."
+      sizes="(max-width: 1400px) 92vw, 1320px"
+      eager
+    />
+    <figcaption>
+      <fieldset class="segments">
+        <legend class="visually-hidden">Appearance of the app in this picture</legend>
+        <label>
+          <input class="visually-hidden" type="radio" name="appearance" value="light" />
+          Light
+        </label>
+        <label>
+          <input class="visually-hidden" type="radio" name="appearance" value="dark" />
+          Dark
+        </label>
+      </fieldset>
+      <span class="lead">
+        Triage, where you listen. Here it’s a few records into a Moving Shadow sweep, on
+        <i>Industry</i> by Dom &amp; Roland.
+      </span>
+    </figcaption>
+  </figure>
+</section>
+
+<script>
+  import { startAppearance } from "../scripts/appearance.ts";
+
+  startAppearance(document.querySelector<HTMLElement>("[data-appearance]")!);
+</script>
+
+<style>
+  .hero {
+    padding-top: clamp(36px, 5.2vw, 76px);
+  }
+  .words {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: clamp(18px, 1.8vw, 26px);
+  }
+  h1 {
+    max-width: 12.5em;
+    font-size: clamp(34px, 6vw, 84px);
+    line-height: 1.14;
+    letter-spacing: -0.01em;
+  }
+  .for,
+  .words .lead {
+    max-width: 37em;
+    font-size: 1.12em;
+  }
+  .for {
+    font-weight: 600;
+  }
+  .for + .lead {
+    margin-top: -0.6em;
+  }
+  .note a {
+    white-space: nowrap;
+  }
+  .triage {
+    position: relative;
+    margin-top: clamp(30px, 3.4vw, 48px);
+  }
+  /* He stands on the window: his feet end 8% above the drawing's lower edge. */
+  .mole {
+    position: absolute;
+    right: 5%;
+    bottom: 100%;
+    width: clamp(120px, 25vw, 350px);
+    margin-bottom: calc(clamp(120px, 25vw, 350px) * -0.082);
+    pointer-events: none;
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin-top: 26px;
+  }
+  fieldset {
+    margin: 0;
+    border: 0;
+  }
+  /* Switching the picture takes a script. */
+  @media (scripting: none) {
+    fieldset {
+      display: none;
+    }
+  }
+  /* Clear of the mole, who stands beside the text from here up. */
+  @media (min-width: 1081px) {
+    .for,
+    .words .lead {
+      max-width: min(37em, 62vw);
+    }
+  }
+  @media (max-width: 1080px) {
+    .mole {
+      position: static;
+      width: 190px;
+      margin: 0 12px -15px auto;
+    }
+    .triage {
+      margin-top: 8px;
+    }
+  }
+</style>

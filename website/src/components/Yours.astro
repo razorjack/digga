@@ -1,0 +1,45 @@
+---
+import { LINKS } from "../data/site.ts";
+import Art from "./Art.astro";
+---
+
+<section class="page yours" id="yours">
+  <Art name="safe" size={300} />
+  <div class="words">
+    <h2>Your library stays on your computer.</h2>
+    <p class="lead">
+      The catalogue, your listening history, your verdicts and your notes are files on your own
+      drive. Digga backs your decisions up every day, and you can export your finds as CSV or JSON.
+    </p>
+    <p class="lead">
+      You need to be online to play videos and use Discogs. If you connect an account, your wants go
+      to your Discogs wantlist, with your note and the tracks you marked.
+    </p>
+    <p>
+      <a href={LINKS.discogsChanges}>What changes on Discogs</a> and
+      <a href={LINKS.backups}>how backups work</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .yours {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(24px, 6vw, 96px);
+    padding-top: var(--section);
+  }
+  .yours :global(.art img) {
+    width: clamp(170px, 23vw, 300px);
+  }
+  .words {
+    display: grid;
+    gap: 16px;
+  }
+  @media (max-width: 720px) {
+    .yours {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,265 @@
+/*
+ * The website in the app's clothes: its tokens, typefaces, buttons and key caps, set larger and
+ * with more room, since this page is read once and the app is looked at for hours. The scheme is
+ * the system's; only the Triage picture can be switched.
+ */
+@import "@fontsource/michroma/latin-400.css";
+@import "@fontsource-variable/ibm-plex-sans/wght.css";
+@import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
+@import "@fontsource-variable/martian-mono/wdth.css";
+@import "../../../src/client/tokens.css";
+
+:root {
+  --gutter: clamp(16px, 4.5vw, 64px);
+  --page: min(1320px, 100vw - 2 * var(--gutter));
+  --section: clamp(72px, 11vw, 152px);
+  --text-body: clamp(16px, 0.35vw + 14.6px, 19px);
+  scroll-behavior: smooth;
+  scroll-padding-top: 76px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: var(--text-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3,
+p,
+figure,
+ol,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+ol,
+ul {
+  list-style: none;
+}
+
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(23px, 2.9vw, 40px);
+  line-height: 1.28;
+}
+h3 {
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+p {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--accent-mark);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  color: var(--fg-accent);
+}
+
+/*
+ * A link that leaves the site; the download buttons say where they lead. The arrow is drawn over
+ * no-break spaces, so it never wraps onto a line of its own.
+ */
+a[href^="http"]:not(.button)::after {
+  background: currentcolor;
+  content: "\a0\a0\a0\a0" / " (external site)";
+  mask: url("../assets/external.svg") right center / 0.6em no-repeat;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-mark);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.page {
+  width: var(--page);
+  margin-inline: auto;
+}
+.lead {
+  color: var(--fg-muted);
+}
+.lead b,
+.lead strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+.note {
+  color: var(--fg-faint);
+  font-size: 0.85em;
+}
+.figures {
+  font-family: var(--mono);
+  font-stretch: 87.5%;
+}
+
+/* The app's key cap (components/Key.svelte). */
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.9em;
+  height: 1.9em;
+  padding: 0 0.45em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--fg) 16%, transparent);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: 0.74em;
+  font-weight: 500;
+  line-height: 1;
+  vertical-align: 0.12em;
+  white-space: nowrap;
+}
+kbd.primary {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+/* The app's buttons (src/client/styles.css), with room for a finger. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--control);
+  box-shadow: var(--relief);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.92em;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    transform 60ms;
+}
+.button:hover {
+  border-color: var(--fg-faint);
+  background: var(--control-hover);
+  color: var(--fg);
+}
+.button:active {
+  background: var(--control-active);
+  transform: translateY(1px);
+}
+.button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.button.primary:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 84%, white);
+}
+.button.primary:active {
+  background: color-mix(in srgb, var(--accent) 88%, black);
+}
+
+/* The app's segmented control. */
+.segments {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--radius) + 2px);
+  background: light-dark(rgb(45 39 25 / 0.1), rgb(0 0 0 / 0.34));
+}
+.segments label {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  padding: 4px 16px;
+  border-radius: var(--radius);
+  color: var(--fg-muted);
+  font-weight: 500;
+  cursor: pointer;
+}
+.segments label:hover {
+  color: var(--fg);
+}
+.segments label:has(:checked) {
+  background: var(--segment);
+  box-shadow: var(--relief);
+  color: var(--fg);
+}
+.segments label:has(:focus-visible) {
+  outline: 2px solid var(--accent-mark);
+  outline-offset: 1px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* What comes in two versions, for the system's scheme. */
+.for-dark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  .for-dark {
+    display: revert;
+  }
+  .for-light {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+  }
+}

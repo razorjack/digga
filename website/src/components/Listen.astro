@@ -1,0 +1,167 @@
+---
+/** One record in under twenty seconds, on the app's progress bar, and the keys that judge it. */
+const MOMENTS = [
+  { at: 0, time: "0:00", key: "Space", does: "Start the first tune." },
+  { at: 28, time: "0:05", key: "↓", does: "Not this one. Try the B-side." },
+  { at: 53, time: "0:10", key: "7", does: "Jump 70% of the way in." },
+  { at: 84, time: "0:16", key: "A", verdict: true, does: "Want it. The next record is ready." },
+];
+
+const VERDICTS = [
+  {
+    key: "A",
+    name: "Want",
+    does: "Keeps it in Twelves, and on your Discogs wantlist with a token.",
+  },
+  { key: "G", name: "Grail", does: "For the one you’ve been hunting for." },
+  { key: "R", name: "Reject", does: "Takes the record out of the queue." },
+  { key: "S", name: "Skip once", does: "Moves on. The record comes round again." },
+  { key: "L", name: "Listen later", does: "Sets it aside on a shelf of its own." },
+  { key: "Z", name: "Undo", does: "Takes back your last choice, one at a time." },
+];
+---
+
+<section class="page listen" id="listen">
+  <h2>A few seconds per tune.</h2>
+  <p class="lead">
+    You’ll know. One key plays the next track, one key decides, and your hands stay off the mouse.
+    Here’s one record, start to finish.
+  </p>
+
+  <ol class="moments">
+    {MOMENTS.map(({ at, time, key, verdict, does }) => (
+      <li style={`--at: ${at}%`}>
+        <span class="figures time">{time}</span>
+        <kbd class:list={{ primary: verdict }}>{key}</kbd>
+        <span class="does">{does}</span>
+      </li>
+    ))}
+  </ol>
+
+  <dl class="verdicts">
+    {VERDICTS.map(({ key, name, does }) => (
+      <div>
+        <dt>
+          <kbd class="primary">{key}</kbd> {name}
+        </dt>
+        <dd class="lead">{does}</dd>
+      </div>
+    ))}
+  </dl>
+  <p class="lead">
+    No video on Discogs? Press <kbd>P</kbd> to check again for new ones, or <kbd>Y</kbd> to search
+    YouTube and paste the link you find.
+  </p>
+</section>
+
+<style>
+  .listen {
+    display: grid;
+    gap: 20px;
+    padding-top: var(--section);
+  }
+  .moments {
+    position: relative;
+    display: grid;
+    grid-template-columns: 28fr 25fr 31fr 24fr;
+    margin-block: clamp(30px, 4vw, 56px) clamp(24px, 3vw, 40px);
+    padding-top: 34px;
+  }
+  /* The player's progress bar, played as far as the verdict. */
+  .moments::before,
+  .moments::after {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 6px;
+    background: var(--rule);
+    content: "";
+  }
+  .moments::before {
+    width: 100%;
+  }
+  .moments::after {
+    width: 78.5%;
+    background: var(--accent-mark);
+  }
+  .moments li {
+    position: relative;
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    gap: 12px;
+    padding-right: 24px;
+  }
+  .moments li::before {
+    position: absolute;
+    z-index: 1;
+    top: -40px;
+    left: 0;
+    width: 3px;
+    height: 18px;
+    background: var(--fg);
+    content: "";
+  }
+  .moments kbd {
+    font-size: clamp(17px, 1.7vw, 24px);
+  }
+  .time {
+    color: var(--fg-faint);
+    font-size: 0.8em;
+  }
+  .verdicts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--rule);
+  }
+  .verdicts div {
+    padding: 18px 24px 18px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  dt {
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  dt kbd {
+    margin-right: 6px;
+    font-size: 0.9em;
+  }
+  @media (max-width: 960px) {
+    .verdicts {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 720px) {
+    .moments {
+      grid-template-columns: 1fr;
+      gap: 26px;
+      padding: 0 0 0 26px;
+    }
+    .moments::before,
+    .moments::after {
+      width: 5px;
+      height: 100%;
+    }
+    .moments::after {
+      height: 84%;
+    }
+    .moments li {
+      grid-template-columns: 3.4em auto 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: 0;
+    }
+    .moments li::before {
+      top: 50%;
+      left: -30px;
+      width: 13px;
+      height: 3px;
+    }
+    .verdicts {
+      grid-template-columns: 1fr;
+    }
+    .verdicts div {
+      padding-right: 0;
+    }
+  }
+</style>

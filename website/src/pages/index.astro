@@ -1,0 +1,33 @@
+---
+import Depth from "../components/Depth.astro";
+import Download from "../components/Download.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import Hero from "../components/Hero.astro";
+import Label from "../components/Label.astro";
+import Listen from "../components/Listen.astro";
+import Seller from "../components/Seller.astro";
+import Setup from "../components/Setup.astro";
+import Twelves from "../components/Twelves.astro";
+import Yours from "../components/Yours.astro";
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="Digga – dig through Discogs by ear"
+  description="A free desktop app for macOS, Windows and Linux. Pick a style and a few years, and Digga plays you every record through the YouTube videos linked on Discogs."
+>
+  <Header />
+  <main>
+    <Hero />
+    <Listen />
+    <Depth />
+    <Seller />
+    <Label />
+    <Twelves />
+    <Setup />
+    <Yours />
+    <Download />
+  </main>
+  <Footer />
+</Base>

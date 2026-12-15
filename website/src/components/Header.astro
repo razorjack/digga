@@ -1,0 +1,72 @@
+---
+import { LINKS } from "../data/site.ts";
+---
+
+<header>
+  <div class="page bar">
+    <a class="name" href="#top">
+      <img src="/icon.png" alt="" width="30" height="30" />
+      Digga
+    </a>
+    <nav aria-label="Page">
+      <a href="#listen">How it works</a>
+      <a href="#setup">Setup</a>
+      <a href={LINKS.repository}>GitHub</a>
+      <a class="button primary" href="#download">
+        Download
+      </a>
+    </nav>
+  </div>
+</header>
+
+<style>
+  header {
+    position: sticky;
+    z-index: 5;
+    top: 0;
+    border-bottom: 1px solid var(--rule);
+    background: var(--surface);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 56px;
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--display);
+    font-size: 17px;
+    text-decoration: none;
+  }
+  .name:hover {
+    color: inherit;
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 2.4vw, 30px);
+    font-size: 15px;
+  }
+  nav a:not(.button) {
+    padding-block: 10px;
+    color: var(--fg-muted);
+    text-decoration: none;
+  }
+  nav a:not(.button):hover {
+    color: var(--fg);
+  }
+  nav .button {
+    min-height: 36px;
+    padding: 4px 14px;
+    font-size: 15px;
+  }
+  @media (max-width: 640px) {
+    nav a:not(.button) {
+      display: none;
+    }
+  }
+</style>

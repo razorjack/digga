@@ -7,7 +7,7 @@ dist-ssr
 .idea
 
 # Local data: database, dumps, temp files
-data/
+/data/
 .env
 
 # Per-user config (username, filters); copy digga.config.example.json or let the first run create it
@@ -16,6 +16,9 @@ digga.config.json
 # End-to-end test output
 test-results/
 playwright-report/
+
+# The website's generated types (website/)
+.astro/
 
 # Packaged app (vp run electron:package)
 release/

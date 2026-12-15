@@ -1,0 +1,44 @@
+---
+import type { ImageMetadata } from "astro";
+import { getImage } from "astro:assets";
+import crateDark from "../../../docs/assets/digga-crate-dark.png";
+import crateLight from "../../../docs/assets/digga-crate-light.png";
+import moleDark from "../../../docs/assets/digga-mole-dark.png";
+import moleLight from "../../../docs/assets/digga-mole-light.png";
+import pressDark from "../../../docs/assets/digga-press-dark.png";
+import pressLight from "../../../docs/assets/digga-press-light.png";
+import safeDark from "../../../docs/assets/digga-safe-dark.png";
+import safeLight from "../../../docs/assets/digga-safe-light.png";
+
+/** One of Digga's drawings, in the version for the system's scheme. Decorative: it has no text. */
+
+const ART = {
+  mole: { dark: moleDark, light: moleLight },
+  crate: { dark: crateDark, light: crateLight },
+  press: { dark: pressDark, light: pressLight },
+  safe: { dark: safeDark, light: safeLight },
+};
+
+interface Props {
+  name: keyof typeof ART;
+  /** The widest it is shown, in CSS pixels. */
+  size: number;
+  eager?: boolean;
+}
+
+const { name, size, eager = false } = Astro.props;
+const twice = (src: ImageMetadata) => getImage({ src, width: size * 2, format: "webp" });
+const [dark, light] = await Promise.all([twice(ART[name].dark), twice(ART[name].light)]);
+---
+
+<picture class="art">
+  <source media="(prefers-color-scheme: dark)" srcset={dark.src} />
+  <img
+    src={light.src}
+    alt=""
+    width={size}
+    height={size}
+    loading={eager ? "eager" : "lazy"}
+    decoding="async"
+  />
+</picture>

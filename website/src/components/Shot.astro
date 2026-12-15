@@ -1,0 +1,89 @@
+---
+import { detailPicture, fullSize, type Scene, windowPicture } from "../data/shots.ts";
+
+/**
+ * One of the app's screenshots, in the system's scheme. On a phone, where a whole window is too
+ * small to read, it is the scene's close-up with a link to the window.
+ */
+interface Props {
+  scene: Scene;
+  alt: string;
+  /** How wide the page shows it, for the browser's choice between the two sizes. */
+  sizes?: string;
+  eager?: boolean;
+}
+
+const { scene, alt, sizes = "(max-width: 1000px) 92vw, 940px", eager = false } = Astro.props;
+
+const PHONE = "(max-width: 720px)";
+const sources = [
+  ...(["dark", "light"] as const).map((scheme) => ({
+    ...detailPicture(scene, scheme),
+    scheme,
+    size: "detail",
+    media: `${PHONE} and (prefers-color-scheme: ${scheme})`,
+  })),
+  ...(["dark", "light"] as const).map((scheme) => ({
+    ...windowPicture(scene, scheme),
+    scheme,
+    size: "window",
+    media: `(prefers-color-scheme: ${scheme})`,
+  })),
+];
+const fallback = windowPicture(scene, "light");
+---
+
+<div class="shot">
+  <picture>
+    {sources.map(({ scheme, size, media, srcset, width, height }) => (
+      <source
+        data-scheme={scheme}
+        data-size={size}
+        media={media}
+        srcset={srcset}
+        sizes={sizes}
+        width={width}
+        height={height}
+      />
+    ))}
+    <img
+      src={fullSize(scene, "light")}
+      alt={alt}
+      sizes={sizes}
+      width={fallback.width}
+      height={fallback.height}
+      loading={eager ? "eager" : "lazy"}
+      fetchpriority={eager ? "high" : "auto"}
+      decoding="async"
+    />
+  </picture>
+  <p class="full note">
+    <a class="for-light" href={fullSize(scene, "light")}>
+      See the whole window
+    </a>
+    <a class="for-dark" href={fullSize(scene, "dark")}>
+      See the whole window
+    </a>
+  </p>
+</div>
+
+<style>
+  img {
+    width: 100%;
+    filter: drop-shadow(0 2px 5px var(--shadow-near)) drop-shadow(0 18px 34px var(--shadow-near));
+  }
+  .full {
+    display: none;
+    margin-top: 10px;
+  }
+  @media (max-width: 720px) {
+    img {
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      filter: none;
+    }
+    .full {
+      display: block;
+    }
+  }
+</style>

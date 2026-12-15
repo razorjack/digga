@@ -126,11 +126,14 @@ A spec that also runs on Electron passes its burn-in on both.
 The tests start every Digga process through `spawnDigga()` with a throwaway library in a temp
 folder; they never touch the real library, and they use only fake `e2e-token-*` tokens.
 
-### README screenshots
+### Screenshots and the website
 
 ```sh
 vp run screenshots                                   # macOS: retake docs/assets/screenshots/*.webp (about 2 min)
 vp run screenshots --only shop,twelves --out /tmp/shots --keep
+vp run screenshots --target website                  # macOS: the website's pictures, light and dark (about 3 min)
+vp run screenshots:check                             # which website pictures the app has outgrown
+cd website && npm ci && npm run dev                  # the website, a package of its own (docs/WEBSITE.md)
 ```
 
 The command builds the client and fresh libraries in a temp folder, runs the Electron app against
@@ -165,7 +168,7 @@ digga.config.example.json  the schema defaults a new digga.config.json starts wi
 .env.example           DIGGA_DATA_DIR, DIGGA_DUMPS_DIR, DIGGA_CONFIG_FILE, DISCOGS_TOKEN (copy to .env, gitignored)
 docs/                  ARCHITECTURE DATA_MODEL DISCOGS_NOTES DESIGN_BRIEF KEYMAP ROADMAP DECISIONS ELECTRON_PLAN
                        FIRST_RUN (the setup's design) STYLE_CENSUS (what it is, how to refresh the shipped one)
-                       SCREENSHOTS (retaking the README screenshots)
+                       SCREENSHOTS (retaking the README's and the website's screenshots), WEBSITE
                        E2E_TESTING (commands, rules and task routes), e2e/ (task-specific references and scenarios)
 scripts/               check-portability.ts, package-electron.ts (electron-builder, see docs/ELECTRON_PLAN.md),
                        electron-health-check.ts (the fused build starts, answers /api/health and stops),
@@ -201,15 +204,17 @@ electron/              the Electron main process: main.ts (server, quit), window
                        links.ts, menu.ts, user-agent.ts
 src/client/            Svelte 5 app: api.ts (the transport seam), router.svelte.ts
                        (hash router) + routes.ts (the pages and their keys),
-                       stores.svelte.ts, keymap.ts, load-status.svelte.ts (the running dump job), styles.css
-                       (tokens), components/ (Key, Stamp, Flash, HelpOverlay, LoadIndicator, Art), assets/ (the
+                       stores.svelte.ts, keymap.ts, load-status.svelte.ts (the running dump job), tokens.css
+                       (colors and type, shared with the website), styles.css, components/ (Key, Stamp, Flash, HelpOverlay, LoadIndicator, Art), assets/ (the
                        drawings Art shows), setup/ (the first run), player/ (YouTube decks, status copy),
                        triage/ (session + components), twelves/ (shelf + pure model),
                        settings/ (one component per tab, preview, jobs, Discogs state), pages/
 tools/dev/             fake-services.ts: the fake Discogs API, oEmbed and data.discogs.com, which the E2E harness
                        imports and `node tools/dev/fake-services.ts <dump>` serves to rehearse the setup
-tools/screenshots/     `vp run screenshots`: the README screenshots, taken in the Electron app on fixture
-                       libraries (capture.ts the command, records.ts the real records on screen)
+tools/screenshots/     `vp run screenshots`: the README's and the website's screenshots, taken in the Electron
+                       app on fixture libraries (capture.ts the command, records.ts the real records on
+                       screen, website*.ts the website's run, manifest.ts what its pictures were taken from)
+website/               digga.razorjack.net, an Astro page with its own package.json (docs/WEBSITE.md)
 tests/ fixtures/       vitest unit tests + fixtures/releases-sample.xml(.gz)
 tests/e2e/             Playwright end-to-end suite (docs/E2E_TESTING.md): playwright.config.ts (web),
                        playwright.electron.config.ts (Electron, docs/e2e/ELECTRON.md), playwright.packaged.config.ts
@@ -496,5 +501,6 @@ client TypeScript and CSS.
   Linux work on the window or the package.
 - [docs/E2E_TESTING.md](docs/E2E_TESTING.md) for E2E commands, binding rules and task-specific
   document routes; [docs/e2e/PLAN.md](docs/e2e/PLAN.md) when continuing the E2E implementation.
-- [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) before retaking or changing the README screenshots.
+- [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) before retaking or changing screenshots, and
+  [docs/WEBSITE.md](docs/WEBSITE.md) before changing the website.
 - `docs/DECISIONS.md` for why things are the way they are.

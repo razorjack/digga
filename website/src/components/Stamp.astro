@@ -1,0 +1,28 @@
+---
+/** The app's rubber stamp (components/Stamp.svelte): rough ink, set a little askew. */
+interface Props {
+  tilt?: number;
+}
+const { tilt = -1.2 } = Astro.props;
+---
+
+<span class="stamp" style={`--tilt: ${tilt}deg`}>
+  <slot />
+</span>
+
+<style>
+  .stamp {
+    display: inline-block;
+    padding: 0.32em 0.55em 0.26em;
+    border: 0.14em solid currentColor;
+    border-radius: 0.18em;
+    font-family: var(--display);
+    font-size: 0.82em;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transform: rotate(var(--tilt));
+    filter: url(#ink);
+  }
+</style>

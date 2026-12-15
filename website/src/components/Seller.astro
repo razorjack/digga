@@ -1,0 +1,97 @@
+---
+import { LINKS } from "../data/site.ts";
+import Shot from "./Shot.astro";
+---
+
+<section class="page seller" id="seller">
+  <div class="opening">
+    <h2>One seller has four of your wants. What else have they got?</h2>
+    <p class="lead">
+      You’re paying for shipping either way. Load their shop, hear what they have, and fill the
+      parcel with records you’ve listened to.
+    </p>
+  </div>
+
+  <figure class="wants">
+    <Shot
+      scene="seller-shop"
+      alt="Shop in Digga, showing the four records on your wantlist that the seller nightbus_vinyl has. Dylan’s Voodoo Doll plays, at £11, near mint."
+    />
+    <figcaption>
+      <h3>Start with what you came for</h3>
+      <p class="lead">
+        <strong>Shop</strong> shows the copies they have of records on your Discogs wantlist: the
+        exact pressing, its price, its grading and the seller’s comments. Hear each one again before
+        you pay for it.
+      </p>
+      <p class="lead key">
+        <kbd class="primary">A</kbd> here shortlists the copy.
+      </p>
+    </figcaption>
+  </figure>
+
+  <figure class="finds">
+    <Shot
+      scene="seller-triage"
+      alt="Triage in Digga, digging the seller nightbus_vinyl with five records left. Dylan + Loxy’s End Of Days plays, and the seller’s copy costs £9.50, graded VG+."
+    />
+    <figcaption>
+      <h3>Then dig through the rest of the shop</h3>
+      <p class="lead">
+        In Triage, press <kbd>/</kbd> and pick the same seller. Now you’re listening to everything
+        else they have in your styles and years, with their price next to the player.
+      </p>
+      <p class="lead key">
+        <kbd class="primary">A</kbd> here wants the record. With a Discogs token, that pressing goes
+        on your wantlist, so it turns up in Shop with the others.
+      </p>
+      <p class="note">
+        You check shipping and pay on Discogs. <a href={LINKS.shopping}>How shopping works</a>
+      </p>
+    </figcaption>
+  </figure>
+</section>
+
+<style>
+  .seller {
+    display: grid;
+    gap: clamp(44px, 6vw, 84px);
+    padding-top: var(--section);
+  }
+  .opening {
+    display: grid;
+    gap: 18px;
+  }
+  h2 {
+    max-width: 22em;
+  }
+  figure {
+    display: grid;
+    grid-template-columns: minmax(0, 2.5fr) minmax(250px, 1fr);
+    align-items: center;
+    gap: clamp(26px, 3.6vw, 56px);
+  }
+  .finds {
+    grid-template-columns: minmax(250px, 1fr) minmax(0, 2.5fr);
+  }
+  .finds figcaption {
+    order: -1;
+  }
+  figcaption {
+    display: grid;
+    gap: 14px;
+  }
+  .key {
+    padding-left: 16px;
+    border-left: 3px solid var(--accent-mark);
+  }
+  @media (max-width: 960px) {
+    figure,
+    .finds {
+      grid-template-columns: 1fr;
+    }
+    .finds figcaption {
+      order: 0;
+    }
+  }
+</style>

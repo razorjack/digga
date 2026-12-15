@@ -1,0 +1,28 @@
+{
+  "name": "digga-website",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The one-page website for Digga, digga.razorjack.net.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "prebuild": "node ../tools/screenshots/check.ts",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check && prettier --check \"src/**/*.astro\"",
+    "format": "prettier --write \"src/**/*.astro\""
+  },
+  "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
+    "@fontsource-variable/martian-mono": "^5.3.1",
+    "@fontsource/michroma": "^5.3.1",
+    "astro": "^7.5.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "~6.0.2"
+  }
+}

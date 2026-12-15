@@ -1,0 +1,45 @@
+---
+import Shot from "./Shot.astro";
+---
+
+<section class="page label" id="label">
+  <Shot
+    scene="label-picker"
+    alt="The picker in Digga with Moving Shadow typed in. It finds the label, with 94 records, and Enter starts digging."
+  />
+  <div class="words">
+    <h2>What did you miss on Moving Shadow?</h2>
+    <p class="lead">
+      Press <kbd>/</kbd>, type the label and hit <kbd>Enter</kbd>. Digga lines up its records in
+      catalogue number order, so you can go through them one after another and stop whenever you
+      like. It remembers where you were.
+    </p>
+    <p class="lead">Artists work too.</p>
+    <p class="note">
+      A sweep covers the styles and years you’ve loaded. Want to go back to the hardcore days? Widen
+      them in Settings. You can reuse the catalogue you downloaded.
+    </p>
+  </div>
+</section>
+
+<style>
+  .label {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
+    align-items: center;
+    gap: clamp(26px, 4vw, 64px);
+    padding-top: var(--section);
+  }
+  .words {
+    display: grid;
+    gap: 16px;
+  }
+  @media (max-width: 960px) {
+    .label {
+      grid-template-columns: 1fr;
+    }
+    .words {
+      order: -1;
+    }
+  }
+</style>

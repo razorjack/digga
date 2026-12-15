@@ -1,0 +1,125 @@
+---
+import { LINKS } from "../data/site.ts";
+import Downloads from "./Downloads.astro";
+---
+
+<section class="page download" id="download">
+  <div class="opening">
+    <h2>Get Digga.</h2>
+    <p class="lead">
+      It’s free, and the source is on <a href={LINKS.repository}>GitHub</a>.
+    </p>
+    <Downloads />
+  </div>
+
+  <div class="first">
+    <h3>The first time you open it</h3>
+    <p class="lead">
+      Digga isn’t signed with a paid Apple or Microsoft certificate, so your system may stop it once
+      and ask.
+    </p>
+    <dl>
+      <dt>macOS</dt>
+      <dd class="lead">
+        Choose <strong>Done</strong>, then open System Settings, go to Privacy &amp; Security and
+        choose <strong>Open Anyway</strong>. <a href={LINKS.macGuide}>macOS steps</a>
+      </dd>
+      <dt>Windows</dt>
+      <dd class="lead">
+        SmartScreen may say the publisher is unknown. Check the file against the checksum in the
+        release before you run it. <a href={LINKS.windowsGuide}>Windows steps</a>
+      </dd>
+      <dt>Linux</dt>
+      <dd class="lead">
+        Make the AppImage executable and run it. Some distributions need FUSE 2 installed.
+        <a href={LINKS.linuxGuide}>Linux steps</a>
+      </dd>
+    </dl>
+  </div>
+
+  <div class="questions">
+    <h3>Before you start</h3>
+    <details>
+      <summary>Do I need a Discogs account?</summary>
+      <p class="lead">
+        No. You can dig without one. With an account, Digga skips what you already own or want. With
+        a token, it adds your wants to Discogs as you go.
+      </p>
+    </details>
+    <details>
+      <summary>How much space does it take?</summary>
+      <p class="lead">
+        The catalogue download is over 10 GB, and Digga asks for about 1 GB to spare. Once it’s
+        loaded you can delete that file. What stays depends on the styles and years you picked. For
+        example, nine years of Drum n Bass take up around 90 MB.
+      </p>
+    </details>
+    <details>
+      <summary>Is it only for drum and bass?</summary>
+      <p class="lead">
+        No. Digga works with every style on Discogs, and with CDs, cassettes and files as well as
+        vinyl.
+      </p>
+    </details>
+    <details>
+      <summary>Where does the music come from?</summary>
+      <p class="lead">
+        From the YouTube videos that people have linked on Discogs. Not every release has one, and
+        some videos can’t be played outside YouTube.
+      </p>
+    </details>
+  </div>
+</section>
+
+<style>
+  .download {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(36px, 5vw, 72px) clamp(30px, 6vw, 96px);
+    padding-top: var(--section);
+  }
+  .opening {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 18px;
+  }
+  .first,
+  .questions {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+  }
+  dl {
+    border-top: 1px solid var(--rule);
+  }
+  dt {
+    margin-top: 14px;
+    font-weight: 600;
+  }
+  dd {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  details {
+    border-bottom: 1px solid var(--rule);
+  }
+  details:first-of-type {
+    border-top: 1px solid var(--rule);
+  }
+  summary {
+    padding-block: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  summary:hover {
+    color: var(--fg-accent);
+  }
+  details p {
+    padding-bottom: 18px;
+  }
+  @media (max-width: 860px) {
+    .download {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

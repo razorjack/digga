@@ -1638,3 +1638,11 @@ Chronological. Each entry records a choice made without asking and why.
      closes, making an immediate retry fail when it tries to create the same file. Move a
      rejected download aside in the same folder before deleting it. SETUP-26 covers the
      retry while the loader is active.
+
+218. **Build the website from the app's own sources.** The page imports the app's color tokens,
+     drawings and style census, and its screenshots come from the harness that takes the
+     README's. Each picture's manifest entry hashes the client sources that draw it, and the
+     site's build warns when they have changed. Pixel comparison would need a capture on every
+     build, which needs macOS and YouTube. Astro lives in `website/` with its own lockfile because
+     the root package replaces Vite with Vite+. Publishing is a manual workflow so the page never
+     gets ahead of the release it offers. See [the website](WEBSITE.md).
