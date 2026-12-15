@@ -61,7 +61,8 @@ that reads as a music streaming app. Ergonomics win every tie.
 
 ## The design as built
 
-See `src/client/styles.css` for shared styles and `docs/DECISIONS.md` for the rationale
+See `src/client/tokens.css` for the color and type tokens, which the website also imports,
+`src/client/styles.css` for shared styles and `docs/DECISIONS.md` for the rationale
 (decisions 30 to 38, 203 and 206 to 213).
 
 - **Palette** (dark; the token for each role in brackets): ground `#161618` (`--bg`), sleeve `#222225`
