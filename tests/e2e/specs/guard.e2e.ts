@@ -123,7 +123,7 @@ for (const outside of ["userData", "DIGGA_DATA_DIR"] as const)
       expect(run.stderr).toContain(
         `digga-e2e preload: refused to start: ${outside} (${outside === "userData" ? fs.realpathSync(userData) : dataDir}) is not inside the test's folder (${allowed})`,
       );
-      // Electron creates the userData folder before the preload runs. A packaged build starts
+      // The profile exists before the preload runs. A packaged build starts
       // Chromium, which writes its profile there (and on Linux its crash reporter's folder),
       // before the host can load the preload, so the host refuses such a folder before every
       // launch; Digga's own code never runs.
@@ -152,7 +152,8 @@ async function startElectron(
 ): Promise<{ code: number | null; stderr: string }> {
   const electron = createRequire(import.meta.url)("electron") as string;
   const preload = fileURLToPath(new URL("../support/electron-preload.cjs", import.meta.url));
-  const appDir = fileURLToPath(new URL("../../../", import.meta.url));
+  const appDir = path.resolve(fileURLToPath(new URL("../../../", import.meta.url)));
+  if (process.platform === "win32") fs.mkdirSync(folders.userData, { recursive: true });
   fs.mkdirSync(folders.root, { recursive: true });
   const args = ["-r", preload, appDir, `--user-data-dir=${folders.userData}`, ...MOCK_KEYCHAIN];
   const child = spawn(electron, args, {
