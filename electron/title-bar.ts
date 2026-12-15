@@ -28,11 +28,12 @@ export function titleBarOptions(
   system: WindowSystem,
   dark: boolean,
 ): BrowserWindowConstructorOptions {
-  // macOS draws the traffic lights itself, centred here on the toolbar.
+  // macOS draws the traffic lights itself, centred here on the toolbar. The overlay's default
+  // height follows the traffic lights' size, which differs between macOS versions.
   if (system.platform === "darwin")
     return {
       titleBarStyle: "hidden",
-      titleBarOverlay: true,
+      titleBarOverlay: { height: TOOLBAR_HEIGHT },
       trafficLightPosition: { x: 20, y: 19 },
     };
   if (!drawsButtonsOverToolbar(system)) return {};

@@ -147,7 +147,7 @@ describe("the title bar", () => {
   it("is the toolbar on macOS, under the traffic lights macOS draws", () => {
     expect(titleBarOptions({ platform: "darwin", currentDesktop: [] }, true)).toEqual({
       titleBarStyle: "hidden",
-      titleBarOverlay: true,
+      titleBarOverlay: { height: 52 },
       trafficLightPosition: { x: 20, y: 19 },
     });
   });
