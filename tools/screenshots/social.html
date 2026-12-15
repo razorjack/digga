@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- The website's social preview, 1200 by 630 points. poster.ts fills in the picture. -->
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Digga</title>
+  <style>
+    @font-face {
+      font-family: "Michroma";
+      src: url("../../node_modules/@fontsource/michroma/files/michroma-latin-400-normal.woff2");
+    }
+    @font-face {
+      font-family: "IBM Plex Sans";
+      font-weight: 100 700;
+      src: url("../../node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2");
+    }
+    body {
+      position: relative;
+      width: 1200px;
+      height: 630px;
+      margin: 0;
+      overflow: hidden;
+      background: #161618;
+      color: #ebe5d4;
+      font-family: "IBM Plex Sans", sans-serif;
+    }
+    h1 {
+      position: absolute;
+      top: 64px;
+      left: 64px;
+      margin: 0;
+      font:
+        400 66px/1.16 "Michroma",
+        sans-serif;
+    }
+    p {
+      position: absolute;
+      top: 318px;
+      left: 64px;
+      width: 440px;
+      margin: 0;
+      color: #c0beb8;
+      font-size: 27px;
+      line-height: 1.4;
+    }
+    .window {
+      position: absolute;
+      top: 318px;
+      left: 560px;
+      width: 900px;
+      border-radius: 14px;
+      box-shadow: 0 24px 70px rgb(0 0 0 / 0.7);
+    }
+    .mole {
+      position: absolute;
+      top: 34px;
+      left: 820px;
+      width: 310px;
+    }
+    .strip {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 12px;
+      background: #ffd21a;
+    }
+  </style>
+  <body>
+    <h1>Dig through<br />Discogs by ear.</h1>
+    <p>A free desktop app for macOS, Windows and Linux.</p>
+    <img class="window" alt="" />
+    <img class="mole" src="../../docs/assets/digga-mole-dark.png" alt="" />
+    <div class="strip"></div>
+  </body>
+</html>

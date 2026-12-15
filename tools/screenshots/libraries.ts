@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { BackedUpData } from "../../src/shared/decisions-backup.ts";
 import type { FixtureRelease } from "../../tests/e2e/fixtures/catalogue.ts";
 import { decisionsBackup, writeDecisionsBackup } from "../../tests/e2e/fixtures/decisions.ts";
 import { type DiggaEnvironment, runDiggaOrThrow } from "../../tests/e2e/support/spawn.ts";
@@ -43,6 +44,13 @@ export function libraryEnvironment(
   return environment;
 }
 
+export interface DiggingLibraryOptions {
+  now: number;
+  colorScheme: "light" | "dark";
+  /** Decisions restored beside the generated ones, by section of the backup. */
+  decisions?: Partial<BackedUpData>;
+}
+
 /**
  * The library Triage, Twelves, Shop and Settings show: the dump loaded for the account's picks,
  * its collection, wantlist and the seller's shop imported from the fake Discogs, and the records
@@ -51,7 +59,7 @@ export function libraryEnvironment(
 export async function buildDiggingLibrary(
   environment: DiggaEnvironment,
   dump: { file: string; releases: FixtureRelease[] },
-  now: number,
+  { now, colorScheme, decisions = {} }: DiggingLibraryOptions,
 ): Promise<void> {
   updateConfig(environment.library.configFile, (config) => ({
     ...config,
@@ -68,7 +76,7 @@ export async function buildDiggingLibrary(
     queue: { ...config.queue, strategy: "label_sweep" },
     // In December 2026 YouTube refused, with error 5, a video loaded to start minutes in.
     player: { ...config.player, startAtFraction: 0 },
-    appearance: { colorScheme: "dark" },
+    appearance: { colorScheme },
   }));
   await runDiggaOrThrow(["dump", "load", dump.file], environment);
   for (const kind of ["collection", "wantlist"])
@@ -80,6 +88,10 @@ export async function buildDiggingLibrary(
     now,
     span: LISTENING_SPAN,
   });
-  const backup = writeDecisionsBackup(environment.cwd, decisionsBackup(verdicts));
+  const backup = writeDecisionsBackup(environment.cwd, {
+    ...decisionsBackup([...verdicts, ...(decisions.verdicts ?? [])]),
+    trackMarks: decisions.trackMarks ?? [],
+  });
   await runDiggaOrThrow(["restore", backup], environment);
+  await runDiggaOrThrow(["import", "list"], environment);
 }

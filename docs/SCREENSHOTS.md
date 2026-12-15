@@ -1,5 +1,6 @@
-# README screenshots
+# Screenshots
 
+One harness takes the pictures in the README and on the [website](#website). Without `--target`,
 `vp run screenshots` retakes the six pictures in `docs/assets/screenshots/` that the README
 shows: `triage`, `shop`, `twelves`, `settings`, `setup-sound` and `setup-crate`. It runs the
 Electron app on throwaway libraries built from fixture data, drives the real UI with Playwright
@@ -9,6 +10,8 @@ and captures the window as macOS draws it. A full run takes about two minutes.
 vp run screenshots                                  # all six, into docs/assets/screenshots/
 vp run screenshots --only shop,twelves              # some of them
 vp run screenshots --out /tmp/shots --keep          # elsewhere, and keep the run's temp folder
+vp run screenshots --target website                 # the website's ten scenes, light and dark
+vp run screenshots:check                            # which website pictures may be out of date
 ```
 
 The pictures are written only after every scene asked for has been captured, so a failed run
@@ -21,7 +24,8 @@ fixture dump and app data in the temp folder.
 - **macOS.** `screencapture` draws the window with its frame and shadow. The terminal that runs
   the command needs Screen Recording permission (System Settings › Privacy & Security). Without
   it, the run stops with "screencapture wrote nothing".
-- **A display with room for a 1670 × 1044 point window.** macOS keeps a window inside its
+- **A display with room for a 1670 × 1044 point window**, or 1400 × 875 for the website, which
+  fits a 14-inch MacBook Pro's own display. macOS keeps a window inside its
   display, and the run stops if the window comes out smaller.
 - **Network access to YouTube.** Triage and Shop play real videos, muted. Discogs, its oEmbed
   endpoint and data.discogs.com are the fake services in `tools/dev/fake-services.ts`. The E2E
@@ -68,6 +72,32 @@ responses a key press causes, the player's status and position, the fake service
 There are three fixed pauses. The setup pauses for the pages' polling to show a stopped
 download and for the server's once-a-second progress report. The capture pauses for the window
 to come to the front.
+
+## Website
+
+`--target website` writes `website/src/assets/screenshots/` ([WEBSITE.md](WEBSITE.md)) in about
+three minutes. `--only`, `--out` and `--keep` work as above. The scenes are `triage`,
+`label-picker`, `seller-triage`, `seller-shop`, `twelves`, `twelves-tracks`, `setup-catalogue`,
+`setup-discogs`, `setup-sound` and `setup-crate` (`website-scenes.ts`).
+
+- **Two runs.** Each color scheme gets its own libraries and its own run of the app, started in
+  that scheme.
+- **Three files a scene and scheme** (`website-picture.ts`): the window at 2560 pixels wide, the
+  same at 1280 (`-small`), and a close-up for phones at 960 (`-detail`). The scene names the part
+  of the page for the close-up. The pictures have no shadow, because the page draws one.
+- **Records.** `website-catalogue.json` adds 108 real records to the README's: Moving Shadow's
+  catalogue and the releases for Twelves and the seller. Edit a record there, and what the
+  account holds or the seller asks in `website-catalogue.ts`.
+- **Review sheet.** A full run draws all the pictures into `test-results/website-screenshots.png`
+  and the link preview `social.png` from `social.html`. Look at the sheet before committing:
+  the harness checks that the app reached each state, not what YouTube showed.
+
+`screenshots.json` beside the pictures keeps a hash of the client sources that draw each scene
+(`manifest.ts`). `vp run screenshots:check`, which the site's build also runs, warns when those
+sources have changed since the capture and fails when a picture is missing. A change that does not
+show in the pictures also warns; the next capture clears it. A new scene needs its
+sources in `manifest.ts`, a function in `website-scenes.ts` and its name in
+`website/src/data/shots.ts`.
 
 ## Fixture data
 

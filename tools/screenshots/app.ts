@@ -29,11 +29,11 @@ const PRELOAD = fileURLToPath(
 const START_TIMEOUT_MS = 30_000;
 const execute = promisify(execFile);
 
-/** The window, in points, as the README's screenshots have it. */
-export const WINDOW = { width: 1670, height: 1044 };
-/** The picture: the window, its shadow below and around it, and transparency beyond. */
-export const PICTURE = { width: 1800, height: 1174, windowLeft: 65, windowTop: 44 };
-const WEBP_QUALITY = 0.92;
+/** A window's size in points. */
+export interface WindowSize {
+  width: number;
+  height: number;
+}
 
 /**
  * A copy of what the Electron app runs: electron/ and src/, whose server serves the dist/ beside
@@ -57,12 +57,14 @@ export interface AppSession {
   page: Page;
   api: AppApiClient;
   output: CollectedOutput;
+  window: WindowSize;
 }
 
 export interface LaunchOptions {
   appDir: string;
   environment: DiggaEnvironment;
   userDataDir: string;
+  window: WindowSize;
   /** State given through the API once the server runs, before the window opens the page. */
   beforeOpen?: (api: AppApiClient) => Promise<void>;
 }
@@ -72,6 +74,7 @@ export async function launchApp({
   appDir,
   environment,
   userDataDir,
+  window,
   beforeOpen,
 }: LaunchOptions): Promise<AppSession> {
   assertInside(environment.root, userDataDir, "--user-data-dir");
@@ -101,15 +104,42 @@ export async function launchApp({
     const url = await electronApp.evaluate<string>("globalThis.diggaE2e.heldUrl");
     const api = new AppApiClient(Number(new URL(url).port));
     await beforeOpen?.(api);
-    await sizeWindow(electronApp);
+    await sizeWindow(electronApp, window);
     await electronApp.evaluate("globalThis.diggaE2e.release()");
     const page = await electronApp.firstWindow();
     // A reload before the first load ends aborts the app's loadURL(), and the app quits.
     await page.waitForLoadState("load", { timeout: START_TIMEOUT_MS });
-    return { electronApp, page, api, output };
+    return { electronApp, page, api, output, window };
   } catch (error) {
     await electronApp.close().catch(() => {});
     throw new Error(`the Digga app did not start (${String(error)}):\n${output.all()}`);
+  }
+}
+
+/** Runs the scenes in the app on the library, quitting it after them whatever happens. */
+export async function withApp(
+  options: Omit<LaunchOptions, "userDataDir">,
+  run: (session: AppSession) => Promise<void>,
+  keep: boolean,
+): Promise<void> {
+  const userData = path.join(path.dirname(options.environment.library.dataDir), "user-data");
+  const session = await launchApp({ ...options, userDataDir: userData });
+  try {
+    await run(session);
+  } catch (error) {
+    let hint = "Run again with --keep to save the page on failure.";
+    if (keep) {
+      const failure = path.join(path.dirname(userData), "failure.png");
+      try {
+        await session.page.screenshot({ path: failure, timeout: 5000 });
+        hint = `Page saved to ${failure}`;
+      } catch {
+        hint = "Could not capture the failed page.";
+      }
+    }
+    throw new Error(`${String(error)}\n${hint}\nApp output:\n${session.output.all()}`);
+  } finally {
+    await quitApp(session);
   }
 }
 
@@ -134,20 +164,20 @@ export async function quitApp(session: AppSession): Promise<void> {
  * take the screenshots. The app stays hidden between captures, so keys typed in other apps
  * never reach it, and keeps its timers running at full speed while hidden.
  */
-async function sizeWindow(electronApp: ElectronApplication): Promise<void> {
-  const size = await electronApp.evaluate(({ app, BrowserWindow }, wanted) => {
+async function sizeWindow(electronApp: ElectronApplication, wanted: WindowSize): Promise<void> {
+  const size = await electronApp.evaluate(({ app, BrowserWindow }, target) => {
     const window = BrowserWindow.getAllWindows()[0]!;
     window.webContents.setAudioMuted(true);
     window.webContents.setBackgroundThrottling(false);
-    window.setSize(wanted.width, wanted.height);
+    window.setSize(target.width, target.height);
     window.center();
     app.hide();
     const [width, height] = window.getSize();
     return { width, height };
-  }, WINDOW);
-  if (size.width !== WINDOW.width || size.height !== WINDOW.height)
+  }, wanted);
+  if (size.width !== wanted.width || size.height !== wanted.height)
     throw new Error(
-      `the window is ${size.width}×${size.height} points, not ${WINDOW.width}×${WINDOW.height}: ` +
+      `the window is ${size.width}×${size.height} points, not ${wanted.width}×${wanted.height}: ` +
         "use a display with room for it",
     );
 }
@@ -176,12 +206,15 @@ export async function useColorScheme(session: AppSession, scheme: "light" | "dar
 }
 
 /**
- * The window as macOS draws it, frame and shadow included, brought to the front first so its
- * traffic lights show in colour, and hidden again after. `screencapture` needs Screen Recording
- * permission for the terminal that runs it.
+ * A PNG of the window as macOS draws it, with its frame and, unless left out, its shadow. The
+ * window is brought to the front first so its traffic lights show in colour, and hidden again
+ * after. `screencapture` needs Screen Recording permission for the terminal that runs it.
  */
-export async function captureWindow(session: AppSession, file: string): Promise<void> {
-  const { page, electronApp } = session;
+export async function photographWindow(
+  { page, electronApp }: AppSession,
+  file: string,
+  options: { shadow: boolean },
+): Promise<Buffer> {
   await page.evaluate("document.fonts.ready.then(() => true)");
   await page.evaluate(BEFORE_FRONT);
   const windowId = await electronApp.evaluate(async ({ app, BrowserWindow }) => {
@@ -191,19 +224,20 @@ export async function captureWindow(session: AppSession, file: string): Promise<
     return BrowserWindow.getAllWindows()[0]!.getMediaSourceId().split(":")[1]!;
   });
   await page.evaluate(KEEP_FOCUS);
-  const png = `${file}.png`;
+  const withoutShadow = options.shadow ? [] : ["-o"];
   try {
-    await execute("screencapture", ["-x", "-t", "png", `-l${windowId}`, png]);
+    await execute("screencapture", ["-x", ...withoutShadow, "-t", "png", `-l${windowId}`, file]);
   } finally {
     await electronApp.evaluate(({ app }) => app.hide());
   }
 
   if (await page.evaluate<boolean>(END_INPUT_GUARD))
     throw new Error("unexpected keyboard input during capture. Run again without typing.");
-  if (!fs.existsSync(png) || fs.statSync(png).size === 0)
+  if (!fs.existsSync(file) || fs.statSync(file).size === 0)
     throw new Error("screencapture wrote nothing: allow Screen Recording for this terminal");
-  fs.writeFileSync(file, await encodePicture(page, fs.readFileSync(png)));
-  fs.rmSync(png);
+  const png = fs.readFileSync(file);
+  fs.rmSync(file);
+  return png;
 }
 
 // While the window has focus, block accidental typing without recording the keys.
@@ -229,6 +263,9 @@ const KEEP_FOCUS = `(async () => {
     if (focused === document.body) document.activeElement?.blur();
     else focused?.focus();
   }
+  // Focusing the window selects the text of a field; the caret goes back to its end.
+  if (focused instanceof HTMLInputElement && ["text", "search"].includes(focused.type))
+    focused.setSelectionRange(focused.value.length, focused.value.length);
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 })()`;
 
@@ -236,54 +273,6 @@ const END_INPUT_GUARD = `
   removeEventListener("keydown", globalThis.diggaBlockInput, true);
   globalThis.diggaInterrupted;
 `;
-
-/**
- * Runs in the page: scales the capture to points, places the window where the README's pictures
- * have it, and encodes the picture as WebP. Chromium encodes WebP, which the system's tools do
- * not, so the run needs no image tools. A blob read through createImageBitmap needs no URL, which
- * the page's content security policy would refuse.
- */
-const ENCODE_IN_PAGE = `async ({ png, picture, window: size, quality }) => {
-  const bytes = Uint8Array.from(atob(png), (character) => character.charCodeAt(0));
-  const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-  const source = new OffscreenCanvas(image.width, image.height).getContext("2d");
-  source.drawImage(image, 0, 0);
-  const pixels = source.getImageData(0, 0, image.width, image.height).data;
-  let left = image.width, top = image.height, right = -1, bottom = -1;
-  for (let y = 0; y < image.height; y += 1)
-    for (let x = 0; x < image.width; x += 1)
-      if (pixels[(y * image.width + x) * 4 + 3] === 255) {
-        if (x < left) left = x;
-        if (x > right) right = x;
-        if (y < top) top = y;
-        if (y > bottom) bottom = y;
-      }
-  const scale = (right - left + 1) / size.width;
-  if (Math.abs((bottom - top + 1) / scale - size.height) > 2)
-    throw new Error("the capture's window is " + (right - left + 1) + "×" + (bottom - top + 1) + " pixels");
-  const canvas = new OffscreenCanvas(picture.width, picture.height);
-  const context = canvas.getContext("2d");
-  context.imageSmoothingQuality = "high";
-  context.drawImage(image, picture.windowLeft - left / scale, picture.windowTop - top / scale,
-    image.width / scale, image.height / scale);
-  const blob = await canvas.convertToBlob({ type: "image/webp", quality });
-  const encoded = new Uint8Array(await blob.arrayBuffer());
-  let text = "";
-  for (let index = 0; index < encoded.length; index += 0x8000)
-    text += String.fromCharCode(...encoded.subarray(index, index + 0x8000));
-  return btoa(text);
-}`;
-
-async function encodePicture(page: Page, png: Buffer): Promise<Buffer> {
-  const options = {
-    png: png.toString("base64"),
-    picture: PICTURE,
-    window: WINDOW,
-    quality: WEBP_QUALITY,
-  };
-  const encoded = await page.evaluate<string>(`(${ENCODE_IN_PAGE})(${JSON.stringify(options)})`);
-  return Buffer.from(encoded, "base64");
-}
 
 function stringVariables(variables: NodeJS.ProcessEnv): Record<string, string> {
   const defined = Object.entries(variables).filter(

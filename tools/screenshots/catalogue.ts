@@ -48,6 +48,8 @@ const FILLER_SHARE = 0.85;
 /** The years the setup loads for 1998–2002, and the main library loads too. */
 export const LOAD_YEARS: [number, number] = [1995, 2005];
 const FILLER_FIRST_ID = 100_001;
+/** The real records' local ids start here, above every generated one. */
+const REAL_FIRST_ID = 9_000_000;
 const FILLER_SEED = 20_261_214;
 const FILLER_LABELS = 400;
 const WORDS = (
@@ -68,16 +70,21 @@ export function leadOf(checkpoint: Checkpoint): string {
 }
 
 /**
- * The account and the seller, with their collection and wantlist dated relative to `now`, so
- * Twelves shows them among this week's verdicts.
+ * What the fake services know: the dump's releases and the accounts, by default the README's, with
+ * their collection and wantlist dated relative to `now`, so Twelves shows them among this week's
+ * verdicts.
  */
-export function screenshotCatalogue(dump: FixtureRelease[], now: number): FakeCatalogue {
+export function screenshotCatalogue(
+  dump: FixtureRelease[],
+  now: number,
+  accounts: FixtureAccount[] = [account(now), seller()],
+): FakeCatalogue {
   const releases = [...dump, ...WANTLIST_ONLY_RECORDS];
   const videos: FakeCatalogue["videos"] = {};
   for (const fixture of releases)
     for (const entry of fixture.videos)
       videos[entry.id] = { title: entry.title, seconds: entry.seconds };
-  return { releases, accounts: [account(now), seller()], videos };
+  return { releases, accounts, videos };
 }
 
 function account(now: number): FixtureAccount {
@@ -128,16 +135,22 @@ function seller(): FixtureAccount {
   };
 }
 
+/** A dump file and the releases in it. */
+export interface ScreenshotDump {
+  dump: DumpFile;
+  releases: FixtureRelease[];
+}
+
 /**
  * The releases dump: generated releases in id order with the real records just before the
  * crate's checkpoint, so the setup's "Just pulled" names the last of them.
  */
-export function screenshotDump(): { dump: DumpFile; releases: FixtureRelease[] } {
+export function screenshotDump(records: FixtureRelease[] = DUMPED_RECORDS): ScreenshotDump {
   const filler = generateFiller();
   const crateIndex = Math.round(filler.length * CHECKPOINT_SHARES.crate);
-  const releases = [...filler.slice(0, crateIndex), ...DUMPED_RECORDS, ...filler.slice(crateIndex)];
+  const releases = [...filler.slice(0, crateIndex), ...records, ...filler.slice(crateIndex)];
   const sound = Math.round(releases.length * CHECKPOINT_SHARES.sound);
-  const crate = crateIndex + DUMPED_RECORDS.length;
+  const crate = crateIndex + records.length;
   const checkpoints = {
     [leadOf("sound")]: sound - LEAD_RELEASES,
     sound,
@@ -204,10 +217,9 @@ export function earlierVerdicts(
   releases: FixtureRelease[],
   options: { count: number; now: number; span: [number, number] },
 ): BackedUpData["verdicts"] {
-  const named = new Set(DUMPED_RECORDS.map((fixture) => fixture.id));
   const inSpan = releases.filter(
     (fixture) =>
-      !named.has(fixture.id) &&
+      fixture.id < REAL_FIRST_ID &&
       fixture.year !== null &&
       fixture.year >= options.span[0] &&
       fixture.year <= options.span[1],

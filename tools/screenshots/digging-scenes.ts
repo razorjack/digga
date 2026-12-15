@@ -1,15 +1,23 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { keys } from "../../src/client/commands.ts";
 import { verdictBinding } from "../../src/client/keymap.ts";
-import type { Route } from "../../src/client/routes.ts";
-import { PLAYER_STATUS_COPY } from "../../src/client/player/status.ts";
 import type { ListenLogInput, VerdictInput } from "../../src/shared/api.ts";
 import type { VerdictStatus } from "../../src/shared/types.ts";
 import { type FixtureRelease, triageKeyOf } from "../../tests/e2e/fixtures/catalogue.ts";
-import { page as destinationFor } from "../../tests/e2e/pages/header.ts";
 import type { AppApiClient } from "../../tests/e2e/support/app.ts";
-import { type AppSession, captureWindow, useColorScheme } from "./app.ts";
+import { type AppSession, useColorScheme } from "./app.ts";
 import { hoursBefore } from "./catalogue.ts";
+import {
+  digScope,
+  goTo,
+  PLAYED_SECONDS,
+  PLAYER_TIMEOUT_MS,
+  record,
+  startPlayback,
+  UI_TIMEOUT_MS,
+  waitForPlayback,
+} from "./driving.ts";
+import { captureWindow } from "./readme-picture.ts";
 import {
   BODYSHOCK,
   INDUSTRY,
@@ -30,15 +38,6 @@ import {
  * Triage's verdict shows in Twelves, and Settings' unsaved edit comes last. Each scene waits for
  * the state it shows, then captures the window.
  */
-
-/**
- * YouTube can take a while to start a video. An embed it streams to stops with error 5 about 45 s
- * after it started loading, so the scenes capture within seconds of playback.
- */
-const PLAYER_TIMEOUT_MS = 45_000;
-const UI_TIMEOUT_MS = 15_000;
-/** Seconds of the track the player has played when Triage is captured. */
-const PLAYED_SECONDS = 6;
 
 export type DiggingScene = "triage" | "shop" | "twelves" | "settings";
 export const DIGGING_SCENES: DiggingScene[] = ["triage", "shop", "twelves", "settings"];
@@ -118,12 +117,7 @@ async function showTriage(session: AppSession): Promise<void> {
   const main = page.getByRole("main");
   await expect(record(main)).toBeVisible({ timeout: UI_TIMEOUT_MS });
 
-  await page.keyboard.press(keys.scope.key);
-  const picker = page.getByRole("dialog", { name: "Dig one label, artist or seller" });
-  await picker.getByRole("searchbox").fill("Moving Shadow");
-  await expect(picker.getByRole("status")).not.toHaveText("Searching…");
-  await page.keyboard.press("Enter");
-  await expect(picker).toBeHidden();
+  await digScope(page, "Moving Shadow");
   await expect(record(main, MOVIN_TARGET)).toBeVisible({ timeout: UI_TIMEOUT_MS });
 
   const saved = page.waitForResponse((response) => response.url().endsWith("/api/verdicts"));
@@ -162,7 +156,7 @@ async function showShop(session: AppSession): Promise<void> {
     [PLANET_DUST, keys.keepCopy],
   ];
   for (const [fixture, binding] of decisions) {
-    const copy = copies.getByRole("button", { name: new RegExp(escapeRegExp(fixture.title)) });
+    const copy = copies.getByRole("button", { name: fixture.title });
     await copy.click();
     await expect(copy).toHaveAttribute("aria-current", "true");
     const saved = page.waitForResponse((response) => response.url().includes("/api/shopping/"));
@@ -199,49 +193,4 @@ async function showSettings(session: AppSession): Promise<void> {
   await hidden.blur();
   await expect(page.getByText("Unsaved changes.")).toBeVisible();
   await expect(page.getByText(/^These filters match/)).toBeVisible({ timeout: UI_TIMEOUT_MS });
-}
-
-/** The toolbar's keys for a page; returns once the toolbar marks it as the current one. */
-async function goTo(page: Page, route: Route): Promise<void> {
-  const { label, key } = destinationFor(route);
-  const link = page.getByRole("banner").getByRole("link", { name: label, exact: true });
-  if ((await link.getAttribute("aria-current")) === "page") return;
-  await page.keyboard.press(keys.views.key.toLowerCase());
-  await page.keyboard.press(key);
-  await expect(link).toHaveAttribute("aria-current", "page");
-}
-
-function record(main: Locator, fixture?: FixtureRelease): Locator {
-  if (!fixture) return main.locator("header[data-triage-key]");
-  return main.locator(`header[data-release-id="${fixture.id}"]`);
-}
-
-function playerStatus(scope: Locator, status: keyof typeof PLAYER_STATUS_COPY): Locator {
-  return scope
-    .getByRole("region", { name: "Player" })
-    .getByText(PLAYER_STATUS_COPY[status], { exact: true });
-}
-
-/** Space if the player waits for the user's gesture; returns once it plays. */
-async function startPlayback(scope: Locator): Promise<void> {
-  const playing = playerStatus(scope, "playing");
-  const waiting = playerStatus(scope, "needs_gesture");
-  await expect(playing.or(waiting)).toBeVisible({ timeout: PLAYER_TIMEOUT_MS });
-  if (await waiting.isVisible()) await scope.page().keyboard.press(keys.play.key);
-  await expect(playing).toBeVisible({ timeout: PLAYER_TIMEOUT_MS });
-}
-
-/** Until the player has played this many seconds since it started the track. */
-async function waitForPlayback(scope: Locator, seconds: number): Promise<void> {
-  const slider = scope.getByRole("slider", { name: "Position in the track" });
-  const start = Number(await slider.inputValue());
-  await expect
-    .poll(async () => Number(await slider.inputValue()) - start, {
-      timeout: PLAYER_TIMEOUT_MS,
-    })
-    .toBeGreaterThanOrEqual(seconds);
-}
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

@@ -176,8 +176,11 @@ export const PLANET_DUST = release({
   year: 2001,
   country: "UK",
   styles: DNB,
-  tracks: [],
-  videos: [],
+  tracks: [track("A", "Planet Dust", "7:10"), track("AA", "Speedball", "7:22")],
+  videos: [
+    video("6JvFM8jgZiI", "ƆƐI3C - Planet Dust", 433),
+    video("eZKNUHvbK1o", "ƆƐI3C - Speedball", 445),
+  ],
   market: market(3.85, 67, 150),
 });
 
