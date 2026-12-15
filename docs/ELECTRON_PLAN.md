@@ -2,17 +2,17 @@
 
 For the test host, preload and release checks, read the [Electron E2E plan](e2e/ELECTRON.md).
 
-Digga runs in an Electron window on macOS and Linux, from this repository with
+Digga runs in an Electron window on Windows, macOS and Linux, from this repository with
 `vp run electron:dev`, which builds the client and starts `electron .`, or packaged with
 `vp run electron:package`: an ad-hoc signed app and dmg for Apple silicon on macOS, an AppImage for
-x64 on Linux ([Packaging](#packaging)). The main process wraps the server without changing it, and
+x64 on Linux or a per-user NSIS installer for Windows x64 ([Packaging](#packaging)). The main process wraps the server without changing it, and
 the app opens the library the browser version uses. The E2E suite runs on it
 (`vp run e2e:electron`). [What is left](#what-is-left) lists the rest.
 
 ## Main process
 
 `electron/main.ts` is the entry (`main` in `package.json`, with `productName` "Digga", so
-userData is `~/Library/Application Support/Digga` on macOS and `~/.config/Digga` on Linux, the
+userData is `%APPDATA%\Digga` on Windows, `~/Library/Application Support/Digga` on macOS and `~/.config/Digga` on Linux, the
 default library folder). In order, it:
 
 1. moves Chromium's session data to `userData/Chromium`, so the library folder holds only
@@ -32,7 +32,7 @@ default library folder). In order, it:
    ([Desktop](#desktop));
 6. sets `nativeTheme.themeSource` from the saved colour scheme, so the first paint uses it; a
    change in Settings reaches it at once through the `desktop` (`colorSchemeChanged()`), so the
-   native dialogs, the menus and the buttons drawn over the toolbar on Linux follow;
+   native dialogs, the menus and the buttons drawn over the toolbar on Windows and Linux follow;
 7. gives the default session Chrome's user agent without the app's and Electron's tokens
    (`electron/user-agent.ts`), since YouTube refuses some embeds to an unknown browser;
 8. denies permission requests and sends downloads through a save dialog (`secureSession()`);
@@ -45,7 +45,7 @@ the dialog used to keep the app from exiting until someone answered it (ELEC-14 
 the library lock is held, the dialog says another Digga is using the library and names the holder from `digga.lock`, such as
 "the Digga server (process 4242, since ...)". Electron's single-instance lock is not used
 (decision 156). When `digga.config.json` is not JSON or breaks the schema, the dialog names the
-problem and offers "Open the Library Folder", which shows the file in Finder, and Quit (decision
+problem and offers "Open the Library Folder", which shows the file in the file manager, and Quit (decision
 183).
 
 Quitting waits for `server.stop()` in `before-quit`: running jobs end cancelled with the error
@@ -68,10 +68,10 @@ change of a job to it: its start, every progress report and its end. The main pr
 downloads and loads that run (`electron/dump-jobs.ts`), without asking the page, and from them
 (decision 167):
 
-- sets the window's progress bar, on the Dock icon: how far the load has read while one runs,
+- sets the window's progress bar (Windows taskbar or macOS Dock) to how far the load has read while one runs,
   else how much of the download has arrived, indeterminate while the size is unknown, and none
   once neither runs;
-- keeps the Mac awake with `powerSaveBlocker.start("prevent-app-suspension")` from the first
+- requests `powerSaveBlocker.start("prevent-app-suspension")` from the first
   download or load until none runs, however they end;
 - notifies when a load or update finishes or fails while no window of the app is focused, after
   logging the notification ("notification: The catalogue is in: 1,500 releases kept."); clicking
@@ -112,14 +112,18 @@ later would mean replacing `createHttpApi()` in that one file.
   `titleBarOverlay: true`, which gives the page the Window Controls Overlay CSS variables. The
   toolbar's padding reads `env(titlebar-area-x)` and `env(titlebar-area-width)`, whose fallbacks
   add nothing in a browser, so the client has no platform code. The toolbar's empty space is an
-  `app-region: drag` area; its links are not. Linux under KDE Plasma and GNOME does the same with
-  buttons Electron draws (decision 196); other Linux desktops and Windows keep the system's title
+  `app-region: drag` area. Links and buttons take clicks. Windows and Linux under KDE Plasma and GNOME use
+  buttons Electron draws (decisions 196 and 215). Other Linux desktops keep the system's title
   bar ([below](#title-bar-on-windows-and-linux)). `electron/title-bar.ts` holds each system's
   options.
 - **Size and place.** The window opens where it was closed, from `userData/window-state.json`
   (the normal bounds and whether it was maximised), unless no display shows enough of its top
   edge to drag it; then, and on the first start, it opens at 1440 x 900, centred. Its minimum is
-  1080 x 680, so Triage keeps two columns and the toolbar one row. Under Wayland the compositor
+  1080 x 680, so Triage keeps two columns and the toolbar one row. On Windows, both the opening size
+  and the minimum fit the work area in device-independent pixels. The saved position is brought
+  inside that area after undocking or changing scale. Keep `stableBounds` when changing restore
+  logic. At 150% scaling Electron reported 1201 × 761 for a 1200 × 760 request, and the width
+  grew on every restore. Unchanged dimensions retain their requested values. Under Wayland the compositor
   places windows and tells the app no position, so the state holds x and y 0, and only the size
   and the maximised state carry over; KWin chooses where the window opens.
 - **First paint.** The window shows on `ready-to-show`, over the page's ground colour for the
@@ -139,13 +143,14 @@ later would mean replacing `createHttpApi()` in that one file.
 Settings… (⌘,), the File, Edit and Window roles (Edit gives copy and paste in text fields on
 macOS), a View menu and a Library menu. On Windows and Linux, File holds Settings… and Quit.
 
-On Linux the window hides its menu bar for good (decision 195): every item repeats a key of the
+On Windows and Linux the window hides its menu bar for good (decisions 195 and 215). Every item repeats a key of the
 page (`,`, the `V` chooser, `?`), opens a Settings tab, quits, which closing the window does too, or edits
 text. The menu stays set, so its shortcuts, Edit's included, still work: real Ctrl+2 and Ctrl+1 key
 presses, sent with `ydotool` to the window with its bar hidden, showed Twelves and Triage
 (2026-10-18). Alt does not show the bar. `autoHideMenuBar` would show it on a lone Alt press, and
 Electron apps that use it are reported to show it after Alt-Tab as well (unverified here). The
-Ctrl shortcuts are then listed nowhere in the app: the Keys dialog shows the page's keys only.
+Ctrl shortcuts are in [Keyboard shortcuts](KEYMAP.md#navigation). ELEC-19 sends them through
+the Windows window, including Ctrl+Z and Ctrl+2 in a focused text field.
 
 - **View** shows Triage (⌘1), Twelves (⌘2) and Shop (⌘3), opens the Keys dialog (⌘/) by dispatching `?` to
   the page, and toggles full screen. Reload and the developer tools are there only in an
@@ -170,7 +175,8 @@ would not reach. Its "From a file" field takes an absolute path, so the dump nee
 passes `safeStorage`, as base64 text (decision 152).
 
 - `DISCOGS_TOKEN` in the environment takes precedence, as in the CLI.
-- A saved token is `DISCOGS_TOKEN_ENCRYPTED` in the library's `secrets.env` (mode `0600`).
+- A saved token is `DISCOGS_TOKEN_ENCRYPTED` in the library's `secrets.env` (mode `0600` on POSIX).
+  Windows uses DPAPI through Electron and the folder's Windows permissions.
 - A token the browser version saved as `DISCOGS_TOKEN` keeps working, and is encrypted when it is
   saved again. Each save replaces both forms.
 - Where `safeStorage.isEncryptionAvailable()` is false (Linux without a keyring), the token is
@@ -233,7 +239,7 @@ variant, for the system it runs on, and then the release build's health check,
 
 - **Contents.** `app.asar` holds `package.json` (whose `main` is still `electron/main.ts`),
   `dist/`, `electron/`, `src/` without `src/client/` (the migrations and the shipped style census
-  included, the dump loader in `src/server/dump/` with them), `build/icons/512x512.png` (the Linux and Windows icon) and the production
+  included, the dump loader in `src/server/dump/` with them), `build/icons/512x512.png` (the Linux icon) and the production
   dependencies. better-sqlite3 goes without its sources and with only the system's prebuild
   (`prebuilds/darwin-arm64.node`, `prebuilds/linux-x64.node`, `prebuilds/win32-x64.node`), and electron-builder unpacks the
   package into `app.asar.unpacked`, since a native module cannot load from an archive. `data/` and
@@ -248,9 +254,11 @@ variant, for the system it runs on, and then the release build's health check,
   `EnableNodeOptionsEnvironmentVariable` and `EnableNodeCliInspectArguments` off,
   `OnlyLoadAppFromAsar` and `EnableEmbeddedAsarIntegrityValidation` on; the inspectable variant
   keeps `EnableNodeCliInspectArguments` on. The others keep Electron's defaults. The release
-  build ignores `--inspect`, and neither variant honours `-r`. Integrity covers `app.asar` only:
-  a changed byte in it stops the app ("ASAR Integrity Violation"), while a changed file in
-  `app.asar.unpacked` still runs, and only the signature's seal notices it.
+  build ignores `--inspect`, and neither variant honours `-r`. On macOS and Windows the integrity
+  check covers `app.asar` only. It does not cover the native module in `app.asar.unpacked`.
+
+### macOS
+
 - **Signing.** Ad-hoc (`identity: "-"`), the native module included, with no hardened runtime
   and no notarization (decision 158). `codesign --verify --deep --strict` accepts the app.
 - **Architecture.** arm64 only. An x64 build costs one more target, but Rosetta is not installed
@@ -262,10 +270,9 @@ variant, for the system it runs on, and then the release build's health check,
   with 185 px corners in the 1024 px canvas and the drop shadow macOS's own icons carry; both were
   measured against the system's icons. `node scripts/make-icon.ts` draws it from
   `docs/assets/digga-mole-dark.png` with Playwright's Chromium and converts it with `sips` and
-  `iconutil`, so the macOS files come from a Mac; on any system it also draws the Linux icons in
-  `build/icons/`. An unpackaged run sets `build/icon.png` as its Dock icon, since it is Electron's
-  app otherwise. Windows uses the same artwork. Electron-builder converts the 256 px PNG for the
-  executable and installer, and the window uses the 512 px PNG.
+  `iconutil`. On any system it also draws the Windows icon and the Linux icons in `build/icons/`.
+  An unpackaged run sets `build/icon.png` as its Dock icon, since it is Electron's
+  app otherwise.
 
 **Gatekeeper.** A downloaded copy carries `com.apple.quarantine`, and Gatekeeper refuses it:
 `spctl --assess --verbose` answers "rejected" for the app (also without the attribute), and
@@ -279,11 +286,31 @@ Never open a packaged build from Finder or with `open` while testing, nor run th
 `linux-unpacked/digga` as it is: with `productName` "Digga" it runs on the owner's library. Start
 it with `--user-data-dir` and every `DIGGA_*` path in a throwaway folder.
 
+### Windows
+
+The x64 installer installs for the current account and opens Digga. It adds a Start shortcut,
+leaves desktop shortcuts to the user and preserves the library on uninstall. Updates use the
+same installer and app ID. See [Windows installation](GUIDE.md#windows-x64) for download checks.
+
+- **Identity.** Keep `APP_ID` in `electron/identity.ts` stable. NSIS uses it for the Start shortcut
+  and upgrade identity. Electron calls `app.setAppUserModelId` before the first window so the
+  taskbar and [notifications](https://www.electronjs.org/docs/latest/tutorial/notifications)
+  have the same identity. An unpackaged run uses a separate `.dev` suffix.
+- **Resources.** `win.signExecutable: false` keeps the app, installer and uninstaller unsigned.
+  Keep resource editing enabled. The packaged window gets the icon embedded in Digga.exe,
+  and `package.json` supplies author and product metadata. Disabling resource editing leaves
+  Electron's defaults in Explorer. File metadata does not verify the publisher.
+- **Tests.** Run `npm.cmd run electron:package`, then
+  `npx.cmd playwright test --config tests/e2e/playwright.packaged.config.ts --workers 2`.
+  The former checks the fused executable with an isolated home, library and fake services.
+  The latter uses the inspectable variant. Only run the installer lifecycle on a disposable
+  Windows account or VM. NSIS writes to the actual profile even with a custom install folder.
+
 ### Linux
 
 The release build is an AppImage for x64, which runs on any distribution without installing and
 needs no package metadata (decision 191). electron-builder's rpm and deb targets would also need
-`homepage` and an `author` with an email address in `package.json`, which the owner has not chosen.
+an author email address in `package.json`, which the owner has not chosen.
 
 - **Desktop entry.** `package.json`'s `desktopName`, `io.github.razorjack.digga.desktop`, is the
   window's app ID (`io.github.razorjack.digga`, the Wayland `app_id` and the X11 `WM_CLASS`), and
@@ -309,11 +336,17 @@ needs no package metadata (decision 191). electron-builder's rpm and deb targets
 [The release workflow](../.github/workflows/release.yml) runs when a tag starting with `v` is
 pushed. It validates the tag, runs the existing CI checks and full web suite, and packages on
 macOS 15 ARM64, Ubuntu 24.04 x64 and Windows Server 2025 x64. Each platform runs a release
-health check. The inspectable variant runs the full suite on macOS and Linux and the P0 smoke
-tests on Windows. The Windows health check closes the main window through PowerShell so the
-app can stop its server and close SQLite. Linux uses Xvfb and FUSE 2; the
-ephemeral runner allows unprivileged user namespaces for Electron's sandbox. Every test still
-uses a throwaway library and fake services.
+health check. The inspectable variant runs the full suite on all three platforms. The disposable
+Windows runner then installs the actual NSIS artifact silently (`/S` skips auto-launch), checks the
+Start shortcut, runs the same isolated health check on its target and uninstalls it. Both Windows
+health checks close the main window through PowerShell so the app can stop its server and close
+SQLite. Linux uses Xvfb and FUSE 2. The ephemeral runner allows unprivileged user namespaces for
+Electron's sandbox. Every test still uses a throwaway library and fake services.
+
+**Rehearse before tagging.** In GitHub Actions, choose **Release → Run workflow** and select
+the branch. This runs the checks above, including the Windows install and uninstall, with
+version `0.0.0-preview`. The installers stay in the run's artifacts for seven days. A manual
+run skips publication and creates no tag.
 
 To release the current commit after the workflow is committed:
 
@@ -361,11 +394,10 @@ Later:
 
 - **Other packages:** x64 for Intel Macs (one more target, once a Mac with Rosetta or an Intel
   Mac can start it), Windows code signing if a free service qualifies, Linux on
-  arm64, and rpm and deb beside the AppImage once `package.json` names a homepage and an author
+  arm64, and rpm and deb beside the AppImage once `package.json` names an author
   with an email address, each with its better-sqlite3 prebuild, checked to load in the packaged
   app, and the E2E suite on each. Node does not strip types from files under `node_modules`, which
-  matters only if the app moves there. The title bar and the icon on Windows are planned below
-  ([title bar](#title-bar-on-windows-and-linux), [icon](#icon-on-windows-and-linux)).
+  matters only if the app moves there.
 - **ELEC-03,** the token in a real keychain, on a runner with an unlocked keychain
   ([PLAN](e2e/PLAN.md#electron)).
 - **Auto-update.**
@@ -380,18 +412,18 @@ page has no platform code: in a browser, or under a system title bar, the variab
 their fallbacks give no inset. Each platform's window options belong in `titleBarOptions()` in
 `electron/title-bar.ts`.
 
-**Windows: hide the title bar and overlay the caption buttons.** Use `titleBarStyle: "hidden"`
-with `titleBarOverlay: { color, symbolColor, height }`. Electron draws the native minimise,
-maximise and close buttons on the right, in the colours passed, and the window keeps its frame:
-resizing, the shadow, Windows 11's rounded corners and snapping. The same CSS variables keep the
-toolbar clear of the buttons; on Windows `titlebar-area-x` is 0 and the width stops before them.
+**Windows uses the toolbar as the title bar.** `titleBarStyle: "hidden"` with
+`titleBarOverlay: { color, symbolColor, height }` lets Electron draw the minimise, maximise and
+close buttons on the right. Keep the system frame for window management. On Windows
+`titlebar-area-x` is 0 and the width stops before the caption controls.
 
 - The button colours follow the scheme, as on Linux (below): the server tells the `desktop` when
   Settings saves another scheme, the `desktop` sets `nativeTheme.themeSource`, and the window
-  calls `setTitleBarOverlay()` on `nativeTheme`'s `updated` event. Linux passes a transparent
-  ground; Windows may need the toolbar's colour (`--surface`) instead.
-- The overlay's height is the toolbar's height. The three buttons take about 140 px on the right,
-  which the toolbar keeps free.
+  calls `setTitleBarOverlay()` on `nativeTheme`'s `updated` event. Both use a transparent
+  ground and `--fg` symbols.
+- The overlay and toolbar are 52 px high. The buttons took 137 logical pixels at 150% scaling.
+  Keep the inset dynamic. The toolbar's container query measures the space left after padding
+  and keeps secondary counts accessible when they no longer fit next to the controls.
 - No Mica or Acrylic (`backgroundMaterial`). They are Windows' vibrancy and clash with the
   photocopy look for the same reason vibrancy does on macOS.
 
@@ -417,12 +449,10 @@ Under a system title bar the toolbar still reads as an app's toolbar.
 
 **Check in the Windows and Linux sessions:**
 
-- whether Electron still shows the menu bar under a hidden title bar on Windows; if it does,
-  `autoHideMenuBar: true` hides it until Alt is pressed, as browsers do (Linux hides it for good,
-  decision 195);
+- Alt and Alt+Tab leave the Windows menu hidden, with Ctrl shortcuts still available;
 - whether Windows 11's Snap Layouts flyout appears on hovering maximise with the overlay;
 - that a double-click on the toolbar maximises the window, that dragging empty toolbar space
-  moves it, and that the window's edges resize it, on KDE under Wayland and X11;
+  moves it, and that the window's edges resize it on Windows and KDE under Wayland and X11;
 - buttons on the left, set in the desktop's settings;
 - how the buttons look in a GNOME session, and on Windows after an Appearance change.
 
@@ -433,8 +463,8 @@ fills 824 px of the 1024 px canvas, and the margin holds a drop shadow. Neither 
 masks or shadows app icons, so the same image there would make Digga about a fifth smaller than
 its neighbours, with a shadow no other icon has. `scripts/make-icon.ts` draws a second master
 for Linux from the same layers (dark ground, flyer-yellow disc, the mole from the waist up, the
-grain, the rim), scaled with the plate, and writes `build/icons/` from it with Chromium. Windows
-currently shares this master. A Windows-specific version could use the smaller margins below.
+grain, the rim), scaled with the plate, and writes `build/icons/` from it with Chromium.
+The Windows master places the same layers on a slightly larger plate.
 
 - **Keep the plate.** Neither platform prescribes a shape, and an icon cut to the mole's outline
   is a common choice there. Digga's mole is dark, so without the dark ground and the yellow disc
@@ -444,16 +474,16 @@ currently shares this master. A Windows-specific version could use the smaller m
   show icons nearly edge to edge. The Linux master keeps 64 px of 1024 (6.25%) on each side, with
   112 px corners: on Fedora 44 the app icons in `/usr/share/icons/hicolor/256x256/apps` keep about
   6% (Firefox, 1Password) to 9% (Ghostty, kitty). GNOME's app icon template was not checked.
-- **Windows files.** One `.ico` with 16, 20, 24, 32, 40, 48, 64 and 256 px images: 16, 24, 32, 48
-  and 256 at least, and the others for 125% and 150% scaling. electron-builder takes `win.icon` as
-  a `.ico` or a 256 px PNG that it converts; the NSIS installer and uninstaller take the same
-  icon (`nsis.installerIcon`, `nsis.uninstallerIcon`).
+- **Windows files.** `node scripts/make-icon.ts --windows` regenerates only `build/icon.ico`
+  with Playwright's Chromium. The ICO includes 16, 20, 24, 30, 32, 36, 40, 48, 64, 96, 128 and
+  256 px images for multiple scales. Pass it to `win.icon`, `nsis.installerIcon` and
+  `nsis.uninstallerIcon` together.
 - **Linux files.** PNGs at 16, 22, 24, 32, 48, 64, 128, 256 and 512 px for the hicolor theme, in
   `build/icons/`, named by size (`512x512.png`) as electron-builder's `linux.icon` takes them; it
   writes the `.desktop` entry, and an AppImage uses the largest.
 - **Unpackaged runs.** On Linux, and on Windows before packaging, the window and the taskbar show
-  Electron's icon unless the `BrowserWindow` gets an `icon`. On both systems `windowIcon()` in
-  `electron/main.ts`, the counterpart of `showDockIcon()`, gives it `build/icons/512x512.png`;
+  Electron's icon unless the `BrowserWindow` gets an `icon`. `windowIcon()` in
+  `electron/main.ts` supplies `build/icon.ico` on Windows and `build/icons/512x512.png` on Linux.
   KWin shows it under Wayland too. A packaged Linux app takes its icon from its desktop entry, which the
   window's app ID names: Electron uses `package.json`'s `desktopName`,
   `io.github.razorjack.digga.desktop`, so the ID is `io.github.razorjack.digga`, and the entry has

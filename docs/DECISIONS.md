@@ -1618,3 +1618,23 @@ Chronological. Each entry records a choice made without asking and why.
      Esc returns to the previous selection. The active commands drive dispatch and help, and
      controls share their bindings. This replaces earlier shortcut choices without changing
      stored verdicts, backup formats or Discogs sync. See [Keymap](KEYMAP.md).
+
+215. **Give Windows a single title bar.** Electron puts the caption controls over the toolbar.
+     Use the space the Window Controls Overlay reports for navigation, counts and Settings.
+     Keep the application menu installed for native editing and Ctrl shortcuts, with the bar
+     permanently hidden so Alt cannot shift the page. Fit the window to the usable desktop
+     when reopening. At 150% scaling Windows can round the frame outwards by a pixel each
+     time. Keep the requested bounds on axes the user left alone. See [the window tests](e2e/scenarios/electron.md).
+
+216. **Ship an unsigned Windows installer for the current account.** Keep one app ID for
+     upgrades, the Start shortcut, taskbar grouping and notifications. Keep resource editing
+     on so Explorer shows the mole and version. Publish a checksum alongside the installer.
+     Signing would require a certificate the project does not have. Uninstall leaves the
+     library in place. Only exercise installation on a disposable account, since even silent
+     installation writes to the Windows profile. See [Windows packaging](ELECTRON_PLAN.md#windows).
+
+217. **Free the partial catalogue's name before retrying on Windows.** The loader reads
+     the download as it arrives. Windows can hold a deleted file's name until that reader
+     closes, making an immediate retry fail when it tries to create the same file. Move a
+     rejected download aside in the same folder before deleting it. SETUP-26 covers the
+     retry while the loader is active.

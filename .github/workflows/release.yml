@@ -3,6 +3,8 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # A manual rehearsal builds and tests the installers without creating a tag or release.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,10 +26,10 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
-      - name: Validate the tag
+      - name: Validate the tag or use a preview version for a rehearsal
         id: version
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && 'v0.0.0-preview' || github.ref_name }}
         run: |
           version=$(node scripts/release-version.ts "$TAG")
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -93,11 +95,33 @@ jobs:
         if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" npx vp run e2e:packaged
 
-      - name: Package, health-check and smoke-test on Windows
+      - name: Package, health-check and test on Windows
         if: runner.os == 'Windows'
+        shell: pwsh
+        run: npm.cmd run e2e:packaged
+
+      # Only on a disposable hosted runner. /S installs without starting Digga on the default library.
+      - name: Install, check the Start shortcut, test the installed app and uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
         run: |
-          npm run electron:package
-          npx playwright test --config tests/e2e/playwright.packaged.config.ts --grep @P0
+          $installer = Resolve-Path "release/Digga-$env:VERSION.exe"
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Digga.lnk'
+          if (Test-Path -LiteralPath $shortcut) { throw 'Expected a fresh Windows profile' }
+          $install = Start-Process -FilePath $installer -ArgumentList /S -WindowStyle Hidden -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Install failed ($($install.ExitCode))" }
+          if (!(Test-Path -LiteralPath $shortcut)) { throw 'Missing Start shortcut' }
+          $shell = New-Object -ComObject WScript.Shell
+          $exe = $shell.CreateShortcut($shortcut).TargetPath
+          $expected = Join-Path $env:LOCALAPPDATA 'Programs\Digga\Digga.exe'
+          if ($exe -ne $expected) { throw "Unexpected shortcut target $exe" }
+          node scripts/electron-health-check.ts "$exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Installed app failed its health check' }
+          $uninstaller = Join-Path (Split-Path -Parent $exe) 'Uninstall Digga.exe'
+          $remove = Start-Process -FilePath $uninstaller -ArgumentList /S -WindowStyle Hidden -Wait -PassThru
+          if ($remove.ExitCode -ne 0 -or (Test-Path $shortcut) -or (Test-Path $exe)) {
+            throw 'Digga did not uninstall cleanly'
+          }
 
       - name: Collect the installer
         env:
@@ -130,6 +154,7 @@ jobs:
           retention-days: 14
 
   publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: [version, verify, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 10

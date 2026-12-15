@@ -65,8 +65,10 @@ is allowed for diagnosis, but a test that passes only on retry fails the run
 ([Runner and configuration](e2e/HARNESS.md#runner-and-configuration)).
 
 The release workflow also packages the app and runs the full packaged Electron suite on macOS
-ARM64 and Linux x64, and the packaged P0 tests on Windows x64. Each platform runs a health
-check on the release build. Publication waits for CI and all three package jobs. See [GitHub releases](ELECTRON_PLAN.md#github-releases) for the
+ARM64, Linux x64 and Windows x64. Each platform runs a health check on the release build.
+The disposable Windows runner also installs the NSIS artifact, checks the Start shortcut,
+health-checks the installed copy in isolation and uninstalls it.
+Publication waits for CI and all three package jobs. See [GitHub releases](ELECTRON_PLAN.md#github-releases) for the
 tag format, artifacts and reruns.
 
 The desktop jobs start with `npm ci`. Windows x64 runs the unit suite and

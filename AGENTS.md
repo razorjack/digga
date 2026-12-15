@@ -58,6 +58,15 @@ working on another OS. [Windows setup](docs/GUIDE.md#windows-development) has th
 - **Desktop tests.** Use the Playwright host with its fake services and temporary library.
   Create the profile before the preload reads `userData`. Keep the host and preload isolation
   checks intact. `electron:dev` alone opens the user's library.
+- **Windows shell.** Keep Electron's caption controls over the 52 px toolbar and leave the
+  menu installed but hidden (no Alt auto-hide). Preserve the overlay's CSS insets, native
+  accelerators and fractional-scale window restoration. Run ELEC-10 and ELEC-17 through
+  ELEC-19 after window changes. See [the window design](docs/ELECTRON_PLAN.md#title-bar-on-windows-and-linux).
+- **Windows releases.** Keep the [app ID, icon and per-user installer](docs/ELECTRON_PLAN.md#windows)
+  in sync. Windows releases are unsigned and retain executable resource editing. A normal
+  install starts Digga and changes the real profile. Leave install/uninstall tests to the
+  disposable hosted runner. A manual run of the Release workflow rehearses this without
+  publishing. Locally use the isolated package health check and Playwright.
 
 For changes to startup, native dependencies, paths, keyboard handling or the test host, run
 `npm run e2e:electron:smoke` in addition to `npm run verify`. On Windows use `npm.cmd` and
@@ -110,8 +119,8 @@ npx playwright test --config tests/e2e/playwright.electron.config.ts --workers 4
 `vp run e2e:electron:smoke`, `vp run e2e:electron`, `vp run e2e:packaged` and commands naming
 `playwright.electron.config.ts` or `playwright.packaged.config.ts` start Electron;
 `e2e`, `e2e:smoke` and `verify` run the web project. Branch CI runs unit tests and Electron P0 on
-Windows and ELEC-01 on macOS and Linux. Version tags run the packaged Electron suite on macOS ARM64 and Linux x64
-and the packaged P0 tests on Windows x64 before publication (docs/ELECTRON_PLAN.md#github-releases).
+Windows and ELEC-01 on macOS and Linux. Version tags run the packaged Electron suite on macOS ARM64,
+Linux x64 and Windows x64 before publication (docs/ELECTRON_PLAN.md#github-releases).
 A spec that also runs on Electron passes its burn-in on both.
 
 The tests start every Digga process through `spawnDigga()` with a throwaway library in a temp
@@ -160,9 +169,9 @@ docs/                  ARCHITECTURE DATA_MODEL DISCOGS_NOTES DESIGN_BRIEF KEYMAP
                        E2E_TESTING (commands, rules and task routes), e2e/ (task-specific references and scenarios)
 scripts/               check-portability.ts, package-electron.ts (electron-builder, see docs/ELECTRON_PLAN.md),
                        electron-health-check.ts (the fused build starts, answers /api/health and stops),
-                       make-icon.ts (draws build/icons/, and on macOS icon.icns and icon.png, from the mole)
+                       make-icon.ts (draws build/icon.ico, build/icons/ and on macOS icon.icns and icon.png)
 build/                 the app icon: icon.icns for the macOS package, icon.png for an unpackaged run's Dock,
-                       icons/ (16 to 512 px) for Linux
+                       icons/ (16 to 512 px) for Linux, icon.ico (16 to 256 px) for Windows
 src/shared/            types, config schema, API contracts, pure logic (normalize, match-videos, discogs-urls,
                        triage-key, youtube, formats, playlist, rate, display, integer, videos, notes), typed jobs,
                        the decisions backup format (decisions-backup), the style census format (style-census).

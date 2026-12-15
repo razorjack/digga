@@ -8,9 +8,7 @@ contracts, [Electron scenarios](scenarios/electron.md) for coverage, and the pro
 The host runs the shared suite and Electron scenarios on the unpackaged app,
 `electron/main.ts` from this repository, or on the packaged app's inspectable variant
 ([The packaged app](#the-packaged-app)). It was built on 2026-10-07 after the spike in
-[HISTORY](HISTORY.md#the-electron-spike-electron-unpackaged). On Windows x64 the release gate
-covers P0. The full suite includes a Unix-only check of open
-files that uses `pgrep` and `lsof`.
+[HISTORY](HISTORY.md#the-electron-spike-electron-unpackaged).
 
 ## Running
 
@@ -23,8 +21,8 @@ files that uses `pgrep` and `lsof`.
 default configuration has only the web project and leaves out `@electron`, so `vp run e2e`,
 the web smoke set and `vp run verify` keep to Chromium. Branch CI runs the unpackaged P0 tests
 on Windows and ELEC-01 on macOS and Linux. The
-[release workflow](../ELECTRON_PLAN.md#github-releases) runs the packaged suite on macOS ARM64
-and Linux x64 and the packaged P0 tests on Windows x64 for version tags.
+[release workflow](../ELECTRON_PLAN.md#github-releases) runs the packaged suite on macOS ARM64,
+Linux x64 and Windows x64 for version tags.
 
 ```sh
 vp run e2e:electron                                                                    # build, then every Electron test
@@ -41,6 +39,13 @@ Each test starts a whole Electron app: a main process with the server, a GPU pro
 process and a renderer. Use fewer workers than for the web project; on the 10-core Mac four
 workers ran the suite in about two minutes, and on a 16-core Linux machine six workers in about
 two and a half. The windows open on screen while they run, at the size macOS allows.
+
+**Windows.** Use two workers for smoke tests. ELEC-19 focuses the test window for each menu
+shortcut. Unlike the DOM's focus, native focus can move to another worker's window. For crash
+tests, Playwright's `electronApp.process()` is the parent shell. Terminating it can turn a
+crash into a graceful quit. Read the Electron main process's PID through `evaluate`, terminate
+only that test process and wait for its parent to exit. Normal quits still wait for server
+shutdown. PER-03 and SETUP-27 distinguish the two paths.
 
 **Linux.** In a Wayland session the app runs under XWayland: the host passes `DISPLAY`,
 `XAUTHORITY`, `WAYLAND_DISPLAY` and `XDG_CURRENT_DESKTOP`, which decides the title bar (ELEC-17),
@@ -283,8 +288,10 @@ and the database closes. A change must keep them. The harness needs one product 
 Electron writes outside userData too, independent of `--user-data-dir`: on macOS, `HOME` and
 `TMPDIR` move neither `appData`, `home`, `downloads` nor `temp`, and Chromium keeps a file in the
 real temp folder and macOS a Metal shader cache for the Electron binary in `/var/folders`. None of
-it is in the home folder, where every userData lies; ELEC-02 checks the files the app holds open
-for writing.
+it is in the home folder, where every userData lies. ELEC-02 checks the files held open for
+writing with `pgrep` and `lsof` on Unix. On Windows it checks the child process's profile
+variables instead. Every platform checks the actual userData, session and crash directories,
+the library contents and the saved fake token.
 
 **Fuses.** `_electron.launch()` starts Electron with inspector arguments to attach to it, so a
 build with the `EnableNodeCliInspectArguments` fuse off cannot be launched by Playwright at
