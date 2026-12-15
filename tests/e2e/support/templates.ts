@@ -113,7 +113,9 @@ function publish(build: string, target: string): void {
     fs.renameSync(build, target);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
-    if (code !== "ENOTEMPTY" && code !== "EEXIST") throw error;
+    // Windows reports EPERM when another worker has already published the directory.
+    const published = process.platform === "win32" && code === "EPERM" && fs.existsSync(target);
+    if (!published && code !== "ENOTEMPTY" && code !== "EEXIST") throw error;
     fs.rmSync(build, { recursive: true, force: true });
   }
 }

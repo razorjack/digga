@@ -47,7 +47,7 @@ import {
  * whole app, and there is no restartServer().
  */
 
-const APP_DIR = fileURLToPath(new URL("../../../../", import.meta.url));
+const APP_DIR = path.resolve(fileURLToPath(new URL("../../../../", import.meta.url)));
 const PRELOAD = fileURLToPath(new URL("../electron-preload.cjs", import.meta.url));
 const START_TIMEOUT_MS = 15_000;
 /** As for `digga serve`: a server that does not stop is a bug, and fails the test. */
@@ -462,6 +462,8 @@ export class ElectronApp implements DiggaHost {
       HOST_RESOLVER_RULES,
     ];
     checkLaunch(args, environment, testFolder);
+    // On Windows the preload reads userData before Chromium creates the profile.
+    fs.mkdirSync(this.userDataDir, { recursive: true });
     const logFile = path.join(this.userDataDir, "digga.log");
     const logStart = fs.existsSync(logFile) ? fs.statSync(logFile).size : 0;
     const electronApp = await _electron.launch({
