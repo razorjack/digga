@@ -100,7 +100,15 @@ test(
     }
 
     // The host sizes the window at each launch, so what the quit saved is checked, not the reopened window.
-    const requested = { x: 120, y: 80, width: 1200, height: 760 };
+    // The bounds fit the work area, since macOS moves a window that does not; a CI runner's display
+    // has little room above the window's minimum size.
+    const requested = await electron.electronApp.evaluate(({ screen }) => {
+      const area = screen.getPrimaryDisplay().workArea;
+      const width = Math.min(1200, area.width);
+      const height = Math.min(760, area.height);
+      const x = area.x + Math.min(120, area.width - width);
+      return { x, y: area.y + Math.min(40, area.height - height), width, height };
+    });
     const placed = await electron.electronApp.evaluate(({ BrowserWindow }, bounds) => {
       const window = BrowserWindow.getAllWindows()[0]!;
       window.setBounds(bounds);
