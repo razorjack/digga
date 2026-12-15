@@ -13,7 +13,8 @@ npm run preview    # serves the build
 ```
 
 From the repository root, `npx vp check` formats and lints the site’s `.ts` files, and
-`tests/website-depth.test.ts` tests the counts.
+`tests/website-depth.test.ts` tests the counts. Neither needs the site’s own install, so
+`website/tsconfig.json` inlines Astro’s strictest preset and the root skips `astro.config.ts`.
 
 ## What it shares with the app
 

@@ -23,7 +23,15 @@ export default defineConfig({
     ignorePatterns: ["src/server/style-census.json", "tools/screenshots/website-catalogue.json"],
   },
   lint: {
-    ignorePatterns: ["dist/**", "data/**", "release/**", "test-results/**", "playwright-report/**"],
+    ignorePatterns: [
+      "dist/**",
+      "data/**",
+      "release/**",
+      "test-results/**",
+      "playwright-report/**",
+      // Imports astro, which only website/'s own install has; its `npm run check` covers the file.
+      "website/astro.config.ts",
+    ],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
