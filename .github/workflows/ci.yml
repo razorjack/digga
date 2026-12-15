@@ -27,7 +27,7 @@ jobs:
     # A run takes about 5 minutes.
     timeout-minutes: 20
     # Nothing here starts Electron. Older electron packages download their binary on install unless
-    # this is set; 44 downloads it on first launch instead, which CI never reaches.
+    # this is set; 44 downloads it on first launch instead, which this job never reaches.
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
@@ -78,3 +78,32 @@ jobs:
             test-results/e2e/
           retention-days: 14
           if-no-files-found: ignore
+
+  desktop:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Download Electron before the test's startup timeout begins.
+      - run: node -e "require('electron')"
+      - name: Check SQLite, the local server and the Electron window
+        shell: bash
+        run: |
+          display=()
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            display=(xvfb-run -a)
+          fi
+          "${display[@]}" npx playwright test --config tests/e2e/playwright.electron.config.ts --grep '@ELEC-01\b'
