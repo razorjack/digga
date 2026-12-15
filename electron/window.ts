@@ -8,9 +8,9 @@ import {
   type Session,
   shell,
 } from "electron";
-import path from "node:path";
 import type { Logger } from "../src/server/logger.ts";
 import { contextMenuTemplate } from "./context-menu.ts";
+import { saveDialogOptions } from "./downloads.ts";
 import { linkTarget } from "./links.ts";
 import {
   buttonOverlay,
@@ -129,9 +129,9 @@ export function secureSession(session: Session, logger: Logger): void {
   });
   session.on("will-download", (_event, item) => {
     // Without a save path Electron asks the user where to save, starting here.
-    item.setSaveDialogOptions({
-      defaultPath: path.join(app.getPath("downloads"), item.getFilename()),
-    });
+    item.setSaveDialogOptions(
+      saveDialogOptions(item.getFilename(), () => app.getPath("downloads"), logger),
+    );
     item.once("done", (_doneEvent, state) => {
       logger.info(
         `download of ${item.getFilename()} ${state}: ${item.getSavePath() || "not saved"}`,
