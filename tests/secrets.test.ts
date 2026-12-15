@@ -42,7 +42,7 @@ describe("the Discogs token", () => {
   });
   afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-  it("is saved to the .env file, readable by its owner only, and removed again", () => {
+  it("is saved to the .env file, private on POSIX, and removed again", () => {
     fs.writeFileSync(envFile, "# keep me\nOTHER=1\n");
     const secrets = createSecrets({ envFile, env: {} });
     expect([secrets.getDiscogsToken(), secrets.discogsTokenSource()]).toEqual([undefined, null]);
@@ -50,7 +50,7 @@ describe("the Discogs token", () => {
     secrets.setDiscogsToken("abc123");
     expect([secrets.getDiscogsToken(), secrets.discogsTokenSource()]).toEqual(["abc123", "saved"]);
     expect(fs.readFileSync(envFile, "utf8")).toBe("# keep me\nOTHER=1\nDISCOGS_TOKEN=abc123\n");
-    expect(fs.statSync(envFile).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(fs.statSync(envFile).mode & 0o777).toBe(0o600);
     expect(createSecrets({ envFile, env: {} }).getDiscogsToken()).toBe("abc123");
 
     secrets.setDiscogsToken(null);
@@ -103,7 +103,7 @@ describe("the Discogs token with encryption", () => {
     expect(parseDotEnv(text)).toEqual({
       DISCOGS_TOKEN_ENCRYPTED: encryption.encrypt("e2e-token-dj"),
     });
-    expect(fs.statSync(envFile).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(fs.statSync(envFile).mode & 0o777).toBe(0o600);
 
     const relaunched = createSecrets({ envFile, env: {}, encryption });
     expect(relaunched.getDiscogsToken()).toBe("e2e-token-dj");

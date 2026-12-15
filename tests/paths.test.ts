@@ -33,11 +33,13 @@ describe("app folders", () => {
 
 describe("resolving paths", () => {
   let home: string;
+  let disk: string;
   /** This platform with a home of the test's own, so no test reads the real app folder. */
   let system: System;
 
   beforeEach(() => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), "digga-paths-"));
+    disk = path.join(home, "big", "disk");
     system = { platform: process.platform, env: {}, home };
   });
 
@@ -62,8 +64,8 @@ describe("resolving paths", () => {
     expect(saved).toMatchObject({ dumpsDir: chosen, dumpsDirSource: "chosen" });
 
     expect(resolvePaths({}, system)).toMatchObject({ dumpsDir: chosen, dumpsDirSource: "chosen" });
-    expect(resolvePaths({ dumpsDir: "/big/disk" }, system)).toMatchObject({
-      dumpsDir: "/big/disk",
+    expect(resolvePaths({ dumpsDir: disk }, system)).toMatchObject({
+      dumpsDir: disk,
       dumpsDirSource: "environment",
     });
     expect(fs.readFileSync(saved.dumpsFolderFile, "utf8")).toBe(
@@ -75,8 +77,8 @@ describe("resolving paths", () => {
     const dataDir = path.join(home, "library");
     expect(resolvePaths({ dataDir }, system).dumpsDir).toBe(path.join(dataDir, "dumps"));
 
-    saveChosenDumpsDir(resolvePaths({ dataDir }, system), "/big/disk");
-    expect(resolvePaths({ dataDir }, system).dumpsDir).toBe("/big/disk");
+    saveChosenDumpsDir(resolvePaths({ dataDir }, system), disk);
+    expect(resolvePaths({ dataDir }, system).dumpsDir).toBe(disk);
     expect(resolvePaths({}, system).dumpsDirSource).toBe("default");
   });
 
@@ -91,12 +93,11 @@ describe("resolving paths", () => {
   });
 
   it("keeps everything, dumps included, in a library folder given by hand", () => {
-    const paths = resolvePaths({ dataDir: "/tmp/throwaway" }, system);
-    expect(paths.dbFile).toBe("/tmp/throwaway/digga.sqlite");
-    expect(paths.dumpsDir).toBe("/tmp/throwaway/dumps");
-    expect(paths.backupsDir).toBe("/tmp/throwaway/backups");
-    expect(
-      resolvePaths({ dataDir: "/tmp/throwaway", dumpsDir: "/big/disk" }, system).dumpsDir,
-    ).toBe("/big/disk");
+    const dataDir = path.join(home, "throwaway");
+    const paths = resolvePaths({ dataDir }, system);
+    expect(paths.dbFile).toBe(path.join(dataDir, "digga.sqlite"));
+    expect(paths.dumpsDir).toBe(path.join(dataDir, "dumps"));
+    expect(paths.backupsDir).toBe(path.join(dataDir, "backups"));
+    expect(resolvePaths({ dataDir, dumpsDir: disk }, system).dumpsDir).toBe(disk);
   });
 });
