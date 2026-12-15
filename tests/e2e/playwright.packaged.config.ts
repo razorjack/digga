@@ -9,13 +9,14 @@ import type { HostName } from "./support/test.ts";
  * (docs/e2e/ELECTRON.md#the-packaged-app), which `vp run electron:package` builds. Run it through
  * `vp run e2e:packaged`, which packages the app first.
  */
+function packagedExecutable(): string {
+  if (process.platform === "darwin") return "mac-arm64/Digga.app/Contents/MacOS/Digga";
+  if (process.platform === "win32") return "win-unpacked/Digga.exe";
+  return "linux-unpacked/digga";
+}
+
 const EXECUTABLE = fileURLToPath(
-  new URL(
-    process.platform === "darwin"
-      ? "../../release/inspectable/mac-arm64/Digga.app/Contents/MacOS/Digga"
-      : "../../release/inspectable/linux-unpacked/digga",
-    import.meta.url,
-  ),
+  new URL("../../release/inspectable/" + packagedExecutable(), import.meta.url),
 );
 if (!fs.existsSync(EXECUTABLE))
   throw new Error(`${EXECUTABLE} is not built; run \`vp run electron:package\` first`);

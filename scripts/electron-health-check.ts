@@ -2,13 +2,13 @@
  * The fused release build's health check (docs/e2e/ELECTRON.md#product-integration-requirements):
  * Playwright cannot attach to a build without the inspector, so this starts the app with no
  * preload and no hold, on an empty library in a new temp folder, with the fake services' URLs and
- * an environment built from nothing but the display. It passes when the app logs "listening on",
- * answers GET /api/health and stops on SIGTERM. `vp run electron:package` runs it after packaging
- * on the release build, the app on macOS and the AppImage on Linux:
+ * an isolated environment. It passes when the app logs "listening on",
+ * answers GET /api/health and shuts down cleanly. `vp run electron:package` runs it after packaging
+ * on the macOS app, the unpacked Windows executable or the Linux AppImage.
  *
- *   node scripts/electron-health-check.ts [path/to/Digga.app | path/to/Digga.AppImage]
+ *   node scripts/electron-health-check.ts [path/to/Digga.app | path/to/Digga.AppImage | path/to/Digga.exe]
  */
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -63,6 +63,7 @@ try {
 /** What `vp run electron:package` writes on this system (scripts/package-electron.ts). */
 function releaseBuild(): string {
   if (process.platform === "darwin") return path.join(ROOT, "release", "mac-arm64", "Digga.app");
+  if (process.platform === "win32") return path.join(ROOT, "release", "win-unpacked", "Digga.exe");
   const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")) as {
     version: string;
   };
@@ -75,10 +76,24 @@ function executableOf(build: string): string {
   return build;
 }
 
+function sessionEnvironment(folder: string): Record<string, string> {
+  if (process.platform !== "win32")
+    return { ...parentVariables(SESSION_VARIABLES), PATH: "/usr/bin:/bin" };
+  const home = path.join(folder, "home");
+  return {
+    ...parentVariables(["SYSTEMROOT", "WINDIR"]),
+    USERPROFILE: home,
+    APPDATA: path.join(home, "AppData", "Roaming"),
+    LOCALAPPDATA: path.join(home, "AppData", "Local"),
+    TEMP: path.join(folder, "tmp"),
+    TMP: path.join(folder, "tmp"),
+  };
+}
+
 /** Every path the app is given lies in the run's folder; the services are the fakes. */
 function isolatedLaunch(executable: string, folder: string, fakes: FakeServices): Launch {
   const inFolder = (name: string) => path.join(folder, name);
-  for (const name of ["home", "tmp", "library", "cwd"]) fs.mkdirSync(inFolder(name));
+  for (const name of ["home", "tmp", "library", "cwd", "user-data"]) fs.mkdirSync(inFolder(name));
   return {
     executable,
     args: [
@@ -88,8 +103,7 @@ function isolatedLaunch(executable: string, folder: string, fakes: FakeServices)
       HOST_RESOLVER_RULES,
     ],
     env: {
-      ...parentVariables(SESSION_VARIABLES),
-      PATH: "/usr/bin:/bin",
+      ...sessionEnvironment(folder),
       HOME: inFolder("home"),
       TMPDIR: `${inFolder("tmp")}/`,
       LANG: "en_US.UTF-8",
@@ -174,12 +188,13 @@ async function waitForListening(logFile: string, child: ChildProcess): Promise<s
 }
 
 /**
- * SIGTERM quits through before-quit, which stops the server, closes the database and logs
+ * A window close or SIGTERM quits through before-quit, which stops the server, closes the database and logs
  * "stopped"; then Electron exits.
  */
 async function stop(child: ChildProcess, logFile: string): Promise<void> {
   const exited = new Promise<number | null>((resolve) => child.once("exit", resolve));
-  child.kill("SIGTERM");
+  if (process.platform === "win32") closeWindow(child);
+  else child.kill("SIGTERM");
   await waitForLogLine(logFile, /\] stopped$/m, { child: null, timeoutMs: STOP_TIMEOUT_MS });
   console.log(`electron-health-check: the server stopped after ${elapsed()}`);
   const code = await Promise.race([exited, sleep(EXIT_TIMEOUT_MS, "timeout" as const)]);
@@ -191,6 +206,22 @@ async function stop(child: ChildProcess, logFile: string): Promise<void> {
   console.warn(
     `electron-health-check: killed the app, still running ${EXIT_TIMEOUT_MS / 1000} s after its server stopped`,
   );
+}
+
+/** SIGTERM on Windows would terminate Electron before it could close the library.
+ * The server can answer before the first window becomes visible.
+ */
+function closeWindow(child: ChildProcess): void {
+  if (!child.pid) throw new Error("the app did not start");
+  const script = [
+    "$app = Get-Process -Id " + child.pid + " -ErrorAction Stop",
+    "while (!$app.HasExited -and !$app.MainWindowHandle.ToInt64()) { Start-Sleep -Milliseconds 100; $app.Refresh() }",
+    "if ($app.HasExited -or !$app.CloseMainWindow()) { exit 1 }",
+  ];
+  execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script.join("\n")], {
+    windowsHide: true,
+    timeout: START_TIMEOUT_MS,
+  });
 }
 
 /** Reads the log until a line matches; a given child that exits first fails the wait. */

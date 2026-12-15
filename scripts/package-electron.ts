@@ -1,8 +1,8 @@
 /**
  * Packages the app (docs/ELECTRON_PLAN.md#packaging) from dist/ and the sources, for the system it
  * runs on, in two variants: the release build in release/, a dmg on macOS and an AppImage on
- * Linux, and the inspectable variant in release/inspectable/, which the E2E suite runs on. Run it
- * through `vp run electron:package`, which builds the client first.
+ * Linux or an NSIS installer on Windows, and the inspectable variant in release/inspectable/
+ * for the E2E suite. Run it through `vp run electron:package`, which builds the client first.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -12,12 +12,12 @@ import { Arch, build, type Configuration, Platform } from "electron-builder";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUTPUT = path.join(ROOT, "release");
 
-/** What this system builds: Apple silicon only on macOS (decision 159), x64 on Linux. */
+/** What this system builds: Apple silicon only on macOS (decision 159), x64 on Linux and Windows. */
 interface PackagingSystem {
   platform: Platform;
   arch: Arch;
   /** The release build's target. */
-  release: "dmg" | "AppImage";
+  release: "dmg" | "AppImage" | "nsis";
   /** The better-sqlite3 prebuild the package keeps, as named in its prebuilds folder. */
   prebuild: string;
 }
@@ -62,8 +62,10 @@ function packagingSystem(): PackagingSystem {
     return { platform: Platform.MAC, arch: Arch.arm64, release: "dmg", prebuild: "darwin-arm64" };
   if (process.platform === "linux" && process.arch === "x64")
     return { platform: Platform.LINUX, arch: Arch.x64, release: "AppImage", prebuild: "linux-x64" };
+  if (process.platform === "win32" && process.arch === "x64")
+    return { platform: Platform.WINDOWS, arch: Arch.x64, release: "nsis", prebuild: "win32-x64" };
   throw new Error(
-    `packaging is set up for macOS and x64 Linux, not ${process.platform} on ${process.arch}`,
+    `packaging is set up for macOS, x64 Windows and x64 Linux, not ${process.platform} on ${process.arch}`,
   );
 }
 
@@ -79,7 +81,7 @@ function appConfig(variant: Variant): Configuration {
       "electron/**",
       "src/**",
       "!src/client/**",
-      // The window's icon on Linux, where an AppImage the desktop has not integrated has no entry.
+      // The window icon on Linux and Windows.
       "build/icons/512x512.png",
       // better-sqlite3's sources and the binaries of other systems; this system's prebuild stays.
       "!node_modules/better-sqlite3/{deps,src}/**",
@@ -108,6 +110,8 @@ function appConfig(variant: Variant): Configuration {
       notarize: false,
       gatekeeperAssess: false,
     },
+    win: { icon: path.join(ROOT, "build", "icons", "256x256.png") },
+    nsis: { artifactName: "Digga-${version}.exe" },
     // The desktop entry takes desktopName's name, the window's app ID, so the desktop matches them.
     linux: {
       icon: path.join(ROOT, "build", "icons"),

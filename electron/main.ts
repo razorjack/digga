@@ -94,7 +94,7 @@ async function startDigga(): Promise<void> {
     url: browserUrl,
     logger,
     stateFile: path.join(app.getPath("userData"), "window-state.json"),
-    icon: linuxWindowIcon(),
+    icon: windowIcon(),
     currentDesktop: environment.currentDesktop,
   });
 }
@@ -108,10 +108,10 @@ function showDockIcon(): void {
 /**
  * On Linux the desktop finds the icon in the desktop entry the window's app ID names (package.json's
  * desktopName). An unpackaged run has no entry, nor has an AppImage the desktop has not integrated,
- * so the window carries the icon itself; the package includes the file.
+ * so the window carries the icon itself. Windows uses it in development and in the package.
  */
-function linuxWindowIcon(): string | undefined {
-  if (process.platform !== "linux") return undefined;
+function windowIcon(): string | undefined {
+  if (process.platform !== "linux" && process.platform !== "win32") return undefined;
   return fileURLToPath(new URL("../build/icons/512x512.png", import.meta.url));
 }
 
