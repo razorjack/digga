@@ -59,12 +59,16 @@
   "devEngines": {
     "packageManager": {
       "name": "npm",
-      "version": "11.16.0",
-      "onFail": "download"
+      "version": "^11.16.0",
+      "onFail": "error"
     }
   },
   "engines": {
     "node": ">=22.18"
+  },
+  "allowScripts": {
+    "better-sqlite3": false,
+    "electron-winstaller@5.4.0": true
   },
   "desktopName": "io.github.razorjack.digga.desktop",
   "productName": "Digga"

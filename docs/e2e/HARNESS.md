@@ -32,9 +32,8 @@ to 15 s. Locally there are no retries. Under `CI`, one retry is allowed for diag
 choices behind it:
 
 - `ubuntu-24.04`, not `ubuntu-latest`, so a new image arrives with a commit. Node is pinned to
-  24.18.0 because `devEngines.packageManager` in package.json requires npm 11.16.0, which that
-  release bundles; under another npm, every npm command, setup-node's included, stops with
-  `EBADDEVENGINES` (`onFail: "download"` does not download).
+  24.18.0 in `.nvmrc` so CI tests the oldest supported npm, 11.16.0. Local installs also accept
+  newer npm 11 releases.
 - Under `CI` the configuration uses two workers. Every test runs its own server, fake services
   and browser, so the runner's four vCPUs are saturated at two: on three and four workers the
   whole suite finished only 8% and 11% sooner while each test ran 1.4 and 1.7 times slower, and on
