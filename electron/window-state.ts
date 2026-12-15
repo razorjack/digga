@@ -64,6 +64,30 @@ export function reachableBounds(
   return reachable ? bounds : null;
 }
 
+/** Fit a Windows laptop's usable desktop after a change of monitor, scaling or taskbar. */
+export function fitWorkArea(bounds: Rectangle, area: Rectangle): Rectangle {
+  const width = Math.min(bounds.width, area.width);
+  const height = Math.min(bounds.height, area.height);
+  const x = Math.max(area.x, Math.min(bounds.x, area.x + area.width - width));
+  const y = Math.max(area.y, Math.min(bounds.y, area.y + area.height - height));
+  return { x, y, width, height };
+}
+
+/** At fractional Windows scaling the frame can round outwards on every restore. Save the
+ * requested dimensions for unchanged axes so the window doesn't grow between launches. */
+export function stableBounds(
+  requested: Rectangle,
+  opened: Rectangle,
+  closed: Rectangle,
+): Rectangle {
+  return {
+    x: closed.x === opened.x ? requested.x : closed.x,
+    y: closed.y === opened.y ? requested.y : closed.y,
+    width: closed.width === opened.width ? requested.width : closed.width,
+    height: closed.height === opened.height ? requested.height : closed.height,
+  };
+}
+
 function intersection(left: Rectangle, right: Rectangle): { width: number; height: number } {
   const width = Math.min(left.x + left.width, right.x + right.width) - Math.max(left.x, right.x);
   const height = Math.min(left.y + left.height, right.y + right.height) - Math.max(left.y, right.y);

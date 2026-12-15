@@ -532,7 +532,7 @@ export class ElectronApp implements DiggaHost {
     else if (launch.tracing) await launch.electronApp.context().tracing.stop();
     // As the web host closes its context first: none of the page's requests meets a stopped server.
     await launch.page.goto("about:blank");
-    if (options.crash) await kill(launch.electronApp);
+    if (options.crash) await crash(launch.electronApp);
     else await quit(launch);
   }
 
@@ -676,6 +676,16 @@ async function quit(launch: Launch): Promise<void> {
     await kill(launch.electronApp);
   }
   await launch.electronApp.close().catch(() => {});
+}
+
+/** On Windows Playwright launches through cmd.exe. Killing that shell leaves Electron
+ * running until Playwright closes it gracefully, cancelling the very jobs under test. */
+async function crash(electronApp: ElectronApplication): Promise<void> {
+  if (process.platform !== "win32") return kill(electronApp);
+  const pid = await electronApp.evaluate(() => process.pid);
+  process.kill(pid, "SIGKILL");
+  await exited(electronApp.process());
+  await electronApp.close().catch(() => {});
 }
 
 async function kill(electronApp: ElectronApplication): Promise<void> {

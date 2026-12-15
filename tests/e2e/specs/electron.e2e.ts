@@ -65,7 +65,7 @@ test(
 );
 
 test(
-  "ELEC-17 on macOS and on Linux under KDE or GNOME the toolbar is the title bar, elsewhere the system's stays, and a quit saves where the window was",
+  "ELEC-17 the toolbar clears the window controls and a quit saves where the window was",
   { tag: ["@ELEC-17", "@P2", "@electron"] },
   async ({ electron }) => {
     const header = new HeaderPage(electron);
@@ -100,24 +100,36 @@ test(
     }
 
     // The host sizes the window at each launch, so what the quit saved is checked, not the reopened window.
-    const placed = { x: 120, y: 80, width: 1200, height: 760 };
-    await electron.electronApp.evaluate(({ BrowserWindow }, bounds) => {
-      BrowserWindow.getAllWindows()[0]!.setBounds(bounds);
-    }, placed);
+    const requested = { x: 120, y: 80, width: 1200, height: 760 };
+    const placed = await electron.electronApp.evaluate(({ BrowserWindow }, bounds) => {
+      const window = BrowserWindow.getAllWindows()[0]!;
+      window.setBounds(bounds);
+      // Fractional display scaling can round the requested size to the next physical pixel.
+      return process.platform === "win32" ? window.getBounds() : bounds;
+    }, requested);
+    expect(Math.abs(placed.width - requested.width)).toBeLessThanOrEqual(2);
+    expect(Math.abs(placed.height - requested.height)).toBeLessThanOrEqual(2);
     await electron.relaunch();
     const saved: unknown = JSON.parse(
       fs.readFileSync(path.join(electron.userDataDir, "window-state.json"), "utf8"),
     );
     expect(saved).toEqual({ bounds: placed, maximized: false });
-    const minimum = await electron.electronApp.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0]!.getMinimumSize(),
+    const { minimum, workArea } = await electron.electronApp.evaluate(
+      ({ BrowserWindow, screen }) => {
+        const minimum = BrowserWindow.getAllWindows()[0]!.getMinimumSize();
+        return { minimum, workArea: screen.getPrimaryDisplay().workArea };
+      },
     );
-    expect(minimum).toEqual([1080, 680]);
+    const expected =
+      process.platform === "win32"
+        ? [Math.min(1080, workArea.width), Math.min(680, workArea.height)]
+        : [1080, 680];
+    expect(minimum).toEqual(expected);
   },
 );
 
 test(
-  "ELEC-18 the View menu shows the pages and the keys, only a development run can reload, and Linux hides the menu bar",
+  "ELEC-18 View shows the pages and the keys, only development can reload, and Windows and Linux hide the menu bar",
   { tag: ["@ELEC-18", "@P2", "@electron"] },
   async ({ electron }) => {
     const header = new HeaderPage(electron);
@@ -134,12 +146,15 @@ test(
     await clickMenuItem(electron, "View", "Triage");
     await expect(header.link("triage")).toHaveAttribute("aria-current", "page");
 
-    // Electron matches menu shortcuts against native key events, which the page's keyboard does not
-    // send, so the shortcuts of the hidden bar were checked by hand (decision 195).
-    const menuBarVisible = await electron.electronApp.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0]!.isMenuBarVisible(),
-    );
-    expect(menuBarVisible, "the menu bar").toBe(process.platform !== "linux");
+    const bar = await electron.electronApp.evaluate(({ BrowserWindow }) => {
+      const window = BrowserWindow.getAllWindows()[0]!;
+      return {
+        visible: window.isMenuBarVisible(),
+        autoHide: process.platform !== "darwin" && window.isMenuBarAutoHide(),
+      };
+    });
+    expect(bar.visible, "the menu bar").toBe(process.platform === "darwin");
+    if (process.platform !== "darwin") expect(bar.autoHide, "Alt reveals the bar").toBe(false);
 
     const view = await electron.electronApp.evaluate(({ app, Menu }) => {
       const menu = Menu.getApplicationMenu()?.items.find((entry) => entry.label === "View");
@@ -150,6 +165,50 @@ test(
     expect(view.roles.includes("toggledevtools"), "the developer tools").toBe(!view.packaged);
   },
 );
+
+test(
+  "ELEC-19 Windows menu shortcuts work in a text field and leave modal dialogs alone",
+  { tag: ["@ELEC-19", "@P0", "@electron"] },
+  async ({ electron }) => {
+    test.skip(process.platform !== "win32", "Windows native menu accelerators");
+    const settings = new SettingsPage(electron);
+    const header = new HeaderPage(electron);
+    const keys = new KeysDialog(electron);
+    await settings.open("discogs");
+    await settings.username.focus();
+    await settings.username.press("2");
+    await expect(settings.username).toHaveValue("2");
+    await pressControl(electron, "Z");
+    await expect(settings.username).toHaveValue("");
+    await expect(settings.username).toBeFocused();
+    await pressControl(electron, "2");
+    await expect(header.link("twelves")).toHaveAttribute("aria-current", "page");
+    await pressControl(electron, "/");
+    await expect(keys.root).toBeVisible();
+    await pressControl(electron, "3");
+    await pressControl(electron, "/");
+    await expect(keys.root).toBeHidden();
+    await expect(header.link("twelves")).toHaveAttribute("aria-current", "page");
+    await pressControl(electron, "3");
+    await expect(header.link("shop")).toHaveAttribute("aria-current", "page");
+    await pressControl(electron, "1");
+    await expect(header.link("triage")).toHaveAttribute("aria-current", "page");
+    await pressControl(electron, ",");
+    await expect(header.link("settings")).toHaveAttribute("aria-current", "page");
+  },
+);
+
+/** Send through Electron so the native menu sees the chord before the page does. */
+async function pressControl(electron: ElectronApp, key: string): Promise<void> {
+  await electron.electronApp.evaluate(({ BrowserWindow }, keyCode) => {
+    // sendInputEvent requires the native window to have focus, even if the DOM field has it.
+    const window = BrowserWindow.getAllWindows()[0]!;
+    window.focus();
+    const contents = window.webContents;
+    contents.sendInputEvent({ type: "keyDown", keyCode, modifiers: ["control"] });
+    contents.sendInputEvent({ type: "keyUp", keyCode, modifiers: ["control"] });
+  }, key);
+}
 
 test.describe("with a saved token", () => {
   test.use({ diggaOptions: { savedToken: "e2e-token-dj" } });
@@ -197,7 +256,22 @@ test.describe("with a saved token", () => {
         expect(secrets).toMatch(/^DISCOGS_TOKEN_ENCRYPTED=/m);
         expect(secrets).not.toContain("e2e-token-dj");
       }
-      expect(writtenInHomeFolder(electron, testFolder)).toEqual([]);
+      if (process.platform === "win32") {
+        // Windows has no pgrep/lsof. Check the profile roots in the launched process too.
+        const home = path.join(testFolder, "home");
+        const profile = await electron.electronApp.evaluate(() => ({
+          home: process.env.USERPROFILE,
+          roaming: process.env.APPDATA,
+          local: process.env.LOCALAPPDATA,
+        }));
+        expect(profile).toEqual({
+          home,
+          roaming: path.join(home, "AppData", "Roaming"),
+          local: path.join(home, "AppData", "Local"),
+        });
+      } else {
+        expect(writtenInHomeFolder(electron, testFolder)).toEqual([]);
+      }
     },
   );
 });

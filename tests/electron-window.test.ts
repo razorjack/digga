@@ -4,7 +4,12 @@ import { contextMenuTemplate } from "../electron/context-menu.ts";
 import { linkTarget } from "../electron/links.ts";
 import { menuTemplate } from "../electron/menu.ts";
 import { buttonOverlay, drawsButtonsOverToolbar, titleBarOptions } from "../electron/title-bar.ts";
-import { parseWindowState, reachableBounds } from "../electron/window-state.ts";
+import {
+  fitWorkArea,
+  parseWindowState,
+  reachableBounds,
+  stableBounds,
+} from "../electron/window-state.ts";
 
 const APP = "http://localhost:51234";
 
@@ -161,10 +166,20 @@ describe("the title bar", () => {
     });
   });
 
+  it("puts the Windows caption buttons on the toolbar and follows Appearance", () => {
+    const windows = { platform: "win32" as const, currentDesktop: [] };
+    expect(drawsButtonsOverToolbar(windows)).toBe(true);
+    for (const dark of [true, false]) {
+      expect(titleBarOptions(windows, dark)).toEqual({
+        titleBarStyle: "hidden",
+        titleBarOverlay: buttonOverlay(dark),
+      });
+    }
+  });
+
   it("is the system's elsewhere, where a tiling window manager may draw none", () => {
     expect(titleBarOptions(linux(["sway"]), true)).toEqual({});
     expect(titleBarOptions(linux([]), false)).toEqual({});
-    expect(titleBarOptions({ platform: "win32", currentDesktop: [] }, true)).toEqual({});
     expect(drawsButtonsOverToolbar({ platform: "darwin", currentDesktop: ["KDE"] })).toBe(false);
   });
 });
@@ -172,6 +187,29 @@ describe("the title bar", () => {
 describe("the window's size and place", () => {
   const display = { x: 0, y: 0, width: 1512, height: 944 };
   const minimum = { width: 1080, height: 680 };
+
+  it("keeps the caption and verdicts on screen after undocking or changing scale", () => {
+    const laptop = { x: -1280, y: 40, width: 1280, height: 672 };
+    expect(fitWorkArea({ x: -1400, y: 60, width: 1440, height: 900 }, laptop)).toEqual(laptop);
+    const moved = { x: -1100, y: 20, width: 1090, height: 650 };
+    expect(fitWorkArea(moved, laptop)).toEqual({ ...moved, y: 40 });
+    expect(fitWorkArea({ ...moved, x: -300, y: 500 }, laptop)).toEqual({
+      ...moved,
+      x: -1090,
+      y: 62,
+    });
+  });
+
+  it("keeps fractional scaling from growing the window but saves a move and resize", () => {
+    const requested = { x: 120, y: 80, width: 1200, height: 760 };
+    const opened = { ...requested, width: 1201, height: 761 };
+    expect(stableBounds(requested, opened, opened)).toEqual(requested);
+    const changed = { x: 240, height: 800 };
+    expect(stableBounds(requested, opened, { ...opened, ...changed })).toEqual({
+      ...requested,
+      ...changed,
+    });
+  });
 
   it("reads only a state the app wrote", () => {
     const bounds = { x: 10, y: 40, width: 1200, height: 800 };

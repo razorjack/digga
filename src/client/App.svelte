@@ -311,6 +311,7 @@
    */
   .top {
     position: relative;
+    container: toolbar / inline-size;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
@@ -439,9 +440,10 @@
   .page {
     height: 100%;
   }
-  /* Narrow windows hide the ETA as .visually-hidden does, so screen readers still have it. */
-  @media (max-width: 1180px) {
-    .counter .eta {
+  /* Count only space left after the window controls. Keep the ETA and session accessible. */
+  @container toolbar (max-width: 1132px) {
+    .counter .eta,
+    .counter:has(+ .tools :global(progress)) .session {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -449,6 +451,8 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
+  }
+  @media (max-width: 1180px) {
     .top {
       gap: 10px;
     }
@@ -465,13 +469,12 @@
       margin-right: 8px;
     }
   }
-  /* A browser window this narrow wraps the toolbar; the desktop app's window is never this narrow. */
+  /* Keep the caption insets even on small displays with high scaling. */
   @media (max-width: 860px) {
     .top {
       display: flex;
       flex-wrap: wrap;
       gap: 8px 16px;
-      padding: 8px 20px;
     }
     .tools {
       margin-left: auto;

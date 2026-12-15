@@ -2,7 +2,7 @@ import type { BrowserWindowConstructorOptions, TitleBarOverlayOptions } from "el
 
 /**
  * Where the window's title bar comes from (docs/ELECTRON_PLAN.md#title-bar-on-windows-and-linux).
- * On macOS, and on Linux under KDE Plasma and GNOME, the page's toolbar is the title bar: the
+ * On Windows, macOS and Linux under KDE Plasma and GNOME, the page's toolbar is the title bar: the
  * window hides the system's and draws its buttons over the toolbar, which keeps clear of them
  * through the Window Controls Overlay's CSS variables and drags the window by its empty space.
  * Other desktops keep the system's title bar; a tiling window manager draws none, and the window
@@ -39,8 +39,9 @@ export function titleBarOptions(
   return { titleBarStyle: "hidden", titleBarOverlay: buttonOverlay(dark) };
 }
 
-/** Linux under KDE Plasma or GNOME, where Electron draws the window's buttons in the given colours. */
+/** Electron draws these buttons in the given colours. macOS draws its own traffic lights. */
 export function drawsButtonsOverToolbar(system: WindowSystem): boolean {
+  if (system.platform === "win32") return true;
   return (
     system.platform === "linux" &&
     system.currentDesktop.some((name) => DESKTOPS_WITH_HEADER_BARS.has(name))

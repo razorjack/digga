@@ -24,10 +24,11 @@ The library is the one the environment names, and userData, which holds the log,
 (`Chromium`, decision 155) and `Crashpad`, the one `--user-data-dir` names; the log names the library.
 The token file is the library's `secrets.env` (decision 152), which holds the saved token encrypted
 and not its text; on Linux, where the host's basic password store leaves `safeStorage` without
-encryption, it holds the token as text. The library holds Digga's files only. Nothing is written to the real userData:
-none of the files the app's processes hold open for writing lies in the home folder, outside the
-test's folder. A file written and closed earlier is not seen; the preload's refusal (GUARD-03) keeps
-userData itself in the test's folder
+encryption, it holds the token as text. The library holds Digga's files only. The preload's
+refusal (GUARD-03) keeps userData itself in the test's folder. Windows checks the running app's
+`USERPROFILE`, `APPDATA` and `LOCALAPPDATA` against the temporary home. On macOS and Linux,
+`lsof` checks for files held open for writing under the real home outside the test's folder.
+It cannot see a file written and closed earlier.
 
 ## ELEC-03
 
@@ -114,7 +115,7 @@ Priority: **P2**.
 it is that scheme while the window's first navigation is held, and once the host's emulated scheme
 is cleared the page's `prefers-color-scheme` matches it. The other scheme, chosen in Settings >
 Appearance, reaches `nativeTheme.themeSource` at once, and where the window draws its buttons over
-the toolbar (Linux under KDE Plasma or GNOME) it gives them that scheme's colours (decision 196)
+the toolbar (Windows, Linux under KDE Plasma or GNOME) it gives them that scheme's colours.
 
 ## ELEC-11
 
@@ -186,12 +187,13 @@ and without the quit's message
 
 Priority: **P2**.
 
-On macOS (decision 173) and on Linux under KDE Plasma or GNOME (decision 196, from the
+On Windows, macOS (decision 173) and Linux under KDE Plasma or GNOME (decision 196, from the
 `XDG_CURRENT_DESKTOP` the host passes on) the toolbar is the title bar: the Window Controls Overlay
 is visible, the toolbar starts at the window's top edge and is as tall as the overlay's area, its
 first page link starts after any buttons on its left, and its Settings link ends before any on its
-right. Elsewhere the system's title bar stays and the overlay is not visible. A window moved and resized to 1200 x 760 is saved there in `userData/window-state.json`
-when the app quits, and the relaunched window's minimum size is 1080 x 680. The host sizes each
+right. Elsewhere the system's title bar stays and the overlay is not visible. A window moved and
+resized to 1200 x 760 is saved in `userData/window-state.json` at its actual bounds, including
+fractional scaling on Windows. The minimum size is 1080 x 680, capped to the work area on Windows. The host sizes each
 window it launches, so `tests/electron-window.test.ts` checks how the saved bounds are restored
 
 ## ELEC-18
@@ -200,6 +202,14 @@ Priority: **P2**.
 
 The View menu's Twelves and Triage items show those pages (`aria-current` on the toolbar's link),
 and Keys opens the Keys dialog and closes it again. Reload and the developer tools are in the View
-menu of an unpackaged run only. On Linux the window's menu bar is hidden (decision 195); its
-shortcuts answer only native key events, which the page's keyboard does not send, so they were
-checked by hand
+menu of an unpackaged run only. On Windows and Linux the menu bar is hidden, with auto-hide off
+so Alt cannot bring it back. macOS keeps its system menu.
+
+## ELEC-19
+
+Priority: **P0**, Windows only.
+
+Type `2` in the Discogs Username field and undo with Ctrl+Z. Ctrl+2 from the focused field
+opens Twelves. Ctrl+/ opens Keys, which blocks Ctrl+3 until Ctrl+/ closes it again. Ctrl+3,
+Ctrl+1 and Ctrl+, then show Shop, Triage and Settings. Use Electron's `sendInputEvent` on the
+focused window so the hidden menu gets each chord.

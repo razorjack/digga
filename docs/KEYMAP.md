@@ -19,7 +19,8 @@ In Twelves and Shop, press `Esc` to leave a focused radio group and use the arro
 Holding a key repeats seeks and shelf navigation. Decisions and track marks fire once per press.
 
 The desktop app also has `Cmd+1`, `Cmd+2` and `Cmd+3` for views, `Cmd+,` for Settings and
-`Cmd+/` for Keys. Use `Ctrl` in place of `Cmd` outside macOS.
+`Cmd+/` for Keys. Use `Ctrl` in place of `Cmd` outside macOS. On Windows and Linux the menu bar
+stays hidden. These shortcuts work in text fields, where `Ctrl+Z` undoes a text edit.
 
 ## Record decisions
 

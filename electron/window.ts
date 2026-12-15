@@ -18,7 +18,13 @@ import {
   titleBarOptions,
   type WindowSystem,
 } from "./title-bar.ts";
-import { reachableBounds, readWindowState, saveWindowState } from "./window-state.ts";
+import {
+  fitWorkArea,
+  reachableBounds,
+  readWindowState,
+  saveWindowState,
+  stableBounds,
+} from "./window-state.ts";
 
 export interface WindowOptions {
   /** The server's localhost address. */
@@ -26,7 +32,7 @@ export interface WindowOptions {
   logger: Logger;
   /** Where the window's size and position are kept between starts. */
   stateFile: string;
-  /** The window's own icon, for Linux, where Electron's shows otherwise without a desktop entry. */
+  /** The window's own icon for Windows and Linux. */
   icon?: string;
   /** XDG_CURRENT_DESKTOP's names, which decide the title bar on Linux (electron/title-bar.ts). */
   currentDesktop: string[];
@@ -51,10 +57,11 @@ export async function openWindow({
 }: WindowOptions): Promise<BrowserWindow> {
   const system: WindowSystem = { platform: process.platform, currentDesktop };
   const saved = readWindowState(stateFile);
+  const bounds = windowBounds(saved?.bounds ?? null);
   const window = new BrowserWindow({
-    ...windowBounds(saved?.bounds ?? null),
-    minWidth: MINIMUM_SIZE.width,
-    minHeight: MINIMUM_SIZE.height,
+    ...bounds,
+    minWidth: Math.min(MINIMUM_SIZE.width, bounds.width),
+    minHeight: Math.min(MINIMUM_SIZE.height, bounds.height),
     show: false,
     title: "Digga",
     icon,
@@ -67,13 +74,19 @@ export async function openWindow({
       autoplayPolicy: "no-user-gesture-required",
     },
   });
+  const opened = window.getNormalBounds();
   if (saved?.maximized) window.maximize();
-  window.setMenuBarVisibility(showsMenuBar(process.platform));
+  // Keep the menu for accelerators and editing. Auto-hide would bring it back on Alt.
+  if (process.platform !== "darwin") window.setMenuBarVisibility(false);
   if (drawsButtonsOverToolbar(system)) matchButtonsToScheme(window);
   window.once("ready-to-show", () => window.show());
   window.on("close", () => {
-    const state = { bounds: window.getNormalBounds(), maximized: window.isMaximized() };
-    saveWindowState(stateFile, state, logger);
+    const closed = window.getNormalBounds();
+    const normal =
+      process.platform === "win32"
+        ? stableBounds({ ...opened, ...bounds }, opened, closed)
+        : closed;
+    saveWindowState(stateFile, { bounds: normal, maximized: window.isMaximized() }, logger);
   });
   window.webContents.on("context-menu", (_event, params) => {
     const template = contextMenuTemplate(params);
@@ -86,10 +99,16 @@ export async function openWindow({
 }
 
 /** The saved bounds while a display still shows the window, else the default size, centred. */
-function windowBounds(saved: Rectangle | null): Partial<Rectangle> {
+function windowBounds(saved: Rectangle | null): Electron.Size & Partial<Electron.Point> {
   const workAreas = screen.getAllDisplays().map((display) => display.workArea);
   const reachable = saved ? reachableBounds(saved, workAreas, MINIMUM_SIZE) : null;
-  return reachable ?? DEFAULT_SIZE;
+  if (process.platform !== "win32") return reachable ?? DEFAULT_SIZE;
+  if (reachable) return fitWorkArea(reachable, screen.getDisplayMatching(reachable).workArea);
+  const area = screen.getPrimaryDisplay().workArea;
+  return {
+    width: Math.min(DEFAULT_SIZE.width, area.width),
+    height: Math.min(DEFAULT_SIZE.height, area.height),
+  };
 }
 
 /**
@@ -100,15 +119,6 @@ function matchButtonsToScheme(window: BrowserWindow): void {
   const match = () => window.setTitleBarOverlay(buttonOverlay(nativeTheme.shouldUseDarkColors));
   nativeTheme.on("updated", match);
   window.once("closed", () => nativeTheme.off("updated", match));
-}
-
-/**
- * Linux hides the window's menu bar: each item repeats a key of the page or opens a Settings tab,
- * and the menu stays set, so its shortcuts still work (decision 195). macOS's menu bar is the
- * system's, outside the window.
- */
-function showsMenuBar(platform: NodeJS.Platform): boolean {
-  return platform !== "linux";
 }
 
 /** No page gets a permission it asks for, and every download asks where to save. */

@@ -92,8 +92,10 @@ See `src/client/styles.css` for shared styles and `docs/DECISIONS.md` for the ra
   100 ms: a lighter face or text under it, a darker face and a 1 px drop while pressed. Rows and
   tabs do the same with their background. A bare `<button>` is for rows and key legends.
 - **Toolbar:** one bar on sleeve across the top of every page, which is also the window's title
-  bar in the desktop app (the traffic lights sit in its left end, and its empty space drags the
-  window). Triage, Twelves and Shop form a segmented control. Each page has an icon and label. `V` opens the numbered view chooser. Thin rules separate the counts (dug / to go / ETA / session) in the middle
+  bar in the desktop app. The empty space drags the window. Leave room for the traffic lights on
+  the left on macOS or the caption controls on the right on Windows. Triage, Twelves and Shop form
+  a segmented control. Each page has an icon and label. `V` opens the numbered view chooser.
+  Thin rules separate the counts (dug / to go / ETA / session) in the middle
   of the toolbar. A running dump job shows a label and a small meter. Settings has its own
   button at the right end. The app icon and the stamps carry the name.
   Chrome (toolbar, sidebars, bars pinned to the bottom) is on
