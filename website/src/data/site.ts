@@ -5,6 +5,7 @@ const GUIDE = `${REPOSITORY}/blob/master/docs/GUIDE.md`;
 
 export const LINKS = {
   repository: REPOSITORY,
+  source: `${REPOSITORY}#run-from-source`,
   /** The newest release, with the three installers; GitHub lists every release until one is out. */
   releases: `${REPOSITORY}/releases/latest`,
   guide: GUIDE,
@@ -18,16 +19,3 @@ export const LINKS = {
   license: `${REPOSITORY}/blob/master/LICENSE`,
   discogsToken: "https://www.discogs.com/settings/developers",
 };
-
-export interface Platform {
-  name: string;
-  /** The only builds there are: no Intel Mac, no ARM on Windows or Linux. */
-  machine: string;
-  file: string;
-}
-
-export const PLATFORMS: Platform[] = [
-  { name: "macOS", machine: "Apple silicon", file: ".dmg" },
-  { name: "Windows", machine: "x64", file: ".exe" },
-  { name: "Linux", machine: "x64", file: ".AppImage" },
-];

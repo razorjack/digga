@@ -4,16 +4,17 @@ import Shot from "./Shot.astro";
 
 <section class="page twelves" id="twelves">
   <div class="opening">
-    <h2>Find that B-side again.</h2>
+    <h2>Find that B-side again</h2>
     <p class="lead">
-      A few hundred records later, one of them had the bassline you’ve been humming since 2001.
-      Press
-      <kbd>Shift</kbd> <kbd>A</kbd> when you hear it, and Digga marks the tune and the second you
-      were at.
+      When you recognise a bassline from an old mix, press{" "}
+      <span class="shortcut">
+        <kbd>Shift</kbd> + <kbd>A</kbd>
+      </span>
+      to mark that point in the track.
     </p>
     <p class="lead">
-      Your marks wait on the <strong>Tracks</strong> shelf in Twelves. Select one, press
-      <kbd>Enter</kbd> and you’re back at that moment.
+      To hear it again, select the track on the <strong>Tracks</strong> shelf in Twelves and press{" "}
+      <kbd>Enter</kbd>. Playback starts where you made the mark.
     </p>
   </div>
   <Shot
@@ -27,11 +28,11 @@ import Shot from "./Shot.astro";
       alt="Twelves with everything you kept, newest first: wants, a grail, maybes and records you own, each with its label, year and price."
     />
     <div class="words">
-      <h3>Everything you kept, in one box</h3>
+      <h3>Your finds in Twelves</h3>
       <p class="lead">
-        <strong>Twelves</strong> puts your finds next to the collection and wantlist you imported
-        from Discogs. Search it, sort it, and press <kbd>E</kbd> to write down where you first heard
-        a record.
+        Search the records you’ve saved alongside your Discogs collection and wantlist. Press{" "}
+        <kbd>E</kbd>
+        to add a note, like the name of the mix where you first heard a tune.
       </p>
     </div>
   </div>
@@ -41,7 +42,7 @@ import Shot from "./Shot.astro";
   .twelves {
     display: grid;
     gap: clamp(36px, 4.6vw, 64px);
-    padding-top: var(--section);
+    margin-top: var(--section);
   }
   .opening,
   .words {
@@ -54,6 +55,9 @@ import Shot from "./Shot.astro";
   }
   h2 {
     grid-column: 1 / -1;
+  }
+  .shortcut {
+    white-space: nowrap;
   }
   .box {
     display: grid;

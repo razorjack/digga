@@ -8,34 +8,35 @@ import {
   type StyleYears,
 } from "../data/depth.ts";
 
-/**
- * "How deep is your sound?": the form chooses a style and years, and the count and the chart
- * follow. The page is built with the first selection drawn; the counts of the other styles are
- * fetched once the section comes near or is used.
- */
-
 const numbers = new Intl.NumberFormat("en-GB");
 
+/** The first count is static. Fetch the remaining styles when the chart approaches the viewport. */
 export function startDepth(section: HTMLElement): void {
   const form = section.querySelector("form")!;
   const loadStyles = onceLoaded(fetchStyles);
+  const names = [...form.querySelectorAll("option")].map((option) => option.value);
+  let current: Selection | null = null;
 
-  /** Draws what the form holds, or says which year is wrong. */
-  async function update(): Promise<void> {
-    if (!reportYears(form)) return;
-    const selection = readForm(form);
+  async function update(selection: Selection): Promise<void> {
+    current = selection;
+    markCurrentExample(section, selection);
+    let styles: StyleYears[];
     try {
-      const style = (await loadStyles()).find((entry) => entry.name === selection.style);
-      if (style) draw(section, style, selection);
+      styles = await loadStyles();
     } catch {
-      drawFailure(section);
+      if (current === selection) drawFailure(section);
+      return;
     }
+    if (current !== selection) return;
+    const style = styles.find((entry) => entry.name === selection.style);
+    if (style) draw(section, style, selection);
   }
 
-  /** Also keeps the choice in the page's address, so a copied address opens it again. */
   function choose(): void {
-    if (reportYears(form)) history.replaceState(null, "", `?${queryFor(readForm(form))}#depth`);
-    void update();
+    if (!reportYears(form)) return;
+    const selection = readForm(form);
+    history.replaceState(null, "", `?${queryFor(selection)}#depth`);
+    void update(selection);
   }
 
   form.addEventListener("change", choose);
@@ -43,22 +44,31 @@ export function startDepth(section: HTMLElement): void {
     event.preventDefault();
     choose();
   });
-  for (const button of section.querySelectorAll<HTMLButtonElement>("[data-example]"))
+  for (const button of section.querySelectorAll<HTMLButtonElement>("[data-example]")) {
+    const example = selectionFromQuery(button.dataset["example"]!, names);
+    if (!example) continue;
     button.addEventListener("click", () => {
-      fillForm(form, JSON.parse(button.dataset["example"]!) as Selection);
+      fillForm(form, example);
       choose();
     });
+  }
   chooseYearsOnChart(section.querySelector<HTMLElement>("[data-chart]")!, (from, to) => {
     fillForm(form, { ...readForm(form), from, to });
     choose();
   });
   whenNear(section, () => void loadStyles().catch(() => null));
 
-  const names = [...form.querySelectorAll("option")].map((option) => option.value);
   const shared = selectionFromQuery(location.search, names);
-  if (shared) {
+  if (shared && shared.to <= Number(field(form, "to").max)) {
     fillForm(form, shared);
-    void update();
+    void update(shared);
+  }
+}
+
+function markCurrentExample(section: HTMLElement, selection: Selection): void {
+  const query = queryFor(selection);
+  for (const button of section.querySelectorAll<HTMLButtonElement>("[data-example]")) {
+    button.setAttribute("aria-current", String(button.dataset["example"] === query));
   }
 }
 
@@ -113,6 +123,8 @@ function reportYears(form: HTMLFormElement): boolean {
 
 function draw(section: HTMLElement, style: StyleYears, selection: Selection): void {
   const bars = barsFor(style, selection);
+  section.querySelector<HTMLElement>("[data-chart]")!.hidden = bars.length === 0;
+  section.querySelector<HTMLElement>("[data-empty]")!.hidden = bars.length > 0;
   section.querySelector("[data-count]")!.textContent = numbers.format(
     countReleases(style, selection),
   );
@@ -132,6 +144,8 @@ function draw(section: HTMLElement, style: StyleYears, selection: Selection): vo
 }
 
 function drawFailure(section: HTMLElement): void {
+  section.querySelector<HTMLElement>("[data-chart]")!.hidden = true;
+  section.querySelector<HTMLElement>("[data-empty]")!.hidden = true;
   section.querySelector("[data-count]")!.textContent = "?";
   section.querySelector("[data-meaning]")!.textContent =
     "The counts didn’t load. Check your connection and try again.";
@@ -139,7 +153,7 @@ function drawFailure(section: HTMLElement): void {
 
 /** Pressing a bar picks its year, and dragging over more of them picks them all. */
 function chooseYearsOnChart(chart: HTMLElement, choose: (from: number, to: number) => void): void {
-  let start: number | null = null;
+  let start: PointerEvent | null = null;
   let reached: number | null = null;
 
   const yearAt = (event: PointerEvent) => {
@@ -149,23 +163,31 @@ function chooseYearsOnChart(chart: HTMLElement, choose: (from: number, to: numbe
     return Number(bars[Math.max(0, Math.min(bars.length - 1, index))]?.dataset["year"]);
   };
   const extend = (event: PointerEvent) => {
-    if (start === null) return;
+    if (!start || event.pointerId !== start.pointerId) return;
+    // A vertical swipe over the chart should scroll without changing the selection.
+    if (event.type === "pointermove" && reached === null && event.pointerType === "touch") {
+      const distance = Math.abs(event.clientX - start.clientX);
+      if (distance < 8 || distance < Math.abs(event.clientY - start.clientY)) return;
+    }
+    const first = yearAt(start);
     const year = yearAt(event);
     if (year === reached) return;
     reached = year;
-    choose(Math.min(start, year), Math.max(start, year));
+    choose(Math.min(first, year), Math.max(first, year));
   };
 
   chart.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || !event.isPrimary) return;
     chart.setPointerCapture(event.pointerId);
-    start = yearAt(event);
+    start = event;
     reached = null;
-    extend(event);
+    if (event.pointerType !== "touch") extend(event);
   });
   chart.addEventListener("pointermove", extend);
-  for (const end of ["pointerup", "pointercancel"])
-    chart.addEventListener(end, () => (start = null));
+  chart.addEventListener("pointerup", extend);
+  chart.addEventListener("lostpointercapture", (event) => {
+    if (start?.pointerId === event.pointerId) start = null;
+  });
 }
 
 function whenNear(section: HTMLElement, run: () => void): void {

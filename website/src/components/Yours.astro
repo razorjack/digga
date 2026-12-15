@@ -4,16 +4,18 @@ import Art from "./Art.astro";
 ---
 
 <section class="page yours" id="yours">
-  <Art name="safe" size={300} />
+  <Art name="crate" size={300} />
   <div class="words">
-    <h2>Your library stays on your computer.</h2>
+    <h2>Your library stays on your computer</h2>
     <p class="lead">
-      The catalogue, your listening history, your verdicts and your notes are files on your own
-      drive. Digga backs your decisions up every day, and you can export your finds as CSV or JSON.
+      Digga saves your listening history, verdicts and notes locally and backs up your decisions
+      every day. You can export your finds as CSV or JSON.
     </p>
     <p class="lead">
-      You need to be online to play videos and use Discogs. If you connect an account, your wants go
-      to your Discogs wantlist, with your note and the tracks you marked.
+      You’ll need an internet connection to play videos and use Discogs. With a{" "}
+      <a href={LINKS.discogsToken}>personal token</a> from Discogs, choosing <strong>Want</strong>{" "}
+      or <strong>Grail</strong> also adds the pressing to your wantlist, along with your note and
+      the track positions you marked.
     </p>
     <p>
       <a href={LINKS.discogsChanges}>What changes on Discogs</a> and
@@ -28,7 +30,7 @@ import Art from "./Art.astro";
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: clamp(24px, 6vw, 96px);
-    padding-top: var(--section);
+    margin-top: var(--section);
   }
   .yours :global(.art img) {
     width: clamp(170px, 23vw, 300px);

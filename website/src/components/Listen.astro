@@ -1,39 +1,35 @@
 ---
-/** One record in under twenty seconds, on the app's progress bar, and the keys that judge it. */
 const MOMENTS = [
-  { at: 0, time: "0:00", key: "Space", does: "Start the first tune." },
-  { at: 28, time: "0:05", key: "↓", does: "Not this one. Try the B-side." },
-  { at: 53, time: "0:10", key: "7", does: "Jump 70% of the way in." },
-  { at: 84, time: "0:16", key: "A", verdict: true, does: "Want it. The next record is ready." },
+  { time: "0:00", key: "Space", does: "Play the A-side." },
+  { time: "0:05", key: "↓", does: "Try the B-side." },
+  { time: "0:10", key: "7", does: "Jump to 70% of the track." },
+  { time: "0:16", key: "A", verdict: true, does: "Save the record and move on." },
 ];
 
 const VERDICTS = [
-  {
-    key: "A",
-    name: "Want",
-    does: "Keeps it in Twelves, and on your Discogs wantlist with a token.",
-  },
-  { key: "G", name: "Grail", does: "For the one you’ve been hunting for." },
-  { key: "R", name: "Reject", does: "Takes the record out of the queue." },
-  { key: "S", name: "Skip once", does: "Moves on. The record comes round again." },
-  { key: "L", name: "Listen later", does: "Sets it aside on a shelf of its own." },
-  { key: "Z", name: "Undo", does: "Takes back your last choice, one at a time." },
+  { key: "A", name: "Want", does: "Save the record in Twelves." },
+  { key: "G", name: "Grail", does: "Mark a record you’ve been hunting for." },
+  { key: "R", name: "Reject", does: "Remove it from the queue." },
+  { key: "S", name: "Skip once", does: "Move on but leave it in the queue." },
+  { key: "L", name: "Listen later", does: "Move it to the Snoozed shelf." },
+  { key: "Z", name: "Undo", does: "Take back your last choice." },
 ];
 ---
 
 <section class="page listen" id="listen">
-  <h2>A few seconds per tune.</h2>
+  <h2>Listen to both sides</h2>
   <p class="lead">
-    You’ll know. One key plays the next track, one key decides, and your hands stay off the mouse.
-    Here’s one record, start to finish.
+    In Triage, playback starts halfway through each track by default. Use the up and down arrows to
+    switch tracks and the number keys to jump around. Digga gets the next record ready while you
+    listen.
   </p>
 
   <ol class="moments">
-    {MOMENTS.map(({ at, time, key, verdict, does }) => (
-      <li style={`--at: ${at}%`}>
+    {MOMENTS.map(({ time, key, verdict, does }) => (
+      <li>
         <span class="figures time">{time}</span>
         <kbd class:list={{ primary: verdict }}>{key}</kbd>
-        <span class="does">{does}</span>
+        <span>{does}</span>
       </li>
     ))}
   </ol>
@@ -49,8 +45,9 @@ const VERDICTS = [
     ))}
   </dl>
   <p class="lead">
-    No video on Discogs? Press <kbd>P</kbd> to check again for new ones, or <kbd>Y</kbd> to search
-    YouTube and paste the link you find.
+    If a track has no video, press <kbd>P</kbd> to check Discogs again. You can also press{" "}
+    <kbd>Y</kbd>
+    to search YouTube and paste a video link into Digga.
   </p>
 </section>
 
@@ -58,13 +55,13 @@ const VERDICTS = [
   .listen {
     display: grid;
     gap: 20px;
-    padding-top: var(--section);
+    margin-top: var(--section);
   }
   .moments {
     position: relative;
     display: grid;
-    grid-template-columns: 28fr 25fr 31fr 24fr;
-    margin-block: clamp(30px, 4vw, 56px) clamp(24px, 3vw, 40px);
+    grid-template-columns: repeat(4, 1fr);
+    margin-block: 22px 14px;
     padding-top: 34px;
   }
   /* The player's progress bar, played as far as the verdict. */
@@ -81,7 +78,7 @@ const VERDICTS = [
     width: 100%;
   }
   .moments::after {
-    width: 78.5%;
+    width: 75%;
     background: var(--accent-mark);
   }
   .moments li {
@@ -137,19 +134,29 @@ const VERDICTS = [
       gap: 26px;
       padding: 0 0 0 26px;
     }
-    .moments::before,
-    .moments::after {
+    .moments::before {
+      background: var(--accent-mark);
       width: 5px;
       height: 100%;
     }
+
     .moments::after {
-      height: 84%;
+      display: none;
     }
     .moments li {
-      grid-template-columns: 3.4em auto 1fr;
+      grid-template-columns: 3em 4.8em 1fr;
       align-items: center;
       gap: 12px;
       padding: 0;
+    }
+    .moments li:last-child::after {
+      position: absolute;
+      bottom: 0;
+      left: -26px;
+      width: 5px;
+      height: 50%;
+      background: var(--rule);
+      content: "";
     }
     .moments li::before {
       top: 50%;

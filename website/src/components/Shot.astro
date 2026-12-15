@@ -16,14 +16,15 @@ interface Props {
 const { scene, alt, sizes = "(max-width: 1000px) 92vw, 940px", eager = false } = Astro.props;
 
 const PHONE = "(max-width: 720px)";
+const schemes = ["dark", "light"] as const;
 const sources = [
-  ...(["dark", "light"] as const).map((scheme) => ({
+  ...schemes.map((scheme) => ({
     ...detailPicture(scene, scheme),
     scheme,
     size: "detail",
     media: `${PHONE} and (prefers-color-scheme: ${scheme})`,
   })),
-  ...(["dark", "light"] as const).map((scheme) => ({
+  ...schemes.map((scheme) => ({
     ...windowPicture(scene, scheme),
     scheme,
     size: "window",
@@ -58,32 +59,58 @@ const fallback = windowPicture(scene, "light");
     />
   </picture>
   <p class="full note">
-    <a class="for-light" href={fullSize(scene, "light")}>
-      See the whole window
-    </a>
-    <a class="for-dark" href={fullSize(scene, "dark")}>
-      See the whole window
-    </a>
+    {schemes.map((scheme) => (
+      <a class={`for-${scheme}`} href={fullSize(scene, scheme)}>
+        <span>View full screenshot</span>
+      </a>
+    ))}
   </p>
 </div>
 
 <style>
+  .shot {
+    position: relative;
+  }
   img {
     width: 100%;
     filter: drop-shadow(0 2px 5px var(--shadow-near)) drop-shadow(0 18px 34px var(--shadow-near));
   }
-  .full {
-    display: none;
-    margin-top: 10px;
+  @media (min-width: 721px) {
+    .full a {
+      position: absolute;
+      inset: 0;
+      cursor: zoom-in;
+    }
+    .full span {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      padding: 6px 12px;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      background: var(--control);
+      box-shadow: var(--relief);
+      color: var(--fg);
+      opacity: 0;
+      transition: opacity var(--ease);
+    }
+    .full a:is(:hover, :focus-visible) span {
+      opacity: 1;
+    }
   }
   @media (max-width: 720px) {
+    .full {
+      margin-top: 10px;
+    }
+    .full a::before {
+      position: absolute;
+      inset: 0;
+      content: "";
+    }
     img {
       border: 1px solid var(--rule);
       border-radius: 10px;
       filter: none;
-    }
-    .full {
-      display: block;
     }
   }
 </style>

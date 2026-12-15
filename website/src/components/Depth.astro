@@ -6,6 +6,7 @@ import {
   describeSelection,
   EXAMPLES,
   FIRST_SELECTION,
+  queryFor,
 } from "../data/depth.ts";
 
 const style = STYLES.find((entry) => entry.name === FIRST_SELECTION.style);
@@ -16,73 +17,72 @@ const numbers = new Intl.NumberFormat("en-GB");
 
 <section class="depth" id="depth" data-depth>
   <div class="page">
-    <h2>How deep is your sound?</h2>
-    <div class="intro">
-      <p class="lead">
-        Say it’s <strong>late techstep and early neurofunk</strong> you’re after. Discogs files both
-        under Drum n Bass, so start with the years they came out and let your ears do the rest.
-        That’s what Digga is for.
+    <h2>Explore styles by year</h2>
+    <p class="lead intro">
+      Choose a style and a year range to see how many releases are on Discogs.
+    </p>
+
+    <div class="selection">
+      <form>
+        <label class="style">
+          Style
+          <span class="menu">
+            <select name="style">
+              {stylesByGenre().map(([genre, names]) => (
+                <optgroup label={genre}>
+                  {names.map((name) => (
+                    <option value={name} selected={name === FIRST_SELECTION.style}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </span>
+        </label>
+        <label>
+          From
+          <input
+            type="number"
+            name="from"
+            min="1900"
+            max={LAST_YEAR}
+            required
+            inputmode="numeric"
+            value={FIRST_SELECTION.from}
+          />
+        </label>
+        <label>
+          To
+          <input
+            type="number"
+            name="to"
+            min="1900"
+            max={LAST_YEAR}
+            required
+            inputmode="numeric"
+            value={FIRST_SELECTION.to}
+          />
+        </label>
+        <label class="check">
+          <input type="checkbox" name="vinyl" checked={FIRST_SELECTION.vinylOnly} />
+          Vinyl only
+        </label>
+        <button hidden type="submit">
+          Count the releases
+        </button>
+      </form>
+
+      <p class="answer" role="status">
+        <b data-count>{numbers.format(countReleases(style, FIRST_SELECTION))}</b>
+        <span data-meaning>{describeSelection(FIRST_SELECTION)}</span>
       </p>
-      <p class="lead">Digging for something else? Change it.</p>
     </div>
 
-    <form>
-      <label class="style">
-        Style
-        <span class="menu">
-          <select name="style">
-            {stylesByGenre().map(([genre, names]) => (
-              <optgroup label={genre}>
-                {names.map((name) => (
-                  <option value={name} selected={name === FIRST_SELECTION.style}>
-                    {name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </span>
-      </label>
-      <label>
-        From
-        <input
-          type="number"
-          name="from"
-          min="1900"
-          max={LAST_YEAR}
-          required
-          inputmode="numeric"
-          value={FIRST_SELECTION.from}
-        />
-      </label>
-      <label>
-        To
-        <input
-          type="number"
-          name="to"
-          min="1900"
-          max={LAST_YEAR}
-          required
-          inputmode="numeric"
-          value={FIRST_SELECTION.to}
-        />
-      </label>
-      <label class="check">
-        <input type="checkbox" name="vinyl" checked={FIRST_SELECTION.vinylOnly} />
-        Vinyl only
-      </label>
-      <button class="visually-hidden" type="submit">
-        Count the releases
-      </button>
-    </form>
-
-    <p class="answer" role="status">
-      <b data-count>{numbers.format(countReleases(style, FIRST_SELECTION))}</b>
-      <span data-meaning>{describeSelection(FIRST_SELECTION)}</span>
+    <p class="lead empty" data-empty hidden>
+      There are no dated vinyl releases for this style. Turn off <strong>Vinyl only</strong> to see
+      other formats.
     </p>
-  </div>
-
-  <div class="page">
     <div class="chart" data-chart aria-hidden="true">
       <div class="bars" data-bars>
         {bars.map(({ year, count, share, chosen }) => (
@@ -96,7 +96,7 @@ const numbers = new Intl.NumberFormat("en-GB");
       </div>
       <div class="axis figures">
         <span data-first>{bars[0]?.year}</span>
-        <span class="hint">Drag across the years to pick them</span>
+        <span class="hint">Drag to select years</span>
         <span data-last>{bars.at(-1)?.year}</span>
       </div>
     </div>
@@ -104,7 +104,7 @@ const numbers = new Intl.NumberFormat("en-GB");
     <ul class="examples">
       {EXAMPLES.map((example) => (
         <li>
-          <button class="button" type="button" data-example={JSON.stringify(example)}>
+          <button class="button" type="button" data-example={queryFor(example)}>
             {example.style}
             <span class="figures">
               {example.from}–{String(example.to).slice(2)}
@@ -114,9 +114,8 @@ const numbers = new Intl.NumberFormat("en-GB");
       ))}
     </ul>
     <p class="note">
-      Counted from the Discogs catalogue of {CENSUS_DATE}. Pressings count separately, and some
-      releases have no video to play. Digga gives you one decision for all the pressings of a
-      record.
+      Counts from the Discogs catalogue dated {CENSUS_DATE} include separate pressings and releases
+      without videos. In Digga, you decide once for all pressings of the same master.
     </p>
   </div>
 </section>
@@ -130,21 +129,29 @@ const numbers = new Intl.NumberFormat("en-GB");
 <style>
   .depth {
     margin-top: var(--section);
-    padding-block: clamp(56px, 7.5vw, 104px);
+    padding-block: clamp(44px, 5vw, 72px);
     border-block: 1px solid var(--rule);
     background: var(--surface);
   }
   .intro {
+    margin-top: 16px;
+  }
+  .selection {
     display: grid;
-    gap: 10px;
-    margin-top: 20px;
+    grid-template-columns: minmax(410px, 2fr) 3fr;
+    align-items: end;
+    gap: 24px;
+    margin-top: 30px;
   }
   form {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
     align-items: end;
-    gap: 14px 16px;
-    margin-top: clamp(28px, 3.4vw, 44px);
+    gap: 12px 16px;
+  }
+  .style {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
   }
   label {
     display: grid;
@@ -166,8 +173,6 @@ const numbers = new Intl.NumberFormat("en-GB");
   .menu {
     position: relative;
     display: block;
-    width: 300px;
-    max-width: 100%;
   }
   select {
     width: 100%;
@@ -193,7 +198,8 @@ const numbers = new Intl.NumberFormat("en-GB");
     font-family: var(--sans);
   }
   input[type="number"] {
-    width: 122px;
+    width: 100%;
+    min-width: 0;
   }
   input:user-invalid {
     border-color: var(--fg-error);
@@ -216,19 +222,20 @@ const numbers = new Intl.NumberFormat("en-GB");
     display: grid;
     gap: 6px;
     max-width: none;
-    margin-top: clamp(26px, 3vw, 40px);
+    text-align: right;
   }
   .answer b {
-    /* The first digit's own space would set it in from the chart's edge. */
-    margin-left: -0.06em;
     font-family: var(--display);
-    font-size: clamp(min(14vw, 56px), 12.5vw, 176px);
+    font-size: min(7.5vw, 108px);
     font-weight: 400;
     line-height: 1.12;
     letter-spacing: -0.02em;
   }
+  .empty,
   .chart {
-    margin-top: clamp(16px, 2.6vw, 36px);
+    margin-top: clamp(20px, 2.6vw, 36px);
+  }
+  .chart {
     cursor: crosshair;
     touch-action: pan-y;
     user-select: none;
@@ -237,7 +244,7 @@ const numbers = new Intl.NumberFormat("en-GB");
     display: flex;
     align-items: end;
     gap: clamp(1px, 0.25vw, 4px);
-    height: clamp(120px, 19vw, 250px);
+    height: clamp(120px, 15vw, 210px);
   }
   /* Bars have no text of their own, and at least a hairline, so an empty year still shows. */
   .depth :global(i) {
@@ -268,6 +275,13 @@ const numbers = new Intl.NumberFormat("en-GB");
     gap: 8px;
     margin-block: 26px 22px;
   }
+  .note {
+    max-width: 88ch;
+  }
+  .examples [aria-current="true"] {
+    border-color: var(--accent-mark);
+    background: var(--selected);
+  }
   .examples .figures {
     color: var(--fg-faint);
     font-size: 0.85em;
@@ -276,14 +290,57 @@ const numbers = new Intl.NumberFormat("en-GB");
     form,
     .examples,
     .hint,
-    .intro .lead:last-child {
+    .intro {
       display: none;
     }
+    .answer {
+      grid-column: 1 / -1;
+      text-align: left;
+    }
+    .chart {
+      cursor: auto;
+      touch-action: auto;
+      margin-bottom: 22px;
+    }
   }
-  @media (max-width: 720px) {
-    .style,
-    .menu {
+  @media (max-width: 960px) {
+    .selection {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .answer {
+      text-align: left;
+    }
+    .answer b {
+      font-size: min(13vw, 76px);
+    }
+  }
+  @media (min-width: 761px) and (max-width: 960px) {
+    form {
+      grid-template-columns: 1fr 120px 120px auto;
+    }
+    .style {
+      grid-column: auto;
+    }
+  }
+  @media (max-width: 720px) and (scripting: enabled) {
+    .examples {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .examples .button {
       width: 100%;
+      flex-direction: column;
+      gap: 2px;
+      padding-inline: 4px;
+    }
+  }
+  @media (max-width: 460px) {
+    form {
+      grid-template-columns: 1fr 1fr;
+    }
+    .check {
+      grid-column: 1 / -1;
+      min-height: 36px;
     }
   }
 </style>

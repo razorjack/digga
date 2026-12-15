@@ -1,55 +1,55 @@
 ---
 import Art from "./Art.astro";
-import Downloads from "./Downloads.astro";
+import DownloadLink from "./DownloadLink.astro";
 import Shot from "./Shot.astro";
 ---
 
-<section class="page hero" id="top">
-  <div class="words">
-    <h1>Dig through Discogs by ear.</h1>
-    <p class="for">
-      For DJs, vinyl collectors, and anyone who’d play every record ever pressed to put a name to
-      one tune.
-    </p>
-    <p class="lead">
-      Pick a style and a few years. Digga lines up the records, plays the YouTube videos linked on
-      Discogs and remembers where you left off.
-    </p>
-    <Downloads />
-    <p class="note">
-      Free and open source. Built and tested on macOS, Windows and Linux.
-      <a href="#setup">What you’ll need to get started</a>
-    </p>
-  </div>
-
-  <figure class="triage" data-appearance>
-    <div class="mole">
-      <Art name="mole" size={360} eager />
+<section class="hero" id="top">
+  <div class="page">
+    <div class="words">
+      <h1>Dig through Discogs by ear.</h1>
+      <p class="lead audience">
+        For DJs, vinyl collectors and anyone trying to ID a tune from an old mix.
+      </p>
+      <p class="lead">
+        Pick a style and a few years. Digga plays the YouTube videos linked on Discogs, one record
+        at a time. Save the ones you want with a keystroke and pick up where you left off.
+      </p>
+      <div class="actions">
+        <DownloadLink />
+        <a href="#setup">Setup requirements</a>
+      </div>
+      <p class="note">Free and open source for macOS, Windows and Linux.</p>
     </div>
-    <Shot
-      scene="triage"
-      alt="Triage in Digga, digging the label Moving Shadow. Thunder plays from Dom & Roland’s Industry, with the tracklist and the record’s prices on the left, the video on the right and keys for the verdicts along the bottom."
-      sizes="(max-width: 1400px) 92vw, 1320px"
-      eager
-    />
-    <figcaption>
-      <fieldset class="segments">
-        <legend class="visually-hidden">Appearance of the app in this picture</legend>
-        <label>
-          <input class="visually-hidden" type="radio" name="appearance" value="light" />
-          Light
-        </label>
-        <label>
-          <input class="visually-hidden" type="radio" name="appearance" value="dark" />
-          Dark
-        </label>
-      </fieldset>
-      <span class="lead">
-        Triage, where you listen. Here it’s a few records into a Moving Shadow sweep, on
-        <i>Industry</i> by Dom &amp; Roland.
-      </span>
-    </figcaption>
-  </figure>
+
+    <figure class="triage" data-appearance>
+      <div class="mole">
+        <Art name="mole" size={480} eager />
+      </div>
+      <Shot
+        scene="triage"
+        alt="Digga playing Thunder from Dom & Roland’s Industry, with the tracklist on the left and the video on the right."
+        sizes="(max-width: 1400px) 92vw, 1320px"
+        eager
+      />
+      <figcaption>
+        <fieldset class="segments">
+          <legend class="visually-hidden">Triage screenshot appearance</legend>
+          <label>
+            <input class="visually-hidden" type="radio" name="appearance" value="light" />
+            Light
+          </label>
+          <label>
+            <input class="visually-hidden" type="radio" name="appearance" value="dark" />
+            Dark
+          </label>
+        </fieldset>
+        <span class="lead">
+          <strong>Triage</strong> playing “Thunder” by Dom &amp; Roland on Moving Shadow.
+        </span>
+      </figcaption>
+    </figure>
+  </div>
 </section>
 
 <script>
@@ -60,45 +60,52 @@ import Shot from "./Shot.astro";
 
 <style>
   .hero {
-    padding-top: clamp(36px, 5.2vw, 76px);
+    padding-top: clamp(32px, 4vw, 60px);
   }
   .words {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    gap: clamp(18px, 1.8vw, 26px);
+    max-width: 65%;
+    padding-bottom: clamp(32px, 3.2vw, 48px);
   }
   h1 {
-    max-width: 12.5em;
-    font-size: clamp(34px, 6vw, 84px);
+    font-size: clamp(30px, 6vw, 84px);
     line-height: 1.14;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
-  .for,
   .words .lead {
-    max-width: 37em;
-    font-size: 1.12em;
+    max-width: 31em;
+    margin-top: 8px;
+    font-size: 1.14em;
+    line-height: 1.48;
   }
-  .for {
+  .words .audience {
+    margin-top: clamp(16px, 1.7vw, 24px);
+    color: var(--fg);
     font-weight: 600;
+    text-wrap: balance;
   }
-  .for + .lead {
-    margin-top: -0.6em;
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    margin-top: clamp(22px, 2.2vw, 32px);
   }
-  .note a {
-    white-space: nowrap;
+  .actions > a {
+    font-size: 0.94em;
+  }
+  .note {
+    margin-top: 12px;
   }
   .triage {
     position: relative;
-    margin-top: clamp(30px, 3.4vw, 48px);
   }
-  /* He stands on the window: his feet end 8% above the drawing's lower edge. */
+  /* The mole's feet end 8% above the drawing's lower edge. */
   .mole {
     position: absolute;
-    right: 5%;
+    right: 0;
     bottom: 100%;
-    width: clamp(120px, 25vw, 350px);
-    margin-bottom: calc(clamp(120px, 25vw, 350px) * -0.082);
+    width: 36%;
+    transform: translateY(8%);
     pointer-events: none;
   }
   figcaption {
@@ -106,33 +113,52 @@ import Shot from "./Shot.astro";
     flex-wrap: wrap;
     align-items: center;
     gap: 12px 20px;
-    margin-top: 26px;
+    margin-top: 24px;
+    font-size: 0.92em;
   }
   fieldset {
     margin: 0;
     border: 0;
   }
-  /* Switching the picture takes a script. */
+  .triage:has([value="light"]:checked) :global(.for-dark),
+  .triage:has([value="dark"]:checked) :global(.for-light) {
+    display: none;
+  }
+  .triage:has([value="light"]:checked) :global(.for-light),
+  .triage:has([value="dark"]:checked) :global(.for-dark) {
+    display: inline;
+  }
   @media (scripting: none) {
     fieldset {
       display: none;
     }
   }
-  /* Clear of the mole, who stands beside the text from here up. */
-  @media (min-width: 1081px) {
-    .for,
+  @media (max-width: 720px) {
+    .words {
+      max-width: none;
+      padding-bottom: 24px;
+    }
+    h1 {
+      font-size: 9.2vw;
+    }
     .words .lead {
-      max-width: min(37em, 62vw);
+      max-width: none;
+      font-size: 1.06em;
     }
-  }
-  @media (max-width: 1080px) {
+    .actions,
+    .note {
+      width: max(63%, 200px);
+    }
+    .actions {
+      flex-direction: column;
+      align-items: start;
+    }
     .mole {
-      position: static;
-      width: 190px;
-      margin: 0 12px -15px auto;
+      right: -4%;
+      width: min(45%, 202px);
     }
-    .triage {
-      margin-top: 8px;
+    figcaption {
+      margin-top: 16px;
     }
   }
 </style>

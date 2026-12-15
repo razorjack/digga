@@ -19,20 +19,20 @@ Root commands cover the rest: `vp check` formats and lints the site's `.ts` file
 
 - **Colors:** `src/client/tokens.css`, imported by both. The page follows the system's scheme.
 - **Drawings:** the light and dark PNGs in `docs/assets/`.
-- **Counts:** "How deep is your sound?" reads `src/server/style-census.json`
+- **Counts:** "Explore styles by year" reads `src/server/style-census.json`
   ([STYLE_CENSUS.md](STYLE_CENSUS.md)). Refreshing the census updates the number, the chart and
   the date under it on the next build. The page loads the other styles' counts from
   `/styles.json` once a visitor comes near the section.
 - **Screenshots:** `website/src/assets/screenshots/`, taken by the harness in both color schemes
-  ([SCREENSHOTS.md](SCREENSHOTS.md#website)). On a phone the page shows each scene's close-up.
+  ([SCREENSHOTS.md](SCREENSHOTS.md#website)). On a phone the page shows each scene’s close-up.
+  Click any screenshot to open the full window in the same colour scheme.
 
 Light and Dark under the first screenshot change that picture only.
 
-The sentences that repeat what the app does or asks for are not generated. After a change to
-shortcuts, the setup, disk space or the supported systems, check the components named after the
-sections in `website/src/components/`. Links and the three downloads are in
-`website/src/data/site.ts`. The download buttons open the latest GitHub release, so a new release
-needs no new build of the site.
+After a change to shortcuts, setup or disk space, check the copy in `website/src/components/`.
+The installer names and supported platforms are in `website/src/components/Download.astro`.
+Links are in `website/src/data/site.ts`. The download buttons open the latest GitHub release,
+so a new release needs no new build of the site.
 
 ## Publishing
 

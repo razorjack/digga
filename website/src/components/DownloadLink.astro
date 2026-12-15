@@ -1,0 +1,40 @@
+---
+import { LINKS } from "../data/site.ts";
+---
+
+<a class="button primary" href={LINKS.releases}>
+  Download on GitHub
+  <svg
+    aria-hidden="true"
+    width="18"
+    height="18"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+  >
+    <path d="M3 13 13 3M4 3h9v9" />
+  </svg>
+</a>
+
+<style>
+  .button {
+    min-height: 50px;
+    padding-inline: 20px;
+    font-size: 1em;
+    font-weight: 600;
+  }
+  svg {
+    transition: transform var(--ease);
+  }
+  .button:hover svg {
+    transform: translate(1px, -1px);
+  }
+  @media (max-width: 480px) {
+    .button {
+      gap: 6px;
+      padding-inline: 12px;
+      font-size: 15px;
+    }
+  }
+</style>

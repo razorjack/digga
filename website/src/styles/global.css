@@ -11,8 +11,8 @@
 
 :root {
   --gutter: clamp(16px, 4.5vw, 64px);
-  --page: min(1320px, 100vw - 2 * var(--gutter));
-  --section: clamp(72px, 11vw, 152px);
+  --page: min(1320px, 100% - 2 * var(--gutter));
+  --section: clamp(60px, 8vw, 116px);
   --text-body: clamp(16px, 0.35vw + 14.6px, 19px);
   scroll-behavior: smooth;
   scroll-padding-top: 76px;

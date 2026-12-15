@@ -5,10 +5,10 @@ import Shot from "./Shot.astro";
 
 <section class="page seller" id="seller">
   <div class="opening">
-    <h2>One seller has four of your wants. What else have they got?</h2>
+    <h2>What else does this seller have?</h2>
     <p class="lead">
-      You’re paying for shipping either way. Load their shop, hear what they have, and fill the
-      parcel with records you’ve listened to.
+      Found a record you want to buy? Enter the seller’s Discogs username in <strong>Shop</strong>{" "}
+      to see what else on your wantlist could go in the same parcel.
     </p>
   </div>
 
@@ -18,14 +18,14 @@ import Shot from "./Shot.astro";
       alt="Shop in Digga, showing the four records on your wantlist that the seller nightbus_vinyl has. Dylan’s Voodoo Doll plays, at £11, near mint."
     />
     <figcaption>
-      <h3>Start with what you came for</h3>
+      <h3>Compare copies</h3>
       <p class="lead">
-        <strong>Shop</strong> shows the copies they have of records on your Discogs wantlist: the
-        exact pressing, its price, its grading and the seller’s comments. Hear each one again before
-        you pay for it.
+        Shop matches the exact pressings on your imported wantlist. You can compare prices, grades
+        and seller comments. The audio comes from videos of the release.
       </p>
       <p class="lead key">
-        <kbd class="primary">A</kbd> here shortlists the copy.
+        In Shop, <kbd class="primary">A</kbd> adds a copy to your shortlist. Your wantlist stays the
+        same.
       </p>
     </figcaption>
   </figure>
@@ -36,14 +36,14 @@ import Shot from "./Shot.astro";
       alt="Triage in Digga, digging the seller nightbus_vinyl with five records left. Dylan + Loxy’s End Of Days plays, and the seller’s copy costs £9.50, graded VG+."
     />
     <figcaption>
-      <h3>Then dig through the rest of the shop</h3>
+      <h3>Listen to the rest of the shop</h3>
       <p class="lead">
-        In Triage, press <kbd>/</kbd> and pick the same seller. Now you’re listening to everything
-        else they have in your styles and years, with their price next to the player.
+        Press <kbd>/</kbd> in Triage and choose the seller to hear other records they have in your
+        styles and years. The price appears next to the player.
       </p>
       <p class="lead key">
-        <kbd class="primary">A</kbd> here wants the record. With a Discogs token, that pressing goes
-        on your wantlist, so it turns up in Shop with the others.
+        In Triage, <kbd class="primary">A</kbd> saves the record as a want. With a Discogs token, it
+        also adds the pressing to your wantlist.
       </p>
       <p class="note">
         You check shipping and pay on Discogs. <a href={LINKS.shopping}>How shopping works</a>
@@ -56,7 +56,7 @@ import Shot from "./Shot.astro";
   .seller {
     display: grid;
     gap: clamp(44px, 6vw, 84px);
-    padding-top: var(--section);
+    margin-top: var(--section);
   }
   .opening {
     display: grid;

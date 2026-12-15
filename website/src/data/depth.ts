@@ -1,4 +1,4 @@
-/** How many releases a Discogs style has over some years: the page's "How deep is your sound?". */
+/** How many releases a Discogs style has in a range of years. */
 
 /** Releases per year from `firstYear` on, on vinyl and in every format. */
 export interface StyleYears {

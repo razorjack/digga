@@ -1,38 +1,43 @@
 ---
 import { LINKS } from "../data/site.ts";
-import Downloads from "./Downloads.astro";
+import DownloadLink from "./DownloadLink.astro";
 ---
 
 <section class="page download" id="download">
   <div class="opening">
-    <h2>Get Digga.</h2>
+    <h2>Download Digga</h2>
     <p class="lead">
-      It’s free, and the source is on <a href={LINKS.repository}>GitHub</a>.
+      Choose the file for your computer under <strong>Assets</strong> on the latest GitHub release.
+      You can also <a href={LINKS.source}>run Digga from source</a>.
     </p>
-    <Downloads />
+    <DownloadLink />
   </div>
 
   <div class="first">
-    <h3>The first time you open it</h3>
-    <p class="lead">
-      Digga isn’t signed with a paid Apple or Microsoft certificate, so your system may stop it once
-      and ask.
-    </p>
+    <h3>Installation</h3>
     <dl>
-      <dt>macOS</dt>
+      <dt>
+        macOS <span>Apple silicon</span> <code class="figures">.dmg</code>
+      </dt>
       <dd class="lead">
-        Choose <strong>Done</strong>, then open System Settings, go to Privacy &amp; Security and
-        choose <strong>Open Anyway</strong>. <a href={LINKS.macGuide}>macOS steps</a>
+        Drag Digga into Applications. Apple hasn’t notarised the app, so macOS may block it the
+        first time.
+        <a href={LINKS.macGuide}>Opening Digga on macOS</a>
       </dd>
-      <dt>Windows</dt>
+      <dt>
+        Windows <span>x64</span> <code class="figures">.exe</code>
+      </dt>
       <dd class="lead">
-        SmartScreen may say the publisher is unknown. Check the file against the checksum in the
-        release before you run it. <a href={LINKS.windowsGuide}>Windows steps</a>
+        The installer is unsigned.{" "}
+        <a href={LINKS.windowsGuide}>Check the file against the release checksum</a> before you run
+        it.
       </dd>
-      <dt>Linux</dt>
+      <dt>
+        Linux <span>x64</span> <code class="figures">.AppImage</code>
+      </dt>
       <dd class="lead">
-        Make the AppImage executable and run it. Some distributions need FUSE 2 installed.
-        <a href={LINKS.linuxGuide}>Linux steps</a>
+        Make the AppImage executable and run it. Some distributions need FUSE 2.
+        <a href={LINKS.linuxGuide}>Linux instructions</a>
       </dd>
     </dl>
   </div>
@@ -42,30 +47,30 @@ import Downloads from "./Downloads.astro";
     <details>
       <summary>Do I need a Discogs account?</summary>
       <p class="lead">
-        No. You can dig without one. With an account, Digga skips what you already own or want. With
-        a token, it adds your wants to Discogs as you go.
+        No. If you import your collection and wantlist, Digga skips records you already own or want.
+        A personal token lets Digga update your wantlist as you listen.
       </p>
     </details>
     <details>
-      <summary>How much space does it take?</summary>
+      <summary>How much disk space do I need?</summary>
       <p class="lead">
-        The catalogue download is over 10 GB, and Digga asks for about 1 GB to spare. Once it’s
-        loaded you can delete that file. What stays depends on the styles and years you picked. For
-        example, nine years of Drum n Bass take up around 90 MB.
+        Allow over 10 GB for the catalogue download and about 1 GB of spare space. Once Digga has
+        loaded your selection, you can delete the download. The size of your library depends on the
+        styles and years you choose.
       </p>
     </details>
     <details>
-      <summary>Is it only for drum and bass?</summary>
+      <summary>Can I listen to other formats?</summary>
       <p class="lead">
-        No. Digga works with every style on Discogs, and with CDs, cassettes and files as well as
-        vinyl.
+        Yes. Turn off <strong>Vinyl only</strong> to include CDs, cassettes and digital releases.
       </p>
     </details>
     <details>
-      <summary>Where does the music come from?</summary>
+      <summary>Does every record have audio?</summary>
       <p class="lead">
-        From the YouTube videos that people have linked on Discogs. Not every release has one, and
-        some videos can’t be played outside YouTube.
+        Some releases have no video on Discogs, and some videos only play on YouTube. Press
+        <kbd>U</kbd> to save the record on the <strong>No audio</strong> shelf and come back to it
+        later.
       </p>
     </details>
   </div>
@@ -76,25 +81,40 @@ import Downloads from "./Downloads.astro";
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: clamp(36px, 5vw, 72px) clamp(30px, 6vw, 96px);
-    padding-top: var(--section);
+    margin-top: var(--section);
   }
   .opening {
     display: grid;
     grid-column: 1 / -1;
+    justify-items: start;
     gap: 18px;
   }
   .first,
   .questions {
     display: grid;
     align-content: start;
-    gap: 12px;
+  }
+  h3 {
+    margin-bottom: 12px;
   }
   dl {
     border-top: 1px solid var(--rule);
   }
   dt {
-    margin-top: 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-block: 14px 4px;
     font-weight: 600;
+  }
+  dt span,
+  code {
+    color: var(--fg-muted);
+    font-size: 0.88em;
+    font-weight: 400;
+  }
+  code {
+    margin-left: auto;
   }
   dd {
     padding-bottom: 14px;

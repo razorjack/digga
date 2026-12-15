@@ -1,5 +1,4 @@
 ---
-import { LINKS } from "../data/site.ts";
 import type { Scene } from "../data/shots.ts";
 import Shot from "./Shot.astro";
 
@@ -42,18 +41,18 @@ const STEPS: Step[] = [
 <section class="setup" id="setup">
   <div class="page">
     <div class="opening">
-      <h2>Two sides, four tracks, and you’re digging.</h2>
+      <h2>Setting up Digga</h2>
       <p class="lead">
-        Digga works from the full monthly Discogs catalogue, a download of
-        <strong>over 10 GB</strong>. Setup takes about <strong>20 minutes</strong>, and you can do
-        the other steps while it runs.
+        Allow about <strong>20 minutes</strong> for setup. The monthly Discogs catalogue is
+        <strong>over 10 GB</strong>. You can connect your account and choose what to hear while it
+        downloads.
       </p>
     </div>
 
     <fieldset class="sleeve">
       <legend class="visually-hidden">Show a step of the setup</legend>
       <ol>
-        {STEPS.map(({ number, title, scene, alt }, index) => (
+        {STEPS.map(({ number, title, scene, alt }) => (
           <li class:list={{ side: number.endsWith("1") }} data-side={`Side ${number[0]}`}>
             <label>
               <input
@@ -61,7 +60,7 @@ const STEPS: Step[] = [
                 type="radio"
                 name="setup-step"
                 value={number}
-                checked={index === STEPS.length - 1}
+                checked={scene === "setup-sound"}
               />
               <span class="number">{number}</span>
               <span class="title">{title}</span>
@@ -69,26 +68,25 @@ const STEPS: Step[] = [
             <div class="what lead">
               {number === "A1" && (
                 <p>
-                  Digga shows the size and your free space before it starts. Already have the
-                  releases file? Use that.
+                  Check the download size and free space, or choose a releases file you already
+                  have.
                 </p>
               )}
               {number === "A2" && (
                 <p>
-                  A username imports your public collection and wantlist. A
-                  <a href={LINKS.discogsToken}>personal token</a> lets Digga add your wants as you
-                  dig. Or skip this step.
+                  Enter your username to import a public collection and wantlist, or skip this step.
                 </p>
               )}
               {number === "B1" && (
                 <p>
-                  Choose styles and years. The chart shows how many releases came out each year.
+                  Pick styles and years. Turn off <strong>Vinyl only</strong> to include other
+                  formats.
                 </p>
               )}
               {number === "B2" && (
                 <p>
-                  Start digging once 500 records are ready, or sooner for a small selection. The
-                  rest load while you listen.
+                  Start listening once 500 records are ready, or as soon as a smaller selection
+                  finishes loading.
                 </p>
               )}
             </div>
@@ -99,17 +97,14 @@ const STEPS: Step[] = [
         ))}
       </ol>
     </fieldset>
-    <p class="note">
-      After the first step, these pictures load a small sample catalogue. That’s why the download
-      says 2 MB.
-    </p>
+    <p class="note">Steps A2 to B2 show a 2 MB sample catalogue.</p>
   </div>
 </section>
 
 <style>
   .setup {
     margin-top: var(--section);
-    padding-block: clamp(56px, 7.5vw, 104px);
+    padding-block: clamp(44px, 5vw, 72px);
     border-block: 1px solid var(--rule);
     background: var(--surface);
   }
@@ -127,28 +122,37 @@ const STEPS: Step[] = [
   ol {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(280px, 1fr) minmax(0, 2.15fr);
-    column-gap: clamp(26px, 3.6vw, 56px);
+    --gap: clamp(26px, 3.6vw, 56px);
+    --steps: 34%;
+    grid-template-columns: var(--steps) minmax(0, 1fr);
+    column-gap: var(--gap);
     align-content: start;
+  }
+  ol::before {
+    grid-area: 1 / 2 / span 4;
+    align-self: start;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    content: "";
   }
   li {
     grid-column: 1;
   }
   .side::before {
     display: block;
-    padding-block: 6px 10px;
+    padding: 0 14px 6px;
     color: var(--fg-faint);
     font-size: 0.82em;
     content: attr(data-side);
   }
   li:nth-child(3)::before {
-    margin-top: 26px;
+    margin-top: 14px;
   }
   label {
     display: flex;
     align-items: baseline;
     gap: 14px;
-    padding: 12px 14px;
+    padding: 8px 14px;
     border-radius: var(--radius);
     cursor: pointer;
   }
@@ -163,7 +167,7 @@ const STEPS: Step[] = [
     outline: 2px solid var(--accent-mark);
   }
   .number {
-    min-width: 2.1em;
+    min-width: 2.1rem;
     color: var(--fg-muted);
     font-family: var(--display);
   }
@@ -175,15 +179,20 @@ const STEPS: Step[] = [
     font-weight: 600;
   }
   .what {
-    padding: 6px 14px 16px calc(28px + 2.1em);
-    font-size: 0.94em;
+    padding: 4px 8px 12px calc(28px + 2.1rem);
+    font-size: 0.92em;
+    line-height: 1.45;
   }
   .picture {
     position: absolute;
-    top: 0;
-    right: 0;
+    inset: 0 0 0 calc(var(--steps) + var(--gap));
     display: none;
-    width: calc((100% - clamp(26px, 3.6vw, 56px)) * 2.15 / 3.15);
+  }
+  @media (min-width: 961px) {
+    .picture :global(.shot) {
+      position: sticky;
+      top: 80px;
+    }
   }
   li:has(:checked) .picture {
     display: block;
@@ -191,6 +200,9 @@ const STEPS: Step[] = [
   @media (max-width: 960px) {
     ol {
       display: block;
+    }
+    .side::before {
+      padding-inline: 0;
     }
     /* Every step shows its picture here, so there is nothing to choose. */
     li + li {
