@@ -19,8 +19,9 @@ that change without reloading data.
   first one; `Z` undoes a mistake and Twelves re-judges a record. Never test against the owner's
   library (or edit their config); use a throwaway data dir.
 - **Library:** the database, backups, `digga.config.json` and the saved token live in the per-user
-  app folder (`~/Library/Application Support/Digga` on macOS, `~/.config/Digga` on Linux), dumps in
-  the OS cache folder (`~/Library/Caches/Digga/dumps`, `~/.cache/Digga/dumps`). Every `digga`
+  app folder (`~/Library/Application Support/Digga` on macOS, `~/.config/Digga` on Linux, `%APPDATA%\Digga`
+  on Windows). Dumps use the OS cache folder (`%LOCALAPPDATA%\Digga\Cache\dumps` on Windows,
+  `~/Library/Caches/Digga/dumps` on macOS, `~/.cache/Digga/dumps` on Linux). Every `digga`
   command opens that real library unless
   `DIGGA_DATA_DIR` points elsewhere, so experiments set it to a throwaway folder. One process
   owns a library at a time (`digga.lock`): the server and the commands that change it; `stats`
@@ -29,19 +30,18 @@ that change without reloading data.
   `createServer` from `src/server/server.ts`, starts it on a free localhost port and opens a
   `BrowserWindow` at it, on the same library. `vp run e2e:electron` runs the E2E suite on it.
   `vp run electron:package` packages the same sources with electron-builder into an ad-hoc signed
-  macOS app or, on Linux, an AppImage; packaging stays packaging work only, never a rewrite. See
-  `docs/ELECTRON_PLAN.md`. Never open a packaged build from Finder or with `open`, nor run the
-  AppImage as it is: it runs on the owner's library.
+  macOS app, a Linux AppImage or a Windows NSIS installer. See `docs/ELECTRON_PLAN.md`.
+  Never launch a packaged build directly during tests. It opens the owner's library.
 
 ## Commands
 
 ```sh
-npm install                      # Node >= 22.18 (runs .ts directly, no build step for the server)
+npm ci                           # Node 24, npm ^11.16.0 (see .nvmrc for the CI version)
 vp dev                           # Vite dev server on :5173, proxies /api to :3456
 npm run digga -- serve           # Hono server on 127.0.0.1:3456, open http://localhost:3456 (serves dist/ after vp build)
 npm run digga -- serve --port 0  # pick a free port
-vp run electron:dev              # vp build, then the Electron app on the same library (macOS, Linux)
-vp run electron:package          # vp build, the release build (dmg or AppImage) and inspectable variant in release/, health check
+vp run electron:dev              # vp build, then the Electron app on the same library (macOS, Linux, Windows)
+vp run electron:package          # vp build, the release build (dmg, AppImage or NSIS) and inspectable variant in release/, health check
 vp build                         # build the client into dist/
 vp check                         # format + lint + type check (oxfmt, oxlint, tsgolint)
 vp test                          # vitest, tests/**/*.test.ts
@@ -76,8 +76,9 @@ npx playwright test --config tests/e2e/playwright.electron.config.ts --workers 4
 
 Only `vp run e2e:electron`, `vp run e2e:packaged` and commands naming
 `playwright.electron.config.ts` or `playwright.packaged.config.ts` start Electron;
-`e2e`, `e2e:smoke`, `verify` and branch CI run the web project. Version tags run the packaged
-Electron suite on macOS ARM64 and Linux x64 before publication (docs/ELECTRON_PLAN.md#github-releases).
+`e2e`, `e2e:smoke` and `verify` run the web project. Branch CI also starts Electron for ELEC-01 on
+Windows, macOS and Linux. Version tags run the packaged Electron suite on macOS ARM64 and Linux x64
+and the packaged P0 tests on Windows x64 before publication (docs/ELECTRON_PLAN.md#github-releases).
 A spec that also runs on Electron passes its burn-in on both.
 
 The tests start every Digga process through `spawnDigga()` with a throwaway library in a temp

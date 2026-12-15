@@ -20,6 +20,14 @@ Confirm when prompted.
 When you save or use a Discogs token, macOS may ask for access to **Digga Safe Storage** in
 Keychain. A new build may ask again. If you decline, Digga can’t read the saved token.
 
+### Windows x64
+
+Download `Digga-<version>-windows-x64.exe` from the release and run it to install Digga for your
+Windows account. The installer is unsigned, so Windows may show an unknown publisher warning.
+Check the download against the release's `SHA256SUMS` with `Get-FileHash .\Digga-<version>-windows-x64.exe`
+in PowerShell, replacing `<version>` with the release number. If the release has no Windows build,
+follow [Windows development](#windows-development) to run from source.
+
 ### Linux x64
 
 Download the `.AppImage`. In the download folder, replace `<version>` with the version you downloaded.
@@ -110,11 +118,11 @@ For those imports, set `DISCOGS_TOKEN` in your environment. It takes precedence 
 The library folder holds `digga.sqlite`, `digga.config.json`, `secrets.env` and `backups/`.
 Downloaded catalogue files live separately by default. The CLI calls them _dumps_.
 
-| System                | Library                               | Catalogue downloads                |
-| --------------------- | ------------------------------------- | ---------------------------------- |
-| macOS                 | `~/Library/Application Support/Digga` | `~/Library/Caches/Digga/dumps`     |
-| Linux                 | `~/.config/Digga`                     | `~/.cache/Digga/dumps`             |
-| Windows (from source) | `%APPDATA%\Digga`                     | `%LOCALAPPDATA%\Digga\Cache\dumps` |
+| System      | Library                               | Catalogue downloads                |
+| ----------- | ------------------------------------- | ---------------------------------- |
+| macOS       | `~/Library/Application Support/Digga` | `~/Library/Caches/Digga/dumps`     |
+| Linux       | `~/.config/Digga`                     | `~/.cache/Digga/dumps`             |
+| Windows x64 | `%APPDATA%\Digga`                     | `%LOCALAPPDATA%\Digga\Cache\dumps` |
 
 Linux respects `XDG_CONFIG_HOME` and `XDG_CACHE_HOME`. If the download won’t fit, the desktop
 setup lets you choose another folder. Digga remembers it in `dumps-folder.json`.
@@ -170,7 +178,7 @@ deletions. Refresh your Discogs imports afterward to pick up changes since the b
 
 ## Use the command line
 
-Run commands in the repository after `npm install`. Only one process can write to a library at a
+Run commands in the repository after `npm ci`. Only one process can write to a library at a
 time. Quit Digga before importing or loading from the command line. You can run `stats` and
 `backup` while the app is open.
 
@@ -205,10 +213,50 @@ Use a disposable library and downloads folder with the fake token `e2e-token-dj`
 Install Chromium once with `npx playwright install chromium`. Run `npm run verify` for formatting,
 lint, types, unit tests, portability, Svelte checks and a browser smoke test.
 
-On macOS or Linux, `npm run electron:dev` builds the frontend and opens the desktop app. If you
+On Windows x64, macOS or Linux, `npm run electron:dev` builds the frontend and opens the desktop app. If you
 launch from a terminal inside another Electron app and no window opens, check whether you need to
 unset `ELECTRON_RUN_AS_NODE`. Run `npm run electron:package` to build a local package in `release/`
 for the current platform.
+
+### Windows development
+
+Open PowerShell in Windows Terminal. Install Git and the Node.js 24 line, which includes npm.
+
+```powershell
+winget install --id Git.Git -e --source winget
+winget install --id OpenJS.NodeJS.24 -e --source winget
+```
+
+If WinGet cannot find Node 24, use the x64 MSI from the [Node 24 downloads](https://nodejs.org/download/release/latest-v24.x/).
+Close Windows Terminal and reopen it to pick up the new PATH. The following commands use
+`npm.cmd` so they also work when PowerShell blocks `npm.ps1`. If you already have a checkout, open
+PowerShell in its root and skip both `git clone` and `cd digga`.
+
+```powershell
+git --version
+node --version
+npm.cmd --version
+git clone https://github.com/razorjack/digga.git
+cd digga
+npm.cmd ci
+$env:DIGGA_DATA_DIR = Join-Path $env:TEMP ("digga-dev-" + [guid]::NewGuid())
+npm.cmd run electron:dev
+```
+
+The temporary library lasts across launches in this terminal. Close the window and run
+`npm.cmd run electron:dev` again after changes. Open a new terminal to use your usual library.
+The first launch needs an internet connection to download Electron.
+
+- For `EBADDEVENGINES`, check that npm is at least 11.16.0 and still on the 11.x line. If needed,
+  run `npm.cmd install -g npm@11.16.0` from your home folder and check `npm.cmd --version` again.
+- If installation tries to compile `better-sqlite3`, check the npm version and that you are in the
+  directory with Digga's `package.json`. Its `allowScripts` setting skips the redundant native build.
+  The locked package includes Windows x64, Linux x64 and Apple silicon binaries. Leave other
+  install scripts enabled.
+- To build the unsigned installer, run `npm.cmd run electron:package`. The health check opens and
+  closes a window with a disposable library. Find the installer at `release\Digga-<version>.exe`.
+
+### Further reading
 
 - [Contributor guide](../AGENTS.md) · [End-to-end testing](E2E_TESTING.md) · [Publishing releases](ELECTRON_PLAN.md#github-releases)
 - [Architecture](ARCHITECTURE.md) · [Data model](DATA_MODEL.md) · [Discogs and YouTube](DISCOGS_NOTES.md)

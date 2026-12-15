@@ -70,10 +70,10 @@ Check the subtotal, then open the listings on Discogs for shipping, taxes and ch
 
 ## Get started
 
-Look for the Apple silicon `.dmg` or Linux x64 `.AppImage` on
+Look for the Apple silicon `.dmg`, Linux x64 `.AppImage` or Windows x64 `.exe` on
 [GitHub Releases](https://github.com/razorjack/digga/releases).
-See the [desktop installation guide](docs/GUIDE.md#install-the-desktop-app) for macOS and Linux,
-or [run Digga from source](#run-from-source) in your browser.
+See the [desktop installation guide](docs/GUIDE.md#install-the-desktop-app) for your system,
+or [run Digga from source](#run-from-source) in a browser or desktop window.
 
 Allow about **20 minutes** for setup. The full monthly Discogs catalogue is **over 10 GB**.
 The screenshots below use a 2 MB sample. Digga shows the download size and your free space
@@ -127,22 +127,23 @@ device. See [backups and recovery](docs/GUIDE.md#back-up-and-restore-your-librar
 
 ## Run from source
 
-Use **Node.js 24.18.0**. It comes with **npm 11.16.0**, the version this project requires.
-If you see `EBADDEVENGINES`, check `npm --version` first.
+Use **Node.js 24** with **npm 11.16.0 or a newer 11.x**. CI uses Node 24.18.0 (`.nvmrc`).
+On Windows, see [PowerShell setup](docs/GUIDE.md#windows-development) for installation and troubleshooting.
 
 ```sh
 git clone https://github.com/razorjack/digga.git
 cd digga
-npm install
-npm run build
-npm run serve
+npm ci
+npm run electron:dev
 ```
 
+This builds the frontend and opens a desktop window. The first run downloads Electron.
+For the browser version, quit the desktop app, run `npm run build` and then `npm run serve`.
 Open [http://localhost:3456](http://localhost:3456). Use `localhost` because some YouTube videos
 won’t play on an IP address. Next time, just run `npm run serve`.
 
-For a desktop window on macOS or Linux, run `npm run electron:dev` instead. Both versions use the
-same library, so quit one before starting the other.
+Both versions share your library. [Use a temporary library](docs/GUIDE.md#develop-digga) when
+experimenting.
 
 - [Installation, settings, backups and CLI commands](docs/GUIDE.md)
 - [Development and testing](docs/GUIDE.md#develop-digga) · [Contributor guide](AGENTS.md)
