@@ -7,6 +7,7 @@
   import { youtubeSearchUrl } from "../../shared/youtube.ts";
   import { api } from "../api.ts";
   import Art from "../components/Art.svelte";
+  import Ghost from "../components/Ghost.svelte";
   import Key from "../components/Key.svelte";
   import Stamp from "../components/Stamp.svelte";
   import {
@@ -24,7 +25,9 @@
   import { ShoppingShops } from "../shopping/shops.svelte.ts";
   import { settings } from "../stores.svelte.ts";
   import PlayerPanel from "../triage/PlayerPanel.svelte";
+  import RecordGhost from "../triage/RecordGhost.svelte";
   import Tracklist from "../triage/Tracklist.svelte";
+  import TracklistGhost from "../triage/TracklistGhost.svelte";
 
   const session = new ShoppingSession(api);
   const shops = new ShoppingShops(api);
@@ -36,7 +39,14 @@
   let closed = false;
   const anchor = $derived(getAnchor());
   const current = $derived(session.current);
-  const seller = $derived(session.shop?.seller ?? null);
+  /** While a shop loads, the saved one the page asked for, so the page keeps its layout. */
+  const opening = $derived(
+    session.loading ? shops.sellers.find((shop) => String(shop.id) === anchor) : undefined,
+  );
+  const seller = $derived(session.shop?.seller ?? opening ?? null);
+  const loadingCopies = $derived(session.loading && !session.shop);
+  /** No copy to show, and none on its way. */
+  const idle = $derived(!current && !loadingCopies);
   const pressing = $derived(
     current
       ? [current.release.year, current.release.country, current.release.formatSummary]
@@ -66,6 +76,7 @@
     { value: "shortlisted", label: "Shortlist" },
     { value: "skipped", label: "Skipped" },
   ];
+  const COPY_WIDTHS = ["52%", "38%", "64%", "45%", "58%", "36%", "49%"];
   const STAMP_TONES: Record<GradeTone, StampTone> = { top: "accent", fair: "plain", worn: "muted" };
 
   function viewCount(view: ShoppingView): number {
@@ -267,12 +278,23 @@
               disabled={locked}
               onchange={() => session.switchView(view.value)}
             />
-            {view.label} <span class="count figures">{viewCount(view.value)}</span>
+            {view.label}
+            <span class="count figures">{loadingCopies ? "" : viewCount(view.value)}</span>
           </label>
         {/each}
       </fieldset>
 
       <aside aria-label="Shopping copies">
+        {#if loadingCopies}
+          <div class="ghosts copies" aria-hidden="true">
+            {#each COPY_WIDTHS as width, index (index)}
+              <div>
+                <Ghost {width} size="var(--text-sm)" />
+                <Ghost width="58%" size="var(--text-sm)" />
+              </div>
+            {/each}
+          </div>
+        {/if}
         <ul bind:this={copies}>
           {#each session.items as item (item.listing.id)}
             <li>
@@ -303,7 +325,7 @@
       </aside>
 
       <div class="subtotal" role="group" aria-label="Shortlist subtotal">
-        <p><b>{shortlist.length} shortlisted</b></p>
+        <p><b>{opening?.shortlisted ?? shortlist.length} shortlisted</b></p>
         {#if shortlist.length > 0}
           {#each totals as total (total.currency)}<p class="amount figures">
               {formatPrice(total.amount, total.currency)}
@@ -365,9 +387,7 @@
 
     <section class="review" aria-label="Shopping review" aria-busy={session.busy}>
       <div class="desk">
-        {#if session.loading}
-          <p class="state quiet">Loading shop…</p>
-        {:else if !seller}
+        {#if idle && !seller}
           <div class="state">
             <Art name="crate" size={160} />
             <h2>Start with a seller</h2>
@@ -405,7 +425,7 @@
                 >Reload saved shops</button
               >{/if}
           </div>
-        {:else if !current}
+        {:else if idle}
           <div class="state">
             {#if session.items.length > 0}
               <h2>Review complete</h2>
@@ -439,9 +459,11 @@
           </div>
         {/if}
 
-        <div class="listening" hidden={!current}>
+        <div class="listening" hidden={idle}>
           <div class="record">
-            {#if current}
+            {#if loadingCopies}
+              <RecordGhost label="Loading shop…" />
+            {:else if current}
               <div
                 class="facts"
                 data-release-id={current.release.id}
@@ -499,12 +521,14 @@
               </div>
             {/if}
 
-            <div class="tracks">
-              {#if session.detail}<Tracklist
+            <div class="tracks" hidden={loadingCopies}>
+              {#if session.detail}
+                <Tracklist
                   detail={session.detail}
                   {player}
                   onplay={(index) => player.playEntry(index)}
-                />{/if}
+                />
+              {:else if !session.detailError}<TracklistGhost />{/if}
               <div class="track-tools">
                 <button
                   type="button"
@@ -535,6 +559,7 @@
               item={current?.release ?? null}
               detail={session.detail}
               detailError={session.detailError}
+              loading={loadingCopies}
               mode="shopping"
               startAtFraction={settings.value?.player.startAtFraction ?? 0.5}
               seekStepSeconds={settings.value?.player.seekStepSeconds ?? 10}
@@ -758,6 +783,19 @@
     margin: 0;
     padding: 0;
   }
+  .copies {
+    mask-image: linear-gradient(black, transparent);
+  }
+  .copies div {
+    display: grid;
+    gap: 2px;
+    padding: 10px 24px;
+  }
+  /* A shop can hold thousands of copies: only the rows in view are laid out and painted. */
+  aside li {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 62px;
+  }
   aside li button {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -954,7 +992,7 @@
   .copy .warning {
     font-size: var(--text-sm);
   }
-  .tracks {
+  .tracks:not([hidden]) {
     display: grid;
     gap: 8px;
     min-width: 0;

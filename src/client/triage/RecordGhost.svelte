@@ -1,10 +1,12 @@
 <script lang="ts">
   import Ghost from "../components/Ghost.svelte";
   import TracklistGhost from "./TracklistGhost.svelte";
+
+  let { label = "Loading the queue…" }: { label?: string } = $props();
 </script>
 
-<!-- A record before the queue answers: a blank stamp and the lines ReleaseFacts sets. -->
-<p class="visually-hidden">Loading the queue…</p>
+<!-- A record before its queue or shop answers: a blank stamp and the lines ReleaseFacts sets. -->
+<p class="visually-hidden">{label}</p>
 <div class="facts ghosts" aria-hidden="true">
   <div class="label-line">
     <span class="stamp"></span>

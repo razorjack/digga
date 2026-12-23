@@ -195,6 +195,24 @@ describe("shopping session", () => {
     expect(session.items).toHaveLength(2);
   });
 
+  it("keeps a shop on the page while it is read again, and drops it when that fails", async () => {
+    const api = client();
+    session = new ShoppingSession(api);
+    await session.open(6);
+    const { shop } = session;
+    const again = Promise.withResolvers<ShoppingResponse>();
+    api.getShopping.mockReturnValueOnce(again.promise);
+    const opening = session.open(6);
+    expect(session.loading).toBe(true);
+    expect(session.shop).toBe(shop);
+    expect(session.current?.listing.id).toBe(1);
+    again.reject(new Error("disk full"));
+    await opening;
+    expect(session.shop).toBeNull();
+    expect(session.current).toBeNull();
+    expect(session.error).toContain("disk full");
+  });
+
   it("rejects stale queue and release completions after another selection or destruction", async () => {
     const api = client();
     const first = Promise.withResolvers<ShoppingResponse>();

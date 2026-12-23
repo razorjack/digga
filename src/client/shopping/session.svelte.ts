@@ -45,17 +45,23 @@ export class ShoppingSession {
     const isCurrent = this.#shops.next();
     this.loading = true;
     this.error = null;
-    this.shop = null;
     this.message = "";
     this.history = [];
-    this.select(null);
+    // A shop read again stays on the page until its new copies are in.
+    if (this.shop?.seller.id !== sellerId) {
+      this.shop = null;
+      this.select(null);
+    }
     try {
       const shop = await this.#api.getShopping(sellerId);
       if (!isCurrent()) return;
       this.shop = shop;
       this.switchView("pending");
     } catch (error) {
-      if (isCurrent()) this.error = errorMessage(error);
+      if (!isCurrent()) return;
+      this.shop = null;
+      this.select(null);
+      this.error = errorMessage(error);
     } finally {
       if (isCurrent()) this.loading = false;
     }
