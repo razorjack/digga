@@ -45,6 +45,18 @@ describe("scope search", () => {
     expect([search.text, search.matches]).toEqual(["", []]);
   });
 
+  it("narrows the matches at once while it searches for the longer text", async () => {
+    const answers = [match("Moving Shadow"), match("Mosaic")];
+    const search = new ScopeSearch({ searchScopes: async () => ({ items: answers }) }, 0);
+    search.update("mo");
+    await until(() => !search.searching);
+    search.update("MOV");
+    expect(search.searching).toBe(true);
+    expect(search.matches).toEqual([match("Moving Shadow")]);
+    search.update("m");
+    expect(search.matches).toEqual([]);
+  });
+
   it("drops an answer to text that has changed since", async () => {
     const api = fakeApi({ slow: 40 });
     const search = new ScopeSearch(api, 0);

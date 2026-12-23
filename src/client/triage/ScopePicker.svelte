@@ -95,7 +95,8 @@
   }
 
   function pick(event: SubmitEvent): void {
-    if (!confirming && search.searching) {
+    // Enter takes the best match for the text, which the list may not have yet.
+    if (!confirming && search.searching && !chosenKey) {
       event.preventDefault();
       search.submit((match) => {
         if (!dialog?.open || confirming) return;

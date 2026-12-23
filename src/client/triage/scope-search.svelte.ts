@@ -1,4 +1,5 @@
 import type { ScopeMatch } from "../../shared/api.ts";
+import { normalizeText } from "../../shared/normalize.ts";
 import type { Api } from "../api.ts";
 import { Generation, SerialQueue, type CurrentCheck } from "../async.ts";
 import { errorMessage } from "../stores.svelte.ts";
@@ -20,7 +21,7 @@ export class ScopeSearch {
   #requests = new SerialQueue();
   #onMatch: ((match: ScopeMatch) => void) | null = null;
 
-  constructor(api: Pick<Api, "searchScopes">, delayMs = 200) {
+  constructor(api: Pick<Api, "searchScopes">, delayMs = 80) {
     this.#api = api;
     this.#delayMs = delayMs;
   }
@@ -35,11 +36,14 @@ export class ScopeSearch {
     this.text = text;
     this.#cancel();
     this.error = null;
-    this.matches = [];
     if (!this.active) {
+      this.matches = [];
       this.searching = false;
       return;
     }
+    // What still matches stays listed until the answer, so more letters narrow the list at once.
+    const folded = normalizeText(text);
+    this.matches = this.matches.filter((match) => normalizeText(match.name).includes(folded));
     this.searching = true;
     this.#timer = setTimeout(() => this.#send(), this.#delayMs);
   }
