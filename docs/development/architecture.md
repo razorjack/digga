@@ -119,7 +119,8 @@ in the log without making the tune count as heard.
   verdict. The server derives the current record key from the release. Use the
   returned key for undo because a load can change a release’s master.
 - **Twelves** filters and sorts the full shelf in the client, rendering up to
-  160 rows at once. Local writes establish undo order. Discogs work for one
+  160 rows at once. It opens on [the shelves it last held](../../src/client/twelves/shelf-cache.ts)
+  and reads them again behind that. Changes wait for that read. Local writes establish undo order. Discogs work for one
   record need not block an unrelated record. An edit that depends on a pending
   membership change waits for it. A single record can be refreshed by key.
 - **Shop** matches active wantlist entries by release ID. A copy’s [saved state](data-model.md#shopping)

@@ -15,6 +15,7 @@
   import Setup from "./pages/Setup.svelte";
   import Triage from "./pages/Triage.svelte";
   import Twelves from "./pages/Twelves.svelte";
+  import { readAheadFor } from "./preload.ts";
   import { getRoute, localhostAlternative, navigate } from "./router.svelte.ts";
   import { PAGES, type Route, ROUTES, SETTINGS } from "./routes.ts";
   import { pagesClosed, sendToSetup } from "./setup/access.ts";
@@ -204,6 +205,7 @@
               href="#/{destination.route}"
               aria-current={route === destination.route ? "page" : undefined}
               onmousedown={keepFocus}
+              onpointerenter={() => readAheadFor(destination.route)}
             >
               <Icon name={destination.route} />
               {destination.label}

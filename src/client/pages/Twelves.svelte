@@ -5,9 +5,11 @@
   import { formatCount, formatCounted, formatDay } from "../../shared/display.ts";
   import { normalizeNote } from "../../shared/notes.ts";
   import { type ReplayRequest, replayItemOf, replayTrack } from "../../shared/replay.ts";
+  import { api } from "../api.ts";
   import Art from "../components/Art.svelte";
   import CommandKey from "../components/CommandKey.svelte";
   import Flash from "../components/Flash.svelte";
+  import Ghost from "../components/Ghost.svelte";
   import Icon from "../components/Icon.svelte";
   import Key from "../components/Key.svelte";
   import Stamp from "../components/Stamp.svelte";
@@ -27,6 +29,8 @@
   import { canExpandWants } from "../twelves/alternatives.svelte.ts";
   import { alternativesEnabled } from "../../shared/alternative-pressings.ts";
   import { youtubeSearchUrl } from "../../shared/youtube.ts";
+  import { shelfCache } from "../twelves/shelf-cache.ts";
+  import ShelfGhost from "../twelves/ShelfGhost.svelte";
   import { TwelvesShelf } from "../twelves/shelf.svelte.ts";
   import Pager from "../twelves/Pager.svelte";
   import TrackTable from "../twelves/TrackTable.svelte";
@@ -48,7 +52,7 @@
     type ReplayRange,
   } from "../twelves/model.ts";
   const shelfKeys = [keys.shelves.key, ...keys.shelves.aliases];
-  const twelves = new TwelvesShelf();
+  const twelves = new TwelvesShelf(api, shelfCache);
   let alternativeItems = $state<TwelvesItem[] | null>(null);
   const expandable = $derived(twelves.visible.filter(canExpandWants));
   const selectedExpandable = $derived(
@@ -72,7 +76,7 @@
   async function loadShelf(): Promise<void> {
     const position = ui.restoreShelf ? ui.shelfPosition : null;
     ui.restoreShelf = false;
-    await twelves.load();
+    await twelves.open(position !== null);
     if (!position || closed) return;
     twelves.shelf = position.shelf;
     twelves.sort = position.sort;
@@ -349,7 +353,13 @@
           />
           <Key label={shelfKeys[index]!} size="sm" aria-hidden="true" />
           <span class="shelf-label">{option.label}</span>
-          <span class="count figures">{formatCount(twelves.counts[option.id])}</span>
+          <span class="count figures">
+            {#if twelves.loading}
+              <span class="ghosts" aria-hidden="true"
+                ><Ghost width="2.5em" size="var(--text-sm)" /></span
+              >
+            {:else}{formatCount(twelves.counts[option.id])}{/if}
+          </span>
         </label>
       {/each}
     </fieldset>
@@ -416,7 +426,7 @@
     </div>
 
     <div class="shelf-area">
-      <div class="shelf" bind:this={shelfArea}>
+      <div class="shelf" bind:this={shelfArea} aria-busy={twelves.refreshing}>
         {#if showsMaybeNotice}
           <div class="handoff">
             {#if !hasMaybeList}
@@ -497,7 +507,7 @@
         {/if}
 
         {#if twelves.loading}
-          <p class="empty">Loading…</p>
+          <ShelfGhost />
         {:else if twelves.error}
           <p class="empty">Twelves did not load: {twelves.error}</p>
         {:else if onTracks && twelves.visibleTracks.length === 0}

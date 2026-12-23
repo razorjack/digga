@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ApiRequestError, type Api } from "../src/client/api.ts";
+import { ShelfCache } from "../src/client/twelves/shelf-cache.ts";
 import { TwelvesShelf } from "../src/client/twelves/shelf.svelte.ts";
 import {
   columnSort,
@@ -491,6 +492,119 @@ describe("pages", () => {
     expect(shelf.page.index).toBe(2);
     shelf.turnPage(-1);
     expect(shelf.selected).toBe(items[PAGE_SIZE]);
+  });
+});
+
+describe("opening Twelves on what it last showed", () => {
+  function visit(...answers: TwelvesItem[][]) {
+    const reads = answers.map(() => Promise.withResolvers<{ items: TwelvesItem[] }>());
+    const http = {
+      getTwelves: vi.fn(() => reads[http.getTwelves.mock.calls.length - 1]!.promise),
+      getTrackMarks: async () => ({ items: [] }),
+      postVerdict: vi.fn(async (input: VerdictInput) => ({ ...record(1).verdict, ...input })),
+      pushToWantlist: async () => {},
+    };
+    const cache = new ShelfCache(http as unknown as Api);
+    const enter = () => {
+      const shelf = new TwelvesShelf(http as unknown as Api, cache);
+      shelves.push(shelf);
+      return shelf;
+    };
+    const answer = (index: number) => reads[index]!.resolve({ items: answers[index]! });
+    return {
+      http,
+      cache,
+      enter,
+      answer,
+      fail: (index: number) => reads[index]!.reject(new Error("disk")),
+    };
+  }
+  const keysOf = (shelf: TwelvesShelf) => shelf.items.map((item) => item.key);
+
+  it("shows the last shelves at once and the changes when the read behind them answers", async () => {
+    const { cache, enter, answer } = visit([record(1)], [record(2), record(1)]);
+    const first = enter();
+    const opening = first.open(false);
+    expect(first.loading).toBe(true);
+    answer(0);
+    await opening;
+    first.destroy();
+    expect(cache.latest?.items).toHaveLength(1);
+
+    const second = enter();
+    await second.open(false);
+    expect(keysOf(second)).toEqual(["r:1"]);
+    expect(second.refreshing).toBe(true);
+    answer(1);
+    await vi.waitFor(() => expect(second.refreshing).toBe(false));
+    expect(keysOf(second)).toEqual(["r:2", "r:1"]);
+  });
+
+  it("shares a read ahead, and asks once however often the user reaches for the page", async () => {
+    const { http, cache, enter, answer } = visit([record(1)], [record(1)]);
+    cache.readAhead();
+    cache.readAhead();
+    expect(http.getTwelves).toHaveBeenCalledTimes(1);
+    const shelf = enter();
+    const opening = shelf.open(false);
+    answer(0);
+    await opening;
+    expect(shelf.loading).toBe(false);
+    expect(shelf.refreshing).toBe(true);
+    answer(1);
+    await shelf.settled();
+  });
+
+  it("reads again on the visit after a read ahead fails", async () => {
+    const { cache, enter, answer, fail } = visit([], [record(1)]);
+    cache.readAhead();
+    const shelf = enter();
+    const opening = shelf.open(false);
+    fail(0);
+    answer(1);
+    await opening;
+    expect(shelf.error).toBeNull();
+    expect(keysOf(shelf)).toEqual(["r:1"]);
+  });
+
+  it("does not open the next visit on a failed read", async () => {
+    const { cache, enter, fail } = visit([]);
+    const shelf = enter();
+    const opening = shelf.open(false);
+    fail(0);
+    await opening;
+    expect(shelf.error).toContain("disk");
+    shelf.destroy();
+    expect(cache.latest).toBeNull();
+  });
+
+  it("holds a change made before the refresh until the refresh is in", async () => {
+    const { http, cache, enter, answer } = visit([{ ...record(1), note: "New" }]);
+    cache.latest = { items: [record(1)], tracks: [] };
+    const shelf = enter();
+    await shelf.open(false);
+    shelf.rejudge(shelf.items[0]!, "rejected");
+    await Promise.resolve();
+    expect(http.postVerdict).not.toHaveBeenCalled();
+    answer(0);
+    await shelf.settled();
+    expect(http.postVerdict).toHaveBeenCalledTimes(1);
+    expect(shelf.items[0]).toMatchObject({ note: "New", verdict: { status: "rejected" } });
+  });
+
+  it.each([
+    { name: "stays on the first row", restored: false, selected: "r:1", expected: "r:3" },
+    { name: "keeps a replayed first record", restored: true, selected: "r:1", expected: "r:1" },
+    { name: "takes the place of one gone", restored: false, selected: "r:2", expected: "r:1" },
+  ])("the selection $name after the refresh", async ({ restored, selected, expected }) => {
+    const { cache, enter, answer } = visit([record(3), record(1)]);
+    cache.latest = { items: [record(1), record(2)], tracks: [] };
+    const shelf = enter();
+    await shelf.open(restored);
+    shelf.selectedKey = selected;
+    answer(0);
+    await shelf.settled();
+    expect(shelf.selectedKey).toBe(expected);
   });
 });
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { eventShortcut, keys } from "../commands.ts";
+  import { readAheadFor } from "../preload.ts";
   import { navigate } from "../router.svelte.ts";
   import { PAGES, type Destination } from "../routes.ts";
   import Key from "./Key.svelte";
@@ -10,6 +11,7 @@
 
   export function open(): void {
     dialog.showModal();
+    for (const { route } of PAGES) readAheadFor(route);
   }
 
   function choose(destination: Destination): void {

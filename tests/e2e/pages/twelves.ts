@@ -138,7 +138,13 @@ export class TwelvesPage {
     await this.app.open("#/twelves");
     await completed(await loaded);
     await expect(this.root.getByRole("heading", { name: "Twelves" })).toBeVisible();
+    await this.#settled();
+  }
+
+  /** The shelves can show what they last held while a new read is on its way. */
+  async #settled(): Promise<void> {
     await expect(this.root.getByText("Loading…", { exact: true })).toBeHidden();
+    await expect(this.root.locator(".shelf[aria-busy=true]")).toHaveCount(0);
   }
 
   /** Reloads the page; returns once Twelves has loaded again. */
@@ -146,7 +152,7 @@ export class TwelvesPage {
     const loaded = this.#response("GET", "/api/twelves");
     await this.app.page.reload();
     await completed(await loaded);
-    await expect(this.root.getByText("Loading…", { exact: true })).toBeHidden();
+    await this.#settled();
   }
 
   /** The triage keys of the shelf's rows, in their order. Never waits. */

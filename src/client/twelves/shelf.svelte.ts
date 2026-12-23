@@ -30,6 +30,7 @@ import {
   visibleItems,
   visibleTracks,
 } from "./model.ts";
+import { ShelfCache, type ShelfData } from "./shelf-cache.ts";
 import { ShelfWantlist, type WantlistChange } from "./wantlist.ts";
 
 type UndoEntry =
@@ -48,7 +49,10 @@ export class TwelvesShelf {
   items = $state.raw<TwelvesItem[]>([]);
   /** Every marked track; the Tracks shelf shows the grail and keep marks. */
   tracks = $state.raw<MarkedTrack[]>([]);
+  /** Nothing to show yet. */
   loading = $state(true);
+  /** Reading what changed since the shelves were last shown. */
+  refreshing = $state(false);
   error = $state<string | null>(null);
   shelf = $state<ShelfId>("all");
   sort = $state<SortId>("newest");
@@ -88,6 +92,7 @@ export class TwelvesShelf {
   trackPage = $derived(pageAround(this.visibleTracks, this.selectedTrackIndex));
 
   #client: Api;
+  #cache: ShelfCache;
   #wantlist: ShelfWantlist;
   /** Aborted by destroy(); also stops a list check waiting for its import. */
   #closed = new AbortController();
@@ -97,14 +102,21 @@ export class TwelvesShelf {
   #syncs = new SerialQueue();
   #syncing = new Map<string, Promise<void>>();
   #revision = 0;
+  /** The first row was selected by the page, not brought back from a replay. */
+  #staysOnTop = true;
   #flash = new TimedMessage(5000);
 
-  constructor(api: Api = appApi) {
+  constructor(api: Api = appApi, cache = new ShelfCache(api)) {
     this.#client = api;
+    this.#cache = cache;
     this.#wantlist = new ShelfWantlist(api);
+    if (cache.latest) this.#show(cache.latest);
   }
 
   destroy(): void {
+    // The next visit opens on the changes made in this one.
+    if (!this.loading && !this.error)
+      this.#cache.latest = { items: this.items, tracks: this.tracks };
     this.#closed.abort();
     this.#loads.end();
     this.#flash.destroy();
@@ -122,19 +134,62 @@ export class TwelvesShelf {
     return `${this.activity} ${formatCounted(this.pendingChanges - 1, "change")} queued.`;
   }
 
+  /**
+   * Reads the shelves behind what they last showed, or behind a read ahead about to answer.
+   * Resolves once there is something to show. Changes wait for the read, so they start from the
+   * records as they are now. `restored` keeps a selection brought back from a replay on its record.
+   */
+  async open(restored: boolean): Promise<void> {
+    this.refreshing = true;
+    this.#staysOnTop = !restored;
+    const fresh = this.#changes.run(async () => {
+      await this.load();
+      this.refreshing = false;
+    });
+    if (!this.loading) return;
+    const ahead = this.#cache.ahead?.then(
+      (data) => this.#showAhead(data),
+      () => fresh,
+    );
+    await Promise.race([ahead ?? fresh, fresh]);
+  }
+
+  #showAhead(data: ShelfData): void {
+    if (this.loading && !this.#loads.ended) this.#show(data);
+  }
+
+  #show(data: ShelfData): void {
+    const { selectedIndex, selectedTrackIndex } = this;
+    this.items = data.items;
+    this.tracks = data.tracks;
+    this.loading = false;
+    if (this.refreshing) this.#keepPlace(selectedIndex, selectedTrackIndex);
+  }
+
+  /**
+   * After the refresh, the first row stays selected as the first row, whatever it is now, and a
+   * record that left the shelf gives the selection to the one in its place.
+   */
+  #keepPlace(index: number, trackIndex: number): void {
+    const moves = (from: number, to: number) =>
+      (from === 0 && this.#staysOnTop) || (from >= 0 && to < 0);
+    if (moves(index, this.selectedIndex))
+      this.selectedKey = this.visible[Math.min(index, this.visible.length - 1)]?.key ?? null;
+    if (moves(trackIndex, this.selectedTrackIndex)) {
+      const track = this.visibleTracks[Math.min(trackIndex, this.visibleTracks.length - 1)];
+      this.selectedTrackKey = track ? trackKey(track) : null;
+    }
+  }
+
   async load(): Promise<void> {
     const isCurrent = this.#loads.next();
     const revision = this.#revision;
     try {
-      const [response, marks] = await Promise.all([
-        this.#client.getTwelves(),
-        this.#client.getTrackMarks(),
-      ]);
+      const data = await this.#cache.read();
       if (!isCurrent()) return;
       // A local edit may have landed while the worker was reading the shelf.
       if (revision !== this.#revision) return await this.load();
-      this.items = response.items;
-      this.tracks = marks.items;
+      this.#show(data);
       this.error = null;
     } catch (error) {
       if (isCurrent()) this.error = errorMessage(error);
