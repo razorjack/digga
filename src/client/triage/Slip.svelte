@@ -123,7 +123,7 @@
   }
   .stamp {
     flex: none;
-    width: 112px;
+    min-width: 112px;
     display: grid;
     place-items: center;
   }
