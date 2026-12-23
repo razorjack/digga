@@ -63,6 +63,10 @@
     padding-top: 12px;
     border-top: 1px solid var(--rule);
   }
+  .what.ghosts {
+    display: flex;
+    gap: 12px;
+  }
   .what {
     grid-column: 1 / -1;
     grid-row: 2;
