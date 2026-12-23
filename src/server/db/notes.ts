@@ -43,9 +43,10 @@ export function notesForReleases(
   if (releases.length === 0) return new Map();
   const ids = releases.map((release) => release.id);
   const masters = [...new Set(releases.map((release) => release.masterId))];
+  // CROSS JOIN: SQLite starts from the few notes, not from every release and master on the shelf.
   const rows = db
     .prepare(`SELECT n.release_id AS releaseId, r.master_id AS masterId,
-      r.catno, n.notes FROM release_notes n JOIN releases r ON r.id = n.release_id
+      r.catno, n.notes FROM release_notes n CROSS JOIN releases r ON r.id = n.release_id
     WHERE n.notes IS NOT NULL AND (r.id IN (SELECT value FROM json_each(@ids))
       OR r.master_id IN (SELECT value FROM json_each(@masters)))
     ORDER BY n.updated_at DESC`)
