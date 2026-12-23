@@ -70,7 +70,7 @@ export function createServer(options: CreateServerOptions): DiggaServer {
   if (stale > 0) logger.warn(`marked ${stale} interrupted job(s) as failed`);
   const backups = lock ? startDailyBackups(db, { ...options, getConfig: () => config }) : null;
   const jobs = createJobRunner(db, logger.child("jobs"), desktopJobListener(options.desktop));
-  const reader = openQueueReader(db, lock ? options.paths.dbFile : null);
+  const reader = openQueueReader(db, lock ? options.paths.dbFile : null, config);
 
   const context: AppContext = {
     db,
@@ -130,10 +130,15 @@ function openLibrary(options: CreateServerOptions): { db: Db; lock: LibraryLock 
   }
 }
 
-/** A worker for the library file this process holds; an injected or in-memory database is read here. */
-function openQueueReader(db: Db, libraryFile: string | null): QueueReader {
+/**
+ * A worker for the library file this process holds; an injected or in-memory database is read here.
+ * The worker starts on the queue at once, so its first scan runs while the page still loads.
+ */
+function openQueueReader(db: Db, libraryFile: string | null, config: Config): QueueReader {
   if (libraryFile === null) return inlineQueueReader(db);
-  return workerQueueReader(libraryFile, () => catalogueVersion(db));
+  const reader = workerQueueReader(libraryFile, () => catalogueVersion(db));
+  reader.warm(config);
+  return reader;
 }
 
 /** The clients of the services Digga reads: Discogs, data.discogs.com and YouTube's oEmbed. */

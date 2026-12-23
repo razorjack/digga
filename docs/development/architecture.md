@@ -93,7 +93,8 @@ stubs. In Settings,
    carries no penalty. Queue order and batch size apply to the resulting records.
 
 The [reader worker](../../src/server/queue/reader.ts) handles queue, statistics,
-scope search, resume, Twelves and marked-track reads. Injected and in-memory
+scope search, resume, Twelves and marked-track reads. It starts with the server
+and scans the queue before the page asks. Injected and in-memory
 databases use the inline reader. [Catalogue caching](../../src/server/db/catalogue-memo.ts)
 tracks local writes with temporary triggers and other connections’ commits with
 `PRAGMA data_version`. Apply decisions and memberships at read time. Include

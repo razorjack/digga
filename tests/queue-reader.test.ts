@@ -68,6 +68,17 @@ describe("the queue reader's worker", () => {
     expect((await reader.trackMarks())[0]?.verdict?.status).toBe("snoozed");
   });
 
+  it("answers from the decisions made since it warmed up, and closes while warming up", async () => {
+    const config = { ...DEFAULT_CONFIG, filters: query.filters };
+    reader.warm(config);
+    upsertVerdict(db, { key: "m:506", status: "rejected", source: "triage" });
+    expect(await ids()).toEqual([1001]);
+    expect((await reader.stats(config, null)).remaining).toBe(1);
+
+    reader.warm({ ...config, filters: filters({ yearTo: 1999 }) });
+    await reader.close();
+  });
+
   it("rejects a read that fails, and goes on reading after it and after closing", async () => {
     await expect(reader.queue({ ...query, strategy: "unknown" as never })).rejects.toThrow();
     expect(await ids()).toEqual([1006, 1001]);

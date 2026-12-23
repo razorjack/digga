@@ -20,6 +20,7 @@ import { attachVideo } from "../attach-video.ts";
 import { getRelease } from "../db/releases.ts";
 import { youtubeIdFromUrl } from "../../shared/youtube.ts";
 import { buildReleaseDetail } from "../queue/detail.ts";
+import { daySeed } from "../queue/reader.ts";
 import { APP_VERSION } from "../version.ts";
 
 export function registerCatalogRoutes(api: Hono, context: AppContext): void {
@@ -130,8 +131,4 @@ async function stats(c: Context, context: AppContext) {
   const config = context.getConfig();
   const filters = query.data.filters ?? config.filters;
   return c.json(await context.reader.stats({ ...config, filters }, query.data.scope ?? null));
-}
-
-function daySeed(): number {
-  return Math.floor(Date.now() / 86400000);
 }

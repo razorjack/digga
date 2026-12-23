@@ -29,6 +29,11 @@ export interface QueueReader {
   resume(session: SavedSession): Promise<SessionResolution>;
   scopes(text: string): Promise<ScopeMatch[]>;
   trackMarks(): Promise<MarkedTrack[]>;
+  /**
+   * Reads the queue and the counters ahead of the page that will ask for them, which leaves
+   * their scans remembered. A failure waits for the page's own read to report it.
+   */
+  warm(config: Config): void;
   close(): Promise<void>;
 }
 
@@ -36,6 +41,17 @@ export interface QueuePage {
   items: QueueItem[];
   /** The records left in the query's filters and scope. */
   remaining: number | null;
+}
+
+/** The queue the settings ask for, in the order Triage reads it; the day seeds a random one. */
+export function configuredQueue(config: Config) {
+  const { strategy, limit } = config.queue;
+  const seed = strategy === "random" ? daySeed() : null;
+  return { filters: config.filters, strategy, limit, seed } satisfies QueueParams;
+}
+
+export function daySeed(): number {
+  return Math.floor(Date.now() / 86400000);
 }
 
 export type ReaderRequest =
@@ -102,6 +118,8 @@ export function inlineQueueReader(db: Db): QueueReader {
       answerReaderRequest(db, { kind: "resume", session }) as SessionResolution,
     scopes: async (text) => searchScopes(db, text),
     trackMarks: async () => answerReaderRequest(db, { kind: "trackMarks" }) as MarkedTrack[],
+    // It would hold up the thread it is meant to spare.
+    warm: () => {},
     close: async () => {},
   };
 }
@@ -127,12 +145,22 @@ export function workerQueueReader(dbFile: string, version: () => string): QueueR
     resume: (session) => ask({ kind: "resume", session }) as Promise<SessionResolution>,
     scopes: (text) => ask({ kind: "scopes", text }) as Promise<ScopeMatch[]>,
     trackMarks: () => ask({ kind: "trackMarks" }) as Promise<MarkedTrack[]>,
+    warm: (config) => void warmUp(ask, config).catch(() => {}),
     async close() {
       const stopping = current;
       current = null;
       await stopping?.terminate();
     },
   };
+}
+
+/** The counters wait for the queue's answer, so a page's own queue read never waits for them. */
+async function warmUp(
+  ask: (request: ReaderRequest) => Promise<ReaderResult>,
+  config: Config,
+): Promise<void> {
+  await ask({ kind: "queue", query: { ...configuredQueue(config), includeRemaining: false } });
+  await ask({ kind: "stats", config, scope: null });
 }
 
 /** One worker and the reads waiting for it, which fail when it stops. */
