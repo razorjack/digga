@@ -1,7 +1,13 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { text } from "node:stream/consumers";
+import { setTimeout as sleep } from "node:timers/promises";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { openDb } from "../src/server/db/db.ts";
 import {
@@ -108,6 +114,29 @@ describe("the data.discogs.com listing", () => {
     });
     expect(site.requests).toEqual(["data/", "data/2027/", "data/2026/"]);
   });
+});
+
+it("reads a download whole when garbage is collected before the first chunk", async () => {
+  setFlagsFromString("--expose-gc");
+  const collectGarbage = runInNewContext("gc") as () => void;
+  const server = http.createServer((_request, response) => response.end("a dump"));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const { port } = server.address() as AddressInfo;
+    const client = createDataDumpClient({ baseUrl: `http://127.0.0.1:${port}/` });
+    const { body } = await client.download({
+      date: "2026-09-01",
+      file: "discogs_20260901_releases.xml.gz",
+      bytes: null,
+    });
+    for (let round = 0; round < 5; round += 1) {
+      collectGarbage();
+      await sleep(10);
+    }
+    expect(await text(body)).toBe("a dump");
+  } finally {
+    server.close();
+  }
 });
 
 describe("downloading the newest dump", () => {

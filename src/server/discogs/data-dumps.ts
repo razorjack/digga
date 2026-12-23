@@ -110,7 +110,22 @@ export function createDataDumpClient(options: DataDumpClientOptions = {}): DataD
       const response = await get(fileQuery(dump, dump.file), signal);
       if (!response.body) throw new DataDumpError(`${dump.file} came without a body`);
       const length = Number(response.headers.get("content-length"));
-      return { body: response.body, bytes: Number.isFinite(length) && length > 0 ? length : null };
+      return {
+        body: chunksOf(response, response.body),
+        bytes: Number.isFinite(length) && length > 0 ? length : null,
+      };
     },
   };
+}
+
+/**
+ * The body, holding on to its response. Node cancels an unread body once the response is garbage
+ * collected, and the reader then sees a download that ended without a byte or an error.
+ */
+async function* chunksOf(
+  response: Response,
+  body: AsyncIterable<Uint8Array>,
+): AsyncGenerator<Uint8Array> {
+  yield* body;
+  void response;
 }
