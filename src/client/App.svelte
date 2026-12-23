@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import { formatCount, formatEta } from "../shared/display.ts";
+  import Ghost from "./components/Ghost.svelte";
   import HelpOverlay from "./components/HelpOverlay.svelte";
   import Icon from "./components/Icon.svelte";
   import Key from "./components/Key.svelte";
@@ -229,6 +230,12 @@
           {:else}
             <p class="error">Can't reach Digga</p>
           {/if}
+        </div>
+      {:else}
+        <div class="counter ghosts" aria-hidden="true">
+          <Ghost width="5.5em" />
+          <Ghost width="7em" />
+          <Ghost width="6.5em" />
         </div>
       {/if}
     {/if}

@@ -156,3 +156,17 @@ it("can retry a failed lookup or start a fresh session without discarding decisi
     test.checkpoint.destroy();
   }
 });
+
+it("opens on the saved session asked for while the queue loaded, and reports its failure once", async () => {
+  const test = checkpoint();
+  test.checkpoint.readAhead();
+  test.checkpoint.readAhead();
+  await test.checkpoint.open();
+  expect(test.getLatestSession).toHaveBeenCalledTimes(1);
+
+  const failing = checkpoint();
+  failing.getLatestSession.mockRejectedValueOnce(new Error("disk full"));
+  failing.checkpoint.readAhead();
+  await failing.checkpoint.open();
+  expect(failing.checkpoint.readFailed).toBe(true);
+});

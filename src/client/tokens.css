@@ -20,6 +20,8 @@
   --surface: light-dark(#dfdbd0, #222225);
   --rule: light-dark(#cdc7b9, #39393e);
   --rule-soft: color-mix(in srgb, var(--rule) 60%, transparent);
+  /* The shape of content still loading. */
+  --ghost: light-dark(#d5cfc0, #37373c);
   /* The outline of a text field or select, which has to reach 3:1 on the ground. */
   --rule-strong: light-dark(#857f70, #6a6a72);
   --fg: light-dark(#1c1a15, #ebe5d4);

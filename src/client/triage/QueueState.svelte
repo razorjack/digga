@@ -10,7 +10,7 @@
   import type { TriageScreen } from "./screen.ts";
 
   interface Props {
-    screen: Exclude<TriageScreen, { kind: "record" }>;
+    screen: Exclude<TriageScreen, { kind: "record" | "loading" }>;
     settingsError: string | null;
     retryingSettings: boolean;
     queueError: string | null;
@@ -147,7 +147,7 @@
       </button>
     </p>
   </div>
-{:else if screen.kind === "all-dug"}
+{:else}
   <div class="state finished">
     <Stamp text="all dug" tone="accent" size="xl" seed={1} slam />
     <h1 class="headline">{endOfQueueHeadline(passed)}</h1>
@@ -189,8 +189,6 @@
       </button>
     </p>
   </div>
-{:else}
-  <p class="state quiet">Loading the queue…</p>
 {/if}
 
 <style>

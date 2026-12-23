@@ -21,6 +21,7 @@
   import { TimedMessage } from "../timed-message.svelte.ts";
   import PlayerPanel from "../triage/PlayerPanel.svelte";
   import QueueState from "../triage/QueueState.svelte";
+  import RecordGhost from "../triage/RecordGhost.svelte";
   import ReleaseFacts from "../triage/ReleaseFacts.svelte";
   import ScopePicker from "../triage/ScopePicker.svelte";
   import ShopCopies from "../triage/ShopCopies.svelte";
@@ -32,6 +33,7 @@
   import { type Round, TriageSession } from "../triage/session.svelte.ts";
   import Slip from "../triage/Slip.svelte";
   import Tracklist from "../triage/Tracklist.svelte";
+  import TracklistGhost from "../triage/TracklistGhost.svelte";
   import UpNext from "../triage/UpNext.svelte";
   import NoteLine from "../triage/NoteLine.svelte";
   import { noteProblem, noteStatusText } from "../triage/note-status.ts";
@@ -130,6 +132,7 @@
   function startQueue(config: Config): void {
     started = true;
     const generation = ++restartGeneration;
+    checkpoint.readAhead();
     void session.start(config.queue.limit).then(() => {
       if (generation === restartGeneration) void checkpoint.open();
     });
@@ -501,8 +504,11 @@
               The tracklist did not load: {detailError}. <Key label={keys.retry.key} /> tries again.
             </p>
           {:else}
-            <p class="state quiet">Loading the tracklist…</p>
+            <p class="visually-hidden">Loading the tracklist…</p>
+            <TracklistGhost />
           {/if}
+        {:else if screen.kind === "loading"}
+          <RecordGhost />
         {:else}
           <QueueState
             {screen}
@@ -535,6 +541,7 @@
           item={session.current}
           detail={session.currentDetail}
           {detailError}
+          loading={screen.kind === "loading"}
           onmark={markPlaying}
           startAtFraction={startAt}
           seekStepSeconds={seekStep}
@@ -546,6 +553,7 @@
       <Flash message={session.flash} label="Triage messages" />
       <UpNext
         next={session.next}
+        loading={screen.kind === "loading"}
         nextVideos={session.nextDetail?.videos.length ?? null}
         nextReady={player.nextReady}
         inRound={session.round !== null}

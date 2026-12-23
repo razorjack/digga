@@ -1,13 +1,17 @@
 <script lang="ts">
   import type { QueueItem } from "../../shared/api.ts";
+  import Ghost from "../components/Ghost.svelte";
 
   let {
     next,
+    loading,
     nextVideos,
     nextReady,
     inRound,
   }: {
     next: QueueItem | null;
+    /** The queue has not answered, so whether a record follows is unknown. */
+    loading: boolean;
     /** Videos the next record plays, other pressings' included; null until its details load. */
     nextVideos: number | null;
     nextReady: boolean;
@@ -36,6 +40,11 @@
       {:else}
         buffering…
       {/if}
+    </p>
+  {:else if loading}
+    <p class="what ghosts" aria-hidden="true">
+      <Ghost width="4.5em" />
+      <Ghost width="13em" />
     </p>
   {:else}
     <p class="quiet">{inRound ? "Then back to the queue." : "Nothing after this one."}</p>

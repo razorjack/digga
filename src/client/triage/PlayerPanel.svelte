@@ -16,6 +16,7 @@
     item,
     detail,
     detailError,
+    loading = false,
     startAtFraction,
     seekStepSeconds,
     mode = "triage",
@@ -27,6 +28,8 @@
     item: QueueItem | null;
     detail: ReleaseDetail | null;
     detailError: string | null;
+    /** The queue has not answered, so what plays is unknown. */
+    loading?: boolean;
     startAtFraction: number;
     seekStepSeconds: number;
   } = $props();
@@ -57,12 +60,14 @@
   );
 
   type Overlay =
+    /** Covers the empty player for the moment its release takes to load. */
+    | { kind: "blank" }
     | { kind: "message"; title: string; body?: string }
     | { kind: "gesture" }
     | { kind: "no_audio"; title: string };
 
   const overlay = $derived.by((): Overlay | null => {
-    if (!item) return { kind: "message", title: "Nothing to play." };
+    if (!item) return loading ? { kind: "blank" } : { kind: "message", title: "Nothing to play." };
     if (detailError)
       return { kind: "message", title: "The release did not load.", body: detailError };
     if (player.status === "unavailable")
@@ -71,7 +76,7 @@
         title: "The YouTube player is unavailable.",
         body: player.notice ?? undefined,
       };
-    if (!detail) return { kind: "message", title: "Loading the release…" };
+    if (!detail) return { kind: "blank" };
     if (videoCount === 0) return { kind: "no_audio", title: "No videos on this release." };
     if (failedAll || (mine && player.status === "no_audio"))
       return {
@@ -122,7 +127,7 @@
               <span><Key label={keys.discogs.key} /> open listing</span>
             </p>
           {/if}
-        {:else}
+        {:else if overlay.kind === "message"}
           <p class="title">{overlay.title}</p>
           {#if overlay.body}<p class="small">{overlay.body}</p>{/if}
           {#if player.status === "unavailable"}

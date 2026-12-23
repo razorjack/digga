@@ -50,6 +50,8 @@ export class SessionCheckpoint {
   #identity: SessionIdentity | null = null;
   /** Started again by open() and startFresh(); an answer meant for an older one is dropped. */
   #sessions = new Generation();
+  /** The latest saved session, asked for ahead of the first open(). */
+  #latest: Promise<SavedSession | null> | null = null;
   /** open() has run: the page's first queue start offers the saved session, later ones do not. */
   #opened = false;
   #saving = false;
@@ -83,6 +85,17 @@ export class SessionCheckpoint {
   }
 
   /**
+   * Asks for the saved session while the first queue loads, so its offer shows together with the
+   * first record instead of pushing it down a moment later.
+   */
+  readAhead(): void {
+    if (this.#opened || this.#latest) return;
+    this.#latest = this.#api.getLatestSession();
+    // open() reports the failure.
+    this.#latest.catch(() => {});
+  }
+
+  /**
    * Runs after each queue (re)start. The first start offers the latest saved session; a restart
    * after a settings change starts a new session.
    */
@@ -91,13 +104,15 @@ export class SessionCheckpoint {
     this.readFailed = false;
     this.#opened = true;
     const isCurrent = this.#reset();
+    const latest = this.#latest;
+    this.#latest = null;
     if (restarted) {
       this.startFresh();
       return;
     }
 
     try {
-      const saved = await this.#api.getLatestSession();
+      const saved = await (latest ?? this.#api.getLatestSession());
       if (!isCurrent()) return;
       this.pending = saved;
       if (!saved) this.startFresh();

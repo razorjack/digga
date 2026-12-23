@@ -54,6 +54,11 @@ for indicators and `--fg-accent` for text. Yellow text loses contrast on paper.
 Use IBM Plex Sans for controls, Martian Mono for figures and Michroma for artist
 names and inked stamps.
 
+While a page loads, draw [placeholders](../../src/client/components/Ghost.svelte)
+in the layout of what is coming, so nothing moves when it arrives. They fade in
+after a short delay, so an answer that comes at once shows none. Keep a visually
+hidden text for screen readers.
+
 Prefer CSS for presentation, including `:focus-visible`, container queries and
 reduced motion. Check both schemes and the smallest desktop window. Preserve
 [the toolbar insets](desktop.md#title-bar-on-windows-and-linux) and provide
