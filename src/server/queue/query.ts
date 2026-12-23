@@ -6,7 +6,7 @@ import type { FormatRef, LabelRef } from "../../shared/types.ts";
 import { rememberForCatalogue } from "../db/catalogue-memo.ts";
 import type { Db } from "../db/db.ts";
 import { type ReleaseRow, snapshotFromRow } from "../db/releases.ts";
-import { coverageIds, ON_COVERAGE } from "./coverage.ts";
+import { ON_COVERAGE, rememberedCoverageIds } from "./coverage.ts";
 
 /**
  * The queue is a query, not a table: releases grouped by triage key, without a verdict,
@@ -320,13 +320,28 @@ export function queryQueue(db: Db, query: QueueParams): QueueItem[] {
   const skipped = new Set(query.exclude ?? []);
   if (!query.includeDecided) for (const key of decidedKeys(db, query.filters)) skipped.add(key);
 
-  const records = queueOrder(db, query).filter((record) => !skipped.has(record.triage_key));
-  const offset = query.offset ?? 0;
-  const page = records.slice(offset, offset + query.limit);
+  const page = pageOf(queueOrder(db, query), skipped, query);
   return queueItems(
     db,
     page.map((record) => record.id),
   );
+}
+
+/** Stops at the end of the page, since the queue can hold a hundred thousand records after it. */
+function pageOf(
+  records: OrderedRecord[],
+  skipped: Set<string>,
+  query: Pick<QueueParams, "limit" | "offset">,
+): OrderedRecord[] {
+  const page: OrderedRecord[] = [];
+  let toSkip = query.offset ?? 0;
+  for (const record of records) {
+    if (page.length === query.limit) break;
+    if (skipped.has(record.triage_key)) continue;
+    if (toSkip > 0) toSkip -= 1;
+    else page.push(record);
+  }
+  return page;
 }
 
 /** A scope starts from its own releases, and picks each record's representative among them. */
@@ -360,9 +375,9 @@ SELECT id, triage_key FROM ranked WHERE rn = 1 ORDER BY ${order.sql}`;
  * Names a result of the filters for rememberForCatalogue(). Records of unknown year on the
  * coverage follow the wants and grails, so their labels and artists are part of the name.
  */
-function catalogueKey(db: Db, filters: Filters, parts: unknown[]): string {
+export function catalogueKey(db: Db, filters: Filters, parts: unknown[]): string {
   const readsCoverage = !filters.includeUnknownYear && filters.includeUnknownYearOnCoverage;
-  return JSON.stringify([...parts, filters, readsCoverage ? coverageIds(db) : null]);
+  return JSON.stringify([...parts, filters, readsCoverage ? rememberedCoverageIds(db) : null]);
 }
 
 /** The releases as queue items, in the order of `ids`. */
@@ -381,85 +396,14 @@ export function queueItems(db: Db, ids: number[]): QueueItem[] {
 }
 
 /** The keys undecidedClause() leaves out, for reading the remembered records. */
-function decidedKeys(db: Db, filters: Filters): Set<string> {
+export function decidedKeys(db: Db, filters: Filters): Set<string> {
+  // UNION ALL: the Set drops the duplicates, several times faster than SQLite would.
   const keys = db
     .prepare(`SELECT v.key FROM verdicts v WHERE @every_verdict = 1 OR v.status <> 'seen'
-      UNION SELECT mr.triage_key FROM memberships m JOIN releases mr ON mr.id = m.release_id`)
+      UNION ALL SELECT mr.triage_key FROM memberships m JOIN releases mr ON mr.id = m.release_id`)
     .pluck()
     .all({ every_verdict: filters.skipHistory ? 1 : 0 }) as string[];
   return new Set(keys);
-}
-
-interface FilteredRelease {
-  triage_key: string;
-  added_by_load: number | null;
-}
-
-/** Every release the filters keep, decided or not; remembered until the catalogue changes. */
-function filteredReleases(db: Db, filters: Filters): FilteredRelease[] {
-  return rememberForCatalogue(db, catalogueKey(db, filters, ["filtered releases"]), () => {
-    const where = buildFilterWhere(filters, { includeDecided: true });
-    return db
-      .prepare(`SELECT r.triage_key, r.added_by_load FROM releases r WHERE ${where.sql}`)
-      .all(...where.params) as FilteredRelease[];
-  });
-}
-
-/** The counters share a single pass over the same catalogue and decisions. */
-export function filteredCounts(db: Db, filters: Filters, loadId: number | undefined) {
-  const decided = decidedKeys(db, filters);
-  const keys = new Set<string>();
-  const added = new Set<string>();
-  let remaining = 0;
-  for (const { triage_key: key, added_by_load: load } of filteredReleases(db, filters)) {
-    const undecided = !decided.has(key);
-    if (undecided && load === loadId) added.add(key);
-    if (undecided && !keys.has(key)) remaining += 1;
-    keys.add(key);
-  }
-  return { filteredKeys: keys.size, remaining, toDig: added.size };
-}
-
-/** Triage keys in the filtered universe, or in a scope of it, that still have no verdict. */
-export function countRemaining(db: Db, filters: Filters, scope: ScopeRef | null = null): number {
-  if (scope !== null && scope.kind !== "load") return countScopeRemaining(db, filters, scope);
-  const decided = decidedKeys(db, filters);
-  const keys = new Set<string>();
-  for (const release of filteredReleases(db, filters)) {
-    if (scope !== null && release.added_by_load !== scope.id) continue;
-    if (!decided.has(release.triage_key)) keys.add(release.triage_key);
-  }
-  return keys.size;
-}
-
-function countScopeRemaining(db: Db, filters: Filters, scope: ScopeRef): number {
-  const where = buildFilterWhere(filters, { includeDecided: false, scope });
-  const row = db
-    .prepare(`SELECT COUNT(DISTINCT r.triage_key) AS n FROM releases r WHERE ${where.sql}`)
-    .get(...where.params) as {
-    n: number;
-  };
-  return row.n;
-}
-
-/** Triage keys in the universe, optionally after the query-time filters. */
-export function countUniverseKeys(db: Db, filters: Filters | null): number {
-  if (filters === null) {
-    return rememberForCatalogue(db, "universe keys", () => {
-      const row = db
-        .prepare("SELECT COUNT(DISTINCT triage_key) AS n FROM releases WHERE in_universe = 1")
-        .get() as { n: number };
-      return row.n;
-    });
-  }
-  const keys = new Set(filteredReleases(db, filters).map((release) => release.triage_key));
-  return keys.size;
-}
-
-export function countUniverseReleases(db: Db): number {
-  return (
-    db.prepare("SELECT COUNT(*) AS n FROM releases WHERE in_universe = 1").get() as { n: number }
-  ).n;
 }
 
 export function queueItemForRelease(db: Db, releaseId: number): QueueItem | null {

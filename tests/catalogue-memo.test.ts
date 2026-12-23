@@ -5,7 +5,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { rememberForCatalogue } from "../src/server/db/catalogue-memo.ts";
 import { openDb } from "../src/server/db/db.ts";
 import { upsertVerdict } from "../src/server/db/verdicts.ts";
-import { countRemaining, queryQueue } from "../src/server/queue/query.ts";
+import { countRemaining } from "../src/server/queue/counts.ts";
+import { queryQueue } from "../src/server/queue/query.ts";
 import { filters, fixtureDb } from "./helpers.ts";
 
 describe("rememberForCatalogue", () => {

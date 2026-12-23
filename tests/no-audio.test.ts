@@ -8,7 +8,7 @@ import { getVideos, writeVideos } from "../src/server/db/releases.ts";
 import { applyMigrations, listMigrations, openDb } from "../src/server/db/db.ts";
 import { getVerdict, upsertVerdict } from "../src/server/db/verdicts.ts";
 import { resolvePaths } from "../src/server/paths.ts";
-import { countRemaining } from "../src/server/queue/query.ts";
+import { countRemaining } from "../src/server/queue/counts.ts";
 import { createServer, type DiggaServer } from "../src/server/server.ts";
 import type { ReleaseDetail } from "../src/shared/api.ts";
 import { DEFAULT_CONFIG } from "../src/shared/config.ts";

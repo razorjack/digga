@@ -14,7 +14,8 @@ import {
   upsertRelease,
 } from "../src/server/db/releases.ts";
 import { dumpLoad, type DumpLoadJobOptions } from "../src/server/jobs/dump-load.ts";
-import { countRemaining, queryQueue } from "../src/server/queue/query.ts";
+import { countRemaining } from "../src/server/queue/counts.ts";
+import { queryQueue } from "../src/server/queue/query.ts";
 import { computeStats } from "../src/server/stats.ts";
 import { DEFAULT_CONFIG } from "../src/shared/config.ts";
 import { jobProgress } from "../src/shared/job-display.ts";

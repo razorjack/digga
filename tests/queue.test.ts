@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { type ReleaseWrite, upsertRelease } from "../src/server/db/releases.ts";
 import { upsertVerdict } from "../src/server/db/verdicts.ts";
-import {
-  buildQueueSql,
-  countRemaining,
-  countUniverseKeys,
-  queryQueue,
-  representativeForKey,
-} from "../src/server/queue/query.ts";
+import { countRemaining, countUniverseKeys } from "../src/server/queue/counts.ts";
+import { buildQueueSql, queryQueue, representativeForKey } from "../src/server/queue/query.ts";
 import {
   ensureScopeNames,
   markScopeNamesStale,

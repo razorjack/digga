@@ -1,4 +1,5 @@
 import type { CoverageIds } from "../dump/coverage.ts";
+import { rememberForCatalogue } from "../db/catalogue-memo.ts";
 import type { Db } from "../db/db.ts";
 
 /**
@@ -41,4 +42,14 @@ export function coverageIds(db: Db): CoverageIds {
   const ids = (sql: string) =>
     db.prepare(`SELECT DISTINCT id FROM (${sql}) ORDER BY id`).pluck().all() as number[];
   return { labelIds: ids(COVERAGE_LABEL_IDS), artistIds: ids(COVERAGE_ARTIST_IDS) };
+}
+
+/**
+ * The coverage IDs, read again only when the wanted or owned records change or the catalogue does.
+ * Naming a remembered queue needs them on every read, and listing the records is ten times faster
+ * than reading the credits on all their pressings.
+ */
+export function rememberedCoverageIds(db: Db): CoverageIds {
+  const keys = db.prepare(WANTED_OR_OWNED_KEYS).pluck().all() as string[];
+  return rememberForCatalogue(db, `coverage ids ${keys.join(" ")}`, () => coverageIds(db));
 }

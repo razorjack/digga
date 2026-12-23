@@ -16,7 +16,7 @@ import {
   countUniverseKeys,
   countUniverseReleases,
   filteredCounts,
-} from "./queue/query.ts";
+} from "./queue/counts.ts";
 
 /** The counters; with a scope, also the records left to dig in it. */
 export function computeStats(db: Db, config: Config, scope: ScopeRef | null = null): Stats {
