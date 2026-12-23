@@ -1,6 +1,6 @@
 {
   "name": "digga",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "description": "Local-first app for exhaustively digging Discogs vinyl by ear.",
   "homepage": "https://github.com/razorjack/digga",

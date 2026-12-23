@@ -27,12 +27,12 @@ Keychain. A new build may ask again. If you decline, Digga can’t read the save
 
 1. Download `Digga-<version>-windows-x64.exe` and `SHA256SUMS` from the **same**
    [Digga release](https://github.com/razorjack/digga/releases). You don’t need Node.js or administrator access.
-2. In the download folder, open PowerShell and run the commands below. Replace `0.9.0` with the
+2. In the download folder, open PowerShell and run the commands below. Replace `0.9.1` with the
    version in the filename. The two hashes should match, ignoring letter case. If they differ or
    the second command finds no entry, stop and check the download.
 
    ```powershell
-   $file = 'Digga-0.9.0-windows-x64.exe'
+   $file = 'Digga-0.9.1-windows-x64.exe'
    (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
    Select-String -LiteralPath .\SHA256SUMS -SimpleMatch $file
    ```
