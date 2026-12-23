@@ -105,6 +105,51 @@ async function setup() {
   return player;
 }
 
+describe("the still of the coming video", () => {
+  it("covers the player from before YouTube starts until the video plays", async () => {
+    const player = new TriagePlayer({} as unknown as Api, { startAtFraction: () => 0.5 });
+    players.push(player);
+    player.show(withVideos(1, ["first", "second"]), null, "found");
+    expect(player.coming).toBe("first");
+    await player.mount([{}, {}, {}] as Parameters<TriagePlayer["mount"]>[0]);
+    expect(player.coming).toBe("first");
+
+    const active = fake.decks[player.visibleDeckIndex]!;
+    active.emitState(PlayerState.BUFFERING);
+    expect(player.coming).toBe("first");
+    active.emitState(PlayerState.PLAYING);
+    expect(player.coming).toBeNull();
+    active.emitState(PlayerState.PAUSED);
+    active.emitState(PlayerState.BUFFERING);
+    expect(player.coming).toBeNull();
+  });
+
+  it("shows the saved video of a session about to resume", () => {
+    const player = new TriagePlayer({} as unknown as Api, { startAtFraction: () => 0.5 });
+    players.push(player);
+    player.restorePlayback({ releaseId: 1, videoId: "second", atSeconds: 90 });
+    player.show(withVideos(1, ["first", "second"]), null, "found");
+    expect(player.coming).toBe("second");
+  });
+
+  it.each([
+    { name: "stays off a buffered next record", primed: true, coming: null },
+    { name: "covers a next record that has not buffered", primed: false, coming: "video-2" },
+  ])("$name", async ({ primed, coming }) => {
+    const player = await setup();
+    fake.decks[1]!.primed = primed;
+    player.show(detail(2), null, "found");
+    expect(player.visibleDeckIndex).toBe(1);
+    expect(player.coming).toBe(coming);
+  });
+
+  it("goes with a record that has nothing to play", async () => {
+    const player = await setup();
+    player.show(withVideos(3, []), null, "found");
+    expect(player.coming).toBeNull();
+  });
+});
+
 describe("player deck ownership", () => {
   it("counts actual playback before and after buffering, without counting the buffer", async () => {
     vi.useFakeTimers();

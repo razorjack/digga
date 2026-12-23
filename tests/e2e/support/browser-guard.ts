@@ -21,6 +21,11 @@ export function emptyGuardLog(): BrowserGuardLog {
 export const HOST_RESOLVER_RULES =
   "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1";
 
+/** The player shows a video's still while it loads. YouTube's image host is answered here. */
+const STILLS = "https://i.ytimg.com/vi/";
+const STILL =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="#444"/></svg>';
+
 /** The guard of one context, which lets nothing through until it knows the app's origin. */
 export interface ContextGuard {
   allowOrigin(origin: string): void;
@@ -64,6 +69,10 @@ async function passAppRequest(
   log: BrowserGuardLog,
 ): Promise<void> {
   const url = route.request().url();
+  if (url.startsWith(STILLS)) {
+    await route.fulfill({ contentType: "image/svg+xml", body: STILL });
+    return;
+  }
   if (!allowed.has(new URL(url).origin)) {
     log.refused.push(url);
     await route.abort("blockedbyclient");

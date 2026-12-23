@@ -10,6 +10,7 @@
   import { TRACK_MARK_KEYS, verdictBinding } from "../keymap.ts";
   import { PLAYER_STATUS_COPY, SEEKING_COPY } from "../player/status.ts";
   import type { TriagePlayer } from "../player/triage-player.svelte.ts";
+  import Poster from "./Poster.svelte";
 
   let {
     player,
@@ -86,7 +87,6 @@
             ? "This video won’t play in Digga."
             : `None of the ${videoCount} videos play in Digga.`,
       };
-    if (player.status === "starting") return { kind: "message", title: "Starting the player…" };
     if (mine && player.status === "needs_gesture") return { kind: "gesture" };
     return null;
   });
@@ -107,6 +107,9 @@
     <div class="deck" class:shown={player.visibleDeckIndex === 0} inert bind:this={hostA}></div>
     <div class="deck" class:shown={player.visibleDeckIndex === 1} inert bind:this={hostB}></div>
     <div class="deck" class:shown={player.visibleDeckIndex === 2} inert bind:this={hostC}></div>
+    {#if player.coming}
+      {#key player.coming}<Poster videoId={player.coming} />{/key}
+    {/if}
     {#if overlay}
       <div class="overlay" class:solid={overlay.kind !== "gesture"}>
         {#if overlay.kind === "gesture"}

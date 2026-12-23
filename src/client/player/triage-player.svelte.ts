@@ -65,6 +65,8 @@ export class TriagePlayer {
   #notice = new TimedMessage(5000);
   /** The first video of the next release is buffered. */
   nextReady = $state(false);
+  /** The video on its way to the visible deck. Its still covers the player until it plays. */
+  coming = $state<string | null>(null);
   /** Index of the visible deck, which plays the open release. */
   visibleDeckIndex = $state(0);
   /** Video ids that failed this session; a blocked embed stays blocked. */
@@ -341,6 +343,7 @@ export class TriagePlayer {
     const mode = this.#canPlay() ? "play" : "cue";
     this.status = mode === "play" ? "loading" : this.#waitingStatus();
     this.#loadingSince = performance.now();
+    this.coming = entry.video.videoId;
     void deck.load(entry.video, mode, { fraction: this.#startAtFraction(), atSeconds });
   }
 
@@ -397,13 +400,26 @@ export class TriagePlayer {
   }
 
   #sync(): void {
-    if (this.#decks.length === 0) return;
     const { detail, next, change } = this.#shown;
+    if (this.#decks.length === 0) {
+      this.coming = this.#firstVideo(detail);
+      return;
+    }
     if ((detail?.release.id ?? null) !== this.#openReleaseId) this.#openRelease(detail);
     else if (detail && this.detail && videosChanged(this.detail, detail))
       this.#refreshRelease(detail, change);
     this.#preload(next);
     this.#restorePlayback();
+  }
+
+  /** What plays once the decks exist. */
+  #firstVideo(detail: ReleaseDetail | null): string | null {
+    if (!detail) return null;
+    if (this.#pendingPlayback?.releaseId === detail.release.id)
+      return this.#pendingPlayback.videoId;
+    const entries = buildPlaylist(detail, this.heardKeys);
+    const first = firstEntry(entries, this.#playlistState());
+    return first === null ? null : entries[first]!.video.videoId;
   }
 
   /**
@@ -462,6 +478,7 @@ export class TriagePlayer {
     this.heardNow.clear();
     this.#notice.clear();
     this.detail = detail;
+    this.coming = null;
     this.#seek = null;
     this.time = 0;
     this.duration = 0;
@@ -514,6 +531,8 @@ export class TriagePlayer {
   }
 
   #startPreload(deck: Deck): void {
+    // A buffered deck already shows the picture it starts on.
+    this.coming = deck.primed ? null : deck.videoId;
     if (!this.#canPlay()) {
       this.status = this.#waitingStatus();
       return;
@@ -555,6 +574,7 @@ export class TriagePlayer {
     switch (state) {
       case PlayerState.PLAYING:
         this.status = "playing";
+        this.coming = null;
         this.#atStartPoint = false;
         break;
       case PlayerState.PAUSED:

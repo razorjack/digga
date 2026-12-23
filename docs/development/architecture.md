@@ -110,6 +110,8 @@ when loading ends.
 
 [The player](../../src/client/player/triage-player.svelte.ts) assigns one YouTube
 deck to the current upload, one to the next release and one to the next track.
+[A still](../../src/client/triage/Poster.svelte) from YouTube covers the visible
+deck until a video that was not buffered plays.
 [Playlist rules](../../src/shared/playlist.ts) decide what to skip.
 [Listen logging](../../src/client/player/listen-log.ts) records playback after
 four seconds and adds any remaining interval of at least a second on departure. Shorter plays can appear

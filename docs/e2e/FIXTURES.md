@@ -103,7 +103,8 @@ try {
 [The init script](../../tests/e2e/support/fake-youtube.ts) defines `window.YT`
 before app code runs. It creates a focusable iframe so tests can detect a lost
 `inert` attribute. Cueing retains the start offset. Loading simulates buffering
-and playback. Muted decks can be ready without being audible.
+and playback. Muted decks can be ready without being audible. The browser guard
+answers requests for video stills with a plain gray picture.
 
 Use `app.youtube.players()`, `loads()` and `audible()` to check deck reuse and
 sound. Use `end()` to advance, `fail(videoId, code)` to refuse a video and
