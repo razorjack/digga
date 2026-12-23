@@ -27,6 +27,15 @@ body {
   height: 100%;
 }
 
+/* The toolbar's band, painted before the script has run and drawn the toolbar (App.svelte). */
+#app:empty::before {
+  content: "";
+  display: block;
+  height: 52px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+
 button,
 input,
 select,

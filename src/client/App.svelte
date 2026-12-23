@@ -37,7 +37,7 @@
     if (route === "shop") return shop;
     return undefined;
   });
-  const colorScheme = $derived(settings.value?.appearance.colorScheme ?? "system");
+  const colorScheme = $derived(settings.value?.appearance.colorScheme);
   const eta = $derived(formatEta(stats.value?.rate.etaHours ?? null));
   const pageTitle = $derived(
     `${ROUTES.find((destination) => destination.route === route)?.label ?? "Setup"} – Digga`,
@@ -105,9 +105,9 @@
     if (route === "triage" || route === "twelves" || route === "shop") pageBeforeSettings = route;
   });
 
-  // styles.css picks the root's color scheme from this attribute.
+  // tokens.css picks the root's color scheme from this attribute, which the server sets at first.
   $effect(() => {
-    document.documentElement.dataset.colorScheme = colorScheme;
+    if (colorScheme) document.documentElement.dataset.colorScheme = colorScheme;
   });
 
   function onpaste(event: ClipboardEvent): void {

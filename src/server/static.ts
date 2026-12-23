@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Context } from "hono";
+import type { ColorScheme } from "../shared/config.ts";
 
 const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -21,9 +22,10 @@ const CONTENT_TYPES: Record<string, string> = {
 
 /**
  * Serves the built frontend from an absolute dist dir. Written by hand so nothing
- * depends on process.cwd(); Electron can point distDir anywhere.
+ * depends on process.cwd(); Electron can point distDir anywhere. The page carries the saved
+ * color scheme, so it does not paint in the system's before it has read the settings.
  */
-export function createStaticHandler(distDir: string) {
+export function createStaticHandler(distDir: string, colorScheme: () => ColorScheme) {
   const root = path.resolve(distDir);
   return async (context: Context): Promise<Response> => {
     const url = new URL(context.req.url);
@@ -37,8 +39,9 @@ export function createStaticHandler(distDir: string) {
     if (file === fallback && !fs.existsSync(fallback)) file = fallback;
     const ext = path.extname(file).toLowerCase();
     const body = await fs.promises.readFile(file);
+    const page = ext === ".html" ? withColorScheme(body.toString(), colorScheme()) : null;
     const immutable = rel.startsWith("/assets/") && file !== fallback;
-    return new Response(body, {
+    return new Response(page ?? body, {
       status: 200,
       headers: {
         "Content-Type": CONTENT_TYPES[ext] ?? "application/octet-stream",
@@ -46,4 +49,9 @@ export function createStaticHandler(distDir: string) {
       },
     });
   };
+}
+
+/** tokens.css picks the colors from this attribute, which App.svelte keeps up to date. */
+function withColorScheme(html: string, scheme: ColorScheme): string {
+  return html.replace("<html", `<html data-color-scheme="${scheme}"`);
 }

@@ -63,7 +63,10 @@ export function createApp(context: AppContext): Hono {
     return request.json({ error: error.message } satisfies ApiError, 500);
   });
   if (context.serveStatic) {
-    const serveDist = createStaticHandler(context.paths.distDir);
+    const serveDist = createStaticHandler(
+      context.paths.distDir,
+      () => context.getConfig().appearance.colorScheme,
+    );
     app.get("*", (request) => serveDist(request));
   }
   return app;

@@ -59,6 +59,10 @@ in the layout of what is coming, so nothing moves when it arrives. They fade in
 after a short delay, so an answer that comes at once shows none. Keep a visually
 hidden text for screen readers.
 
+Before the script runs, [index.html](../../index.html) preloads the fonts of the
+first screen, the style sheet paints the toolbar’s band and the server puts the
+saved scheme on the page. Keep the band the height of the toolbar.
+
 Prefer CSS for presentation, including `:focus-visible`, container queries and
 reduced motion. Check both schemes and the smallest desktop window. Preserve
 [the toolbar insets](desktop.md#title-bar-on-windows-and-linux) and provide

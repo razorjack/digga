@@ -477,6 +477,18 @@ describe("HTTP API", () => {
     expect(await escape.text()).toBe("<h1>digga</h1>");
   });
 
+  it("serves the page in the saved color scheme", async () => {
+    fs.mkdirSync(path.join(tmp, "dist"), { recursive: true });
+    fs.writeFileSync(path.join(tmp, "dist", "index.html"), '<html lang="en"></html>');
+    const page = async () => (await server.app.request("/")).text();
+    expect(await page()).toBe('<html data-color-scheme="system" lang="en"></html>');
+    const appearance = { colorScheme: "light" };
+    expect((await send("PUT", "/api/settings", { ...DEFAULT_CONFIG, appearance })).status).toBe(
+      200,
+    );
+    expect(await page()).toBe('<html data-color-scheme="light" lang="en"></html>');
+  });
+
   it("starts on a free port bound to localhost and stops", async () => {
     const info = await server.start(0);
     expect(info.port).toBeGreaterThan(0);
