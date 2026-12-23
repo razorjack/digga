@@ -262,6 +262,7 @@ export class FakeYouTubeHandle {
  * action whose window it protects.
  */
 const PAUSE_LEAD_MS = 1000;
+const PAUSE_ATTEMPTS = 3;
 
 /**
  * Playwright's clock in the current page (docs/e2e/AUTHORING.md#time). The host installs it before
@@ -279,8 +280,16 @@ export class PageClock {
   /** Stops the page's time; from then on timers fire only through runFor(). */
   async pause(): Promise<void> {
     const page = this.#installedPage();
-    const now = await page.evaluate(() => Date.now());
-    await page.clock.pauseAt(now + PAUSE_LEAD_MS);
+    for (let attempt = 1; ; attempt += 1) {
+      const now = await page.evaluate(() => Date.now());
+      try {
+        return await page.clock.pauseAt(now + PAUSE_LEAD_MS);
+      } catch (error) {
+        // A busy machine can hold the call back for longer than the lead.
+        if (attempt === PAUSE_ATTEMPTS || !String(error).includes("fast-forward to the past"))
+          throw error;
+      }
+    }
   }
 
   /** Lets the time pass, firing every due timer in order, repeating ones included. */
