@@ -513,6 +513,29 @@ async function expectTabOrderInView(app: DiggaApp): Promise<void> {
 }
 
 test(
+  "SHELL-14 a key pressed right after Esc closes the chooser reaches Triage before the next frame",
+  { tag: ["@SHELL-14", "@P1"] },
+  async ({ app }) => {
+    const triage = new TriagePage(app);
+    await app.open();
+    const original = await triage.currentKey();
+    await app.page.keyboard.press(bindings.views.key.toLowerCase());
+    await expect(app.page.getByRole("dialog", { name: "Choose view" })).toBeVisible();
+    // In one task, since a covered window can go without a frame for seconds.
+    await app.page.evaluate(
+      (keys) => {
+        for (const key of keys)
+          document.activeElement?.dispatchEvent(
+            new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+          );
+      },
+      ["Escape", bindings.pass.key.toLowerCase()],
+    );
+    await expect(triage.record).not.toHaveAttribute("data-triage-key", original);
+  },
+);
+
+test(
   "SHELL-13 cancelling the chooser and pressing retired keys leave Triage unchanged",
   { tag: ["@SHELL-13", "@P1"] },
   async ({ app }) => {

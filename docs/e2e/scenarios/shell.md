@@ -12,6 +12,7 @@
 | [SHELL-08](../../../tests/e2e/specs/shell.e2e.ts) | P2       | An unknown hash opens Triage.                                                                               |
 | [SHELL-10](../../../tests/e2e/specs/shell.e2e.ts) | P2       | On the web, Back and Forward navigate both views and setup steps.                                           |
 | [SHELL-13](../../../tests/e2e/specs/shell.e2e.ts) | P1       | Cancelling the view chooser and pressing retired shortcuts leave Triage unchanged.                          |
+| [SHELL-14](../../../tests/e2e/specs/shell.e2e.ts) | P1       | A key pressed right after Esc closes the view chooser reaches Triage.                                       |
 
 ## Loading and layout
 

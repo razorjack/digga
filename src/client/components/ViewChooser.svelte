@@ -14,13 +14,32 @@
     for (const { route } of PAGES) readAheadFor(route);
   }
 
-  function choose(destination: Destination): void {
+  function close(): void {
     dialog.close();
+    releaseFocus();
+  }
+
+  /**
+   * Opened from a shortcut, nothing had focus before, so focus would stay in the closed dialog,
+   * which keeps its keys from the page, until the next frame. A covered window can draw that late.
+   */
+  function releaseFocus(): void {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && dialog.contains(focused)) focused.blur();
+  }
+
+  function choose(destination: Destination): void {
+    close();
     navigate(destination.route);
   }
 
   function onkeydown(event: KeyboardEvent): void {
     event.stopPropagation();
+    if (event.key === keys.back.key && !event.isComposing) {
+      event.preventDefault();
+      close();
+      return;
+    }
     const key = eventShortcut(event);
     const destination = PAGES.find((page) => page.key === key);
     if (!destination) return;
@@ -41,7 +60,7 @@
 >
   <Key label={keys.views.key} size="sm" aria-hidden="true" />
 </button>
-<dialog bind:this={dialog} aria-labelledby={id} closedby="any" {onkeydown}>
+<dialog bind:this={dialog} aria-labelledby={id} closedby="any" {onkeydown} onclose={releaseFocus}>
   <h2 {id}>Choose view</h2>
   {#each PAGES as destination (destination.route)}
     <button
